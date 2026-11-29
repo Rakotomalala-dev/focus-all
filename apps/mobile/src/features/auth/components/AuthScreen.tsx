@@ -3,7 +3,7 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { Controller, useForm, type Control } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
 import {
   AppError,
   appErrorMessageKey,
@@ -169,7 +169,16 @@ export function AuthScreen() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, justifyContent: "center", gap: theme.spacing.lg }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          gap: theme.spacing.lg,
+          ...(Platform.OS === "web"
+            ? { width: "100%" as const, maxWidth: 440, alignSelf: "center" as const }
+            : {}),
+        }}
+      >
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="display">
             {t(

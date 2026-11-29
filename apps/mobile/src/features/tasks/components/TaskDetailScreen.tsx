@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -260,7 +261,19 @@ function TaskEditForm({ task }: { readonly task: Task }) {
 
   return (
     <Screen style={{ padding: 0 }}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.md }}>
+      <ScrollView
+        contentContainerStyle={
+          Platform.OS === "web"
+            ? {
+                padding: theme.spacing["2xl"],
+                gap: theme.spacing.md,
+                width: "100%",
+                maxWidth: 960,
+                alignSelf: "center",
+              }
+            : { padding: theme.spacing.xl, gap: theme.spacing.md }
+        }
+      >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <AppText tone="display">{t("tasks.detail.title")}</AppText>
           <Pressable

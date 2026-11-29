@@ -1,6 +1,6 @@
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useRestoreProject } from "../../projects/api/use-projects";
 import { useRestoreTask, useTrash } from "../../tasks/api/use-tasks";
@@ -36,7 +36,19 @@ export function TrashScreen() {
 
   return (
     <Screen style={{ padding: 0 }}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.md }}>
+      <ScrollView
+        contentContainerStyle={
+          Platform.OS === "web"
+            ? {
+                padding: theme.spacing["2xl"],
+                gap: theme.spacing.md,
+                width: "100%",
+                maxWidth: 960,
+                alignSelf: "center",
+              }
+            : { padding: theme.spacing.xl, gap: theme.spacing.md }
+        }
+      >
         <AppText tone="display">{t("trash.title")}</AppText>
         <AppText tone="muted">{t("trash.hint")}</AppText>
 

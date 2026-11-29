@@ -178,7 +178,17 @@ export function SettingsScreen() {
   return (
     <Screen style={{ padding: 0 }}>
       <ScrollView
-        contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.lg }}
+        contentContainerStyle={
+          Platform.OS === "web"
+            ? {
+                padding: theme.spacing["2xl"],
+                gap: theme.spacing.lg,
+                width: "100%",
+                maxWidth: 960,
+                alignSelf: "center",
+              }
+            : { padding: theme.spacing.xl, gap: theme.spacing.lg }
+        }
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
           <View

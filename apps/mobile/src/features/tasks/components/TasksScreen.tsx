@@ -15,11 +15,13 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   ScrollView,
   TextInput,
   View,
 } from "react-native";
+import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useLogout, useSession } from "../../auth/api/use-auth";
 import { useProjects } from "../../projects/api/use-projects";
@@ -55,6 +57,7 @@ export function TasksScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user } = useSession();
+  const isWeb = Platform.OS === "web";
   const logout = useLogout();
   const projectsQuery = useProjects();
   const tagsQuery = useTags();
@@ -256,9 +259,15 @@ export function TasksScreen() {
 
   const projects = projectsQuery.status === "success" ? projectsQuery.data : [];
   const tags = tagsQuery.status === "success" ? tagsQuery.data : [];
+  const visibleTasks = tasksQuery.status === "success" ? tasksQuery.data.items : [];
+  const doneCount = visibleTasks.filter((task) => task.status === "DONE").length;
+  const highPriorityCount = visibleTasks.filter(
+    (task) => task.priority === "HIGH" || task.priority === "URGENT",
+  ).length;
+  const activeProjectCount = projects.filter((project) => project.archivedAt === null).length;
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", flexWrap: "wrap", gap: theme.spacing.sm }}>
           <View style={{ flex: 1, minWidth: 180, gap: theme.spacing.xs }}>
@@ -270,39 +279,63 @@ export function TasksScreen() {
               {t("tasks.count", { count: tasksQuery.data?.items.length ?? 0 })}
             </AppText>
           </View>
-          <HeaderButton label={t("tasks.card.projects")} onPress={() => router.push("/projects")} />
-          <HeaderButton label={t("tags.title")} onPress={() => router.push("/tags")} />
-          <HeaderButton label={t("tasks.trash.open")} onPress={() => router.push("/trash")} />
-          <HeaderButton label={t("settings.open")} onPress={() => router.push("/settings")} />
-          <HeaderButton
-            label={t("auth.logout")}
-            disabled={logout.isPending}
-            onPress={() => logout.mutate()}
-          />
+          {isWeb ? null : (
+            <>
+              <HeaderButton label={t("tasks.card.projects")} onPress={() => router.push("/projects")} />
+              <HeaderButton label={t("tags.title")} onPress={() => router.push("/tags")} />
+              <HeaderButton label={t("tasks.trash.open")} onPress={() => router.push("/trash")} />
+              <HeaderButton label={t("settings.open")} onPress={() => router.push("/settings")} />
+              <HeaderButton
+                label={t("auth.logout")}
+                disabled={logout.isPending}
+                onPress={() => logout.mutate()}
+              />
+            </>
+          )}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-            <HeaderButton
-              label={t("views.nav.today")}
-              onPress={() => router.push("/views/today")}
-            />
-            <HeaderButton
-              label={t("views.nav.upcoming")}
-              onPress={() => router.push("/views/upcoming")}
-            />
-            <HeaderButton
-              label={t("views.nav.calendar")}
-              onPress={() => router.push("/views/calendar")}
-            />
-            <HeaderButton
-              label={t("views.nav.kanban")}
-              onPress={() => router.push("/views/kanban")}
-            />
+        {isWeb ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.visible")} value={visibleTasks.length} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.done")} value={doneCount} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.high")} value={highPriorityCount} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.projects")} value={activeProjectCount} />
+            </DashboardCard>
           </View>
-        </ScrollView>
+        ) : null}
 
-        <TaskComposer
+        {isWeb ? null : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
+              <HeaderButton
+                label={t("views.nav.today")}
+                onPress={() => router.push("/views/today")}
+              />
+              <HeaderButton
+                label={t("views.nav.upcoming")}
+                onPress={() => router.push("/views/upcoming")}
+              />
+              <HeaderButton
+                label={t("views.nav.calendar")}
+                onPress={() => router.push("/views/calendar")}
+              />
+              <HeaderButton
+                label={t("views.nav.kanban")}
+                onPress={() => router.push("/views/kanban")}
+              />
+            </View>
+          </ScrollView>
+        )}
+
+        <DashboardCard style={{ gap: theme.spacing.md }}>
+          <TaskComposer
           onCreate={handleCreate}
           isSubmitting={createTask.isPending}
           onTextChange={setComposerText}
@@ -483,8 +516,22 @@ export function TasksScreen() {
             </ScrollView>
           </View>
         ) : null}
+        </DashboardCard>
 
-        {renderBody()}
+        {isWeb ? (
+          <DashboardCard
+            style={{
+              flex: 1,
+              minHeight: 0,
+              padding: theme.spacing.sm,
+              gap: 0,
+            }}
+          >
+            {renderBody()}
+          </DashboardCard>
+        ) : (
+          renderBody()
+        )}
       </View>
     </Screen>
   );

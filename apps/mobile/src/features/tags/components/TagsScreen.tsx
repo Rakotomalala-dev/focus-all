@@ -1,7 +1,7 @@
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "../api/use-tags";
 
@@ -46,7 +46,19 @@ export function TagsScreen() {
 
   return (
     <Screen style={{ padding: 0 }}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.md }}>
+      <ScrollView
+        contentContainerStyle={
+          Platform.OS === "web"
+            ? {
+                padding: theme.spacing["2xl"],
+                gap: theme.spacing.md,
+                width: "100%",
+                maxWidth: 960,
+                alignSelf: "center",
+              }
+            : { padding: theme.spacing.xl, gap: theme.spacing.md }
+        }
+      >
         <AppText tone="display">{t("tags.title")}</AppText>
         <AppText tone="muted">{t("tags.hint")}</AppText>
 

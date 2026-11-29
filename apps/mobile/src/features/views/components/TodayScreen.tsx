@@ -3,7 +3,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
+import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
 import { TaskCard } from "../../tasks/components/TaskCard";
 import { useSetViewTaskStatus, useToday, useTogglePin } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
@@ -21,6 +22,10 @@ export function TodayScreen() {
   const setStatus = useSetViewTaskStatus();
   const togglePin = useTogglePin();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const isWeb = Platform.OS === "web";
+  const sections = todayQuery.status === "success" ? todayQuery.data.sections : [];
+  const plannedCount = sections.reduce((sum, section) => sum + section.count, 0);
+  const completedCount = sections.find((section) => section.key === "COMPLETED")?.count ?? 0;
 
   function openTask(task: Task): void {
     router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
@@ -33,7 +38,13 @@ export function TodayScreen() {
   function renderSection(section: TodaySection) {
     const open = !isCollapsed(section);
     return (
-      <View key={section.key} style={{ gap: theme.spacing.xs }}>
+      <DashboardCard
+        key={section.key}
+        style={{
+          gap: theme.spacing.xs,
+          ...(isWeb ? { flexBasis: "47%", flexGrow: 1, minWidth: 320, maxWidth: 640 } : {}),
+        }}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
@@ -111,7 +122,7 @@ export function TodayScreen() {
               </View>
             ))
           : null}
-      </View>
+      </DashboardCard>
     );
   }
 
@@ -137,14 +148,26 @@ export function TodayScreen() {
     }
 
     return (
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }}>
+      <ScrollView
+        contentContainerStyle={
+          isWeb
+            ? {
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "flex-start",
+                gap: theme.spacing.lg,
+                paddingBottom: theme.spacing.xl,
+              }
+            : { gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }
+        }
+      >
         {todayQuery.data.sections.map(renderSection)}
       </ScrollView>
     );
   }
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="display">{t("views.today.title")}</AppText>
@@ -164,6 +187,23 @@ export function TodayScreen() {
             </AppText>
           ) : null}
         </View>
+
+        {isWeb && todayQuery.status === "success" ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.planned")} value={plannedCount} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat
+                label={t("web.stats.estimated")}
+                value={formatDuration(todayQuery.data.loadMinutes)}
+              />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.done")} value={completedCount} />
+            </DashboardCard>
+          </View>
+        ) : null}
 
         {togglePin.isError ? (
           <AppText tone="muted" style={{ color: theme.colors.state.danger }}>

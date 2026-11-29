@@ -9,7 +9,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import type { ProjectPatchInput } from "../../../data/projects/project-repository";
 import { useDeleteProject, useProjects, useUpdateProject } from "../api/use-projects";
@@ -171,7 +171,15 @@ function ProjectEditForm({
 
   return (
     <Screen>
-      <View style={{ flex: 1, gap: theme.spacing.lg }}>
+      <View
+        style={{
+          flex: 1,
+          gap: theme.spacing.lg,
+          ...(Platform.OS === "web"
+            ? { width: "100%" as const, maxWidth: 960, alignSelf: "center" as const }
+            : {}),
+        }}
+      >
         <AppText tone="display">{t("projects.detail.title")}</AppText>
 
         <View style={{ gap: theme.spacing.xs }}>

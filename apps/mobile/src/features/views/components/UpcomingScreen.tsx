@@ -2,7 +2,8 @@ import type { Task } from "@focus/contracts";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
+import { DashboardCard } from "../../../components/web/DashboardCard";
 import { TaskCard } from "../../tasks/components/TaskCard";
 import { useSetViewTaskStatus, useUpcoming } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
@@ -16,6 +17,7 @@ export function UpcomingScreen() {
   const router = useRouter();
   const upcomingQuery = useUpcoming();
   const setStatus = useSetViewTaskStatus();
+  const isWeb = Platform.OS === "web";
 
   function openTask(task: Task): void {
     router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
@@ -46,9 +48,27 @@ export function UpcomingScreen() {
     }
 
     return (
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }}>
+      <ScrollView
+        contentContainerStyle={
+          isWeb
+            ? {
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "flex-start",
+                gap: theme.spacing.lg,
+                paddingBottom: theme.spacing.xl,
+              }
+            : { gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }
+        }
+      >
         {upcomingQuery.data.days.map((day) => (
-          <View key={day.date} style={{ gap: theme.spacing.xs }}>
+          <DashboardCard
+            key={day.date}
+            style={{
+              gap: theme.spacing.xs,
+              ...(isWeb ? { flexBasis: "47%", flexGrow: 1, minWidth: 320, maxWidth: 640 } : {}),
+            }}
+          >
             <View
               style={{
                 minHeight: 44,
@@ -95,14 +115,14 @@ export function UpcomingScreen() {
                 </View>
               ))
             )}
-          </View>
+          </DashboardCard>
         ))}
       </ScrollView>
     );
   }
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="display">{t("views.upcoming.title")}</AppText>

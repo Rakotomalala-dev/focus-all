@@ -543,6 +543,25 @@
       }
     }
   },
+  "web": {
+    "nav": {
+      "plan": "Planifier",
+      "organize": "Organiser",
+      "account": "Compte"
+    },
+    "shell": {
+      "subtitle": "Espace de travail",
+      "back": "Retour"
+    },
+    "stats": {
+      "visible": "Tâches affichées",
+      "done": "Accomplies",
+      "high": "Priorité haute",
+      "projects": "Projets actifs",
+      "planned": "Tâches planifiées",
+      "estimated": "Charge estimée"
+    }
+  },
   "errors": {
     "network": "Connexion impossible. Vérifiez votre réseau puis réessayez.",
     "unknown": "Une erreur inattendue est survenue. Réessayez dans un instant.",

@@ -1,9 +1,10 @@
-import { projectNameSchema } from "@focus/contracts";
+import { projectNameSchema, type Project } from "@focus/contracts";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, FlatList, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } from "react-native";
+import { DashboardCard } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useCreateProject, useProjects, useReorderProjects } from "../api/use-projects";
 
@@ -16,6 +17,7 @@ export function ProjectsScreen() {
   const projectsQuery = useProjects();
   const createProject = useCreateProject();
   const reorderProjects = useReorderProjects();
+  const isWeb = Platform.OS === "web";
   const [name, setName] = useState("");
   const [isNameInvalid, setIsNameInvalid] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
@@ -43,6 +45,54 @@ export function ProjectsScreen() {
     } catch {
       // L'erreur de mutation est affichée sous le formulaire.
     }
+  }
+
+  function renderProjectRow(item: Project, index: number) {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("projects.open", { name: item.name })}
+          onPress={() => {
+            router.push({ pathname: "/projects/[id]", params: { id: item.id } });
+          }}
+          onLongPress={() => setReorderMode(true)}
+          style={{
+            flex: 1,
+            minHeight: 44,
+            paddingVertical: theme.spacing.md,
+            borderBottomWidth: theme.border.width,
+            borderBottomColor: theme.colors.border,
+            gap: theme.spacing.xs,
+          }}
+        >
+          <AppText>{item.name}</AppText>
+          <AppText tone="muted">
+            {item.archivedAt === null ? t("projects.active") : t("projects.archived")}
+          </AppText>
+        </Pressable>
+        {reorderMode ? (
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("projects.reorder.up", { name: item.name })}
+              onPress={() => move(index, -1)}
+              style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+            >
+              <AppText>↑</AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("projects.reorder.down", { name: item.name })}
+              onPress={() => move(index, 1)}
+              style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+            >
+              <AppText>↓</AppText>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+    );
   }
 
   function renderBody() {
@@ -95,62 +145,33 @@ export function ProjectsScreen() {
       );
     }
 
+    if (isWeb) {
+      return (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
+          {projectsQuery.data.map((item, index) => (
+            <DashboardCard
+              key={item.id}
+              style={{ flexBasis: "30%", flexGrow: 1, minWidth: 260, maxWidth: 420 }}
+            >
+              {renderProjectRow(item, index)}
+            </DashboardCard>
+          ))}
+        </View>
+      );
+    }
+
     return (
       <FlatList
         data={projectsQuery.data}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
-        renderItem={({ item, index }) => (
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("projects.open", { name: item.name })}
-              onPress={() => {
-                router.push({ pathname: "/projects/[id]", params: { id: item.id } });
-              }}
-              onLongPress={() => setReorderMode(true)}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                paddingVertical: theme.spacing.md,
-                borderBottomWidth: theme.border.width,
-                borderBottomColor: theme.colors.border,
-                gap: theme.spacing.xs,
-              }}
-            >
-              <AppText>{item.name}</AppText>
-              <AppText tone="muted">
-                {item.archivedAt === null ? t("projects.active") : t("projects.archived")}
-              </AppText>
-            </Pressable>
-            {reorderMode ? (
-              <View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("projects.reorder.up", { name: item.name })}
-                  onPress={() => move(index, -1)}
-                  style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
-                >
-                  <AppText>↑</AppText>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("projects.reorder.down", { name: item.name })}
-                  onPress={() => move(index, 1)}
-                  style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
-                >
-                  <AppText>↓</AppText>
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-        )}
+        renderItem={({ item, index }) => renderProjectRow(item, index)}
       />
     );
   }
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.lg }}>
         <AppText tone="display">{t("projects.title")}</AppText>
 

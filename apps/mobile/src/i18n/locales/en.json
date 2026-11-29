@@ -543,6 +543,25 @@
       }
     }
   },
+  "web": {
+    "nav": {
+      "plan": "Plan",
+      "organize": "Organize",
+      "account": "Account"
+    },
+    "shell": {
+      "subtitle": "Workspace",
+      "back": "Back"
+    },
+    "stats": {
+      "visible": "Tasks shown",
+      "done": "Completed",
+      "high": "High priority",
+      "projects": "Active projects",
+      "planned": "Planned tasks",
+      "estimated": "Estimated load"
+    }
+  },
   "errors": {
     "network": "Connection failed. Check your network and try again.",
     "unknown": "An unexpected error occurred. Try again in a moment.",

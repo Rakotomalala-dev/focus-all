@@ -3,7 +3,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
+import { DashboardCard } from "../../../components/web/DashboardCard";
 import { useCalendar } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
 import { dayOfMonth, formatDay } from "../utils/format-day";
@@ -44,6 +45,7 @@ export function CalendarScreen() {
   const [anchor, setAnchor] = useState(todayIso);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const calendarQuery = useCalendar({ mode, anchor });
+  const isWeb = Platform.OS === "web";
 
   const data = calendarQuery.status === "success" ? calendarQuery.data : undefined;
   const selected = selectedDate ?? data?.from ?? todayIso();
@@ -112,7 +114,7 @@ export function CalendarScreen() {
     return (
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         {Array.from({ length: blanks }, (_, index) => (
-          <View key={`blank-${index}`} style={{ width: "14.2857%", height: 56 }} />
+          <View key={`blank-${index}`} style={{ width: "14.2857%", height: isWeb ? 92 : 56 }} />
         ))}
         {data.days.map((day) => {
           const isSelected = day.date === selected;
@@ -127,7 +129,7 @@ export function CalendarScreen() {
                 })}
                 onPress={() => setSelectedDate(day.date)}
                 style={{
-                  minHeight: 52,
+                  minHeight: isWeb ? 88 : 52,
                   alignItems: "center",
                   justifyContent: "center",
                   borderRadius: theme.radii.sm,
@@ -256,17 +258,26 @@ export function CalendarScreen() {
 
     return (
       <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }}>
-        {mode === "MONTH" ? renderMonthGrid() : renderWeekColumns()}
+        {mode === "MONTH" && isWeb ? (
+          <View style={{ flexDirection: "row", gap: theme.spacing.lg, alignItems: "flex-start" }}>
+            <View style={{ flex: 2, minWidth: 0 }}>{renderMonthGrid()}</View>
+            <DashboardCard style={{ flex: 1, minWidth: 280 }}>{renderSelection()}</DashboardCard>
+          </View>
+        ) : (
+          <>
+            {mode === "MONTH" ? renderMonthGrid() : renderWeekColumns()}
+            {mode === "MONTH" ? renderSelection() : null}
+          </>
+        )}
         {totalTasks === 0 ? (
           <AppText tone="muted">{t("views.calendar.emptyPeriod")}</AppText>
         ) : null}
-        {mode === "MONTH" ? renderSelection() : null}
       </ScrollView>
     );
   }
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         {renderHeader()}
         {renderBody()}

@@ -3,7 +3,7 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useProjects } from "../../projects/api/use-projects";
 import { formatDueDate } from "../../tasks/utils/format-due-date";
 import { useKanban, useMoveCard } from "../api/use-views";
@@ -19,6 +19,7 @@ export function KanbanScreen() {
   const projectsQuery = useProjects();
   const [chosenProjectId, setChosenProjectId] = useState<string | null>(null);
   const moveCard = useMoveCard();
+  const isWeb = Platform.OS === "web";
 
   const projects = (projectsQuery.data ?? []).filter((project) => project.archivedAt === null);
   const projectId = chosenProjectId ?? projects[0]?.id ?? null;
@@ -202,7 +203,7 @@ export function KanbanScreen() {
             <View
               key={column.status}
               style={{
-                width: 260,
+                width: isWeb ? 320 : 260,
                 gap: theme.spacing.sm,
                 padding: theme.spacing.sm,
                 borderRadius: theme.radii.md,
@@ -230,7 +231,7 @@ export function KanbanScreen() {
   }
 
   return (
-    <Screen>
+    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="display">{t("views.kanban.title")}</AppText>
