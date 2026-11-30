@@ -1,10 +1,35 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { createHttpClient } from "../http/client";
 import { useConnectionStore } from "../offline/connection-store";
 import { createAuthApi } from "./auth-api";
 import { useSessionStore } from "./session-store";
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+const API_PORT = 4000;
+const API_PREFIX = "/api/v1";
+
+// Sur un téléphone, `localhost` désigne le téléphone : une API lancée sur la
+// machine de développement y est donc injoignable. En développement, Metro
+// expose son hôte (`hostUri` = « 192.168.x.x:8081 ») ; on réutilise cet hôte avec
+// le port de l'API pour que le test sur appareil physique fonctionne sans
+// configuration. `EXPO_PUBLIC_API_URL` reste prioritaire pour cibler une API
+// distante (build de production, tunnel, émulateur Android via 10.0.2.2).
+function resolveApiBaseUrl(): string {
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  if (configured !== undefined && configured.length > 0) {
+    return configured;
+  }
+
+  const hostUri = Constants.expoConfig?.hostUri;
+  const host = hostUri?.split(":")[0];
+  if (host !== undefined && host.length > 0) {
+    return `http://${host}:${API_PORT}${API_PREFIX}`;
+  }
+
+  return `http://localhost:${API_PORT}${API_PREFIX}`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 // Les liens signés renvoyés par l'API sont relatifs (`/api/v1/...`) : le client
 // les résout avec l'origine de sa propre configuration.
