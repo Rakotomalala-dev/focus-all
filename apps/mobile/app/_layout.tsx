@@ -2,6 +2,7 @@ import "../src/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { FocusThemeProvider } from "@focus/ui";
 import { Stack, usePathname } from "expo-router";
+import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,7 @@ import { useSessionStore } from "../src/data/auth/session-store";
 import { startConnectionWatcher } from "../src/data/offline/connection-store";
 import { queryClient } from "../src/data/query-client";
 import { trackTelemetry } from "../src/data/telemetry/telemetry";
-import { ConnectionBanner, useOfflineSync } from "../src/features/offline";
+import { useOfflineSync } from "../src/features/offline";
 
 // Le bootstrap hors ligne vit sous le QueryClientProvider : il publie l'état
 // de synchronisation lu par le bandeau global.
@@ -24,6 +25,10 @@ function OfflineBridge() {
 
 export default function RootLayout() {
   const { t } = useTranslation();
+  const [fontsLoaded] = useFonts({
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    Outfit: require("../assets/fonts/Outfit-Regular.ttf")
+  });
   const theme = useSessionStore((state) => state.user?.theme ?? "SYSTEM");
   const telemetryEnabled = useSessionStore(
     (state) => state.user?.telemetryEnabled ?? false,
@@ -55,6 +60,10 @@ export default function RootLayout() {
   // fixe en bas, comme les applications mobiles courantes.
   const withBottomBar = !isWeb && sessionStatus === "signedIn" && !isAuthRoute;
 
+  if (!fontsLoaded) {
+    return null;
+  }
+
   const stack = (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" options={{ title: t("app.name") }} />
@@ -83,7 +92,6 @@ export default function RootLayout() {
             <WebShell>{stack}</WebShell>
           ) : (
             <>
-              <ConnectionBanner />
               {stack}
               {withBottomBar ? <BottomBar /> : null}
             </>

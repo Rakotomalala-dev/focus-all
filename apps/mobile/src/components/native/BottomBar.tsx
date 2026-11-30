@@ -24,8 +24,8 @@ type Tab = {
 // Calendrier, Kanban, Corbeille) restent accessibles depuis la liste des tâches.
 const TABS: readonly Tab[] = [
   { href: "/views/today", labelKey: "views.nav.today", icon: CalendarCheck },
-  { href: "/", labelKey: "tasks.title", icon: ListTodo },
   { href: "/projects", labelKey: "projects.title", icon: FolderKanban },
+  { href: "/", labelKey: "tasks.title", icon: ListTodo },
   { href: "/tags", labelKey: "tags.title", icon: Tags },
   { href: "/settings", labelKey: "settings.title", icon: Settings2 },
 ];

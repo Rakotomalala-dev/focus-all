@@ -1,14 +1,13 @@
-import { Redirect, useRouter } from "expo-router";
-import { AppText, Screen, useFocusTheme } from "@focus/ui";
-import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Redirect } from "expo-router";
+import { Screen, useFocusTheme } from "@focus/ui";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { useSession } from "../src/features/auth";
 import { SettingsScreen } from "../src/features/settings";
+import { ConnectionBanner } from "../src/features/offline";
 
 export default function SettingsRoute() {
   const theme = useFocusTheme();
-  const { t } = useTranslation();
-  const router = useRouter();
+  const isWeb = Platform.OS === "web";
   const { status } = useSession();
 
   if (status === "loading") {
@@ -26,21 +25,8 @@ export default function SettingsRoute() {
   }
 
   return (
-    <View style={{ flex: 1, gap: theme.spacing.sm }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("settings.back")}
-        onPress={() => {
-          router.back();
-        }}
-        style={{
-          minHeight: 44,
-          justifyContent: "center",
-          paddingHorizontal: theme.spacing.xl,
-        }}
-      >
-        <AppText tone="muted">{t("settings.back")}</AppText>
-      </Pressable>
+    <View style={{ flex: 1 }}>
+      {isWeb ? null : <ConnectionBanner />}
       <SettingsScreen />
     </View>
   );

@@ -177,6 +177,7 @@ export function SettingsScreen() {
 
   return (
     <Screen style={{ padding: 0 }}>
+              {/* <ConnectionBanner /> */}
       <ScrollView
         contentContainerStyle={
           Platform.OS === "web"
