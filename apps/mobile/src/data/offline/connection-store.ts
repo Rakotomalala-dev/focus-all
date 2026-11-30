@@ -10,15 +10,19 @@ type ConnectionState = {
   readonly isOnline: boolean;
   readonly lastSyncAt: string | null;
   readonly syncStatus: OfflineSyncStatus;
+  // RF-60 : dernière latence observée entre l'écriture serveur et sa réception.
+  readonly syncLatencyMs: number | null;
   readonly setOnline: (isOnline: boolean) => void;
   readonly setLastSyncAt: (lastSyncAt: string | null) => void;
   readonly setSyncStatus: (status: OfflineSyncStatus) => void;
+  readonly setSyncLatencyMs: (latencyMs: number | null) => void;
 };
 
 export const useConnectionStore = create<ConnectionState>((set) => ({
   isOnline: true,
   lastSyncAt: null,
   syncStatus: "idle",
+  syncLatencyMs: null,
 
   setOnline: (isOnline) => {
     set({ isOnline });
@@ -30,6 +34,10 @@ export const useConnectionStore = create<ConnectionState>((set) => ({
 
   setSyncStatus: (syncStatus) => {
     set({ syncStatus });
+  },
+
+  setSyncLatencyMs: (syncLatencyMs) => {
+    set({ syncLatencyMs });
   },
 }));
 

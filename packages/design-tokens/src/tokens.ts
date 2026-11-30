@@ -7,7 +7,14 @@ export type ThemeMode = "light" | "dark";
 
 export type Palette = {
   readonly bg: { readonly canvas: string; readonly surface: string };
-  readonly text: { readonly primary: string; readonly muted: string; readonly onAccent: string };
+  readonly text: {
+    readonly primary: string;
+    readonly muted: string;
+    readonly onAccent: string;
+    // Couleur de lien distincte de l'accent : l'accent sert de fond et n'a pas
+    // le contraste AA nécessaire pour du texte sur les surfaces claires.
+    readonly link: string;
+  };
   readonly accent: string;
   readonly accentAlt: string;
   readonly state: { readonly success: string; readonly danger: string; readonly warning: string };
@@ -20,16 +27,29 @@ export type Palette = {
 export const palettes: Readonly<Record<ThemeMode, Palette>> = {
   light: {
     bg: { canvas: "#F7F7F5", surface: "#FFFFFF" },
-    text: { primary: "#14181D", muted: "#5A6068", onAccent: "#14181D" },
+    text: {
+      primary: "#14181D",
+      muted: "#5A6068",
+      onAccent: "#14181D",
+      link: "#1F5FBF",
+    },
     accent: "#E8A33D",
     accentAlt: "#4F8DF7",
-    state: { success: "#3FB984", danger: "#E05C5C", warning: "#8A5200" },
+    // Les états servent aussi de couleur de texte (erreurs, avertissements) :
+    // les valeurs claires sont volontairement plus sombres que les valeurs
+    // sombres pour tenir AA sur `canvas` et `surface`.
+    state: { success: "#1F7A55", danger: "#B3261E", warning: "#8A5200" },
     priority: { urgent: "#F0553C" },
     border: "rgba(11, 15, 20, 0.08)",
   },
   dark: {
     bg: { canvas: "#0B0F14", surface: "#121821" },
-    text: { primary: "#ECEEF1", muted: "#9AA3AE", onAccent: "#14181D" },
+    text: {
+      primary: "#ECEEF1",
+      muted: "#9AA3AE",
+      onAccent: "#14181D",
+      link: "#8FB6FF",
+    },
     accent: "#E8A33D",
     accentAlt: "#4F8DF7",
     state: { success: "#3FB984", danger: "#E05C5C", warning: "#F2B65C" },

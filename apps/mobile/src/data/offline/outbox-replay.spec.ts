@@ -137,7 +137,7 @@ describe("replayOutbox", () => {
     expect(await store.readStatus()).toMatchObject({ outboxCount: 0 });
   });
 
-  it("remplace la ligne locale par la version serveur sur un conflit", async () => {
+  it("conserve le conflit pour choix explicite et affiche la version serveur", async () => {
     const store = createOfflineStore(createMemoryStoragePort());
     await store.saveTasks([buildTask({ title: "Locale", version: 5 })]);
     const entry = await store.enqueueTaskMutation({
@@ -162,6 +162,16 @@ describe("replayOutbox", () => {
 
     expect(outcome).toMatchObject({ conflicts: 1, applied: 0, remaining: 0 });
     expect(await store.findTask(TASK_ID)).toMatchObject({ title: "Serveur", version: 9 });
+    expect(await store.readConflicts()).toEqual([
+      expect.objectContaining({
+        id: entry.id,
+        taskId: TASK_ID,
+        operation: "UPDATE",
+        localTask: expect.objectContaining({ title: "Locale" }),
+        serverTask: expect.objectContaining({ title: "Serveur", version: 9 }),
+      }),
+    ]);
+    expect(await store.readStatus()).toMatchObject({ conflictCount: 1 });
   });
 
   it("retire une mutation rejetée sans bloquer les suivantes", async () => {

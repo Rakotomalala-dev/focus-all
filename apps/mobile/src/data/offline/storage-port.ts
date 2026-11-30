@@ -29,6 +29,17 @@ export type StoredOutboxEntry = {
   readonly createdAt: string;
 };
 
+// RF-63 : conflit conservé pour comparaison explicite. Les deux versions sont
+// stockées en JSON complet pour que l'utilisateur puisse choisir sans réseau.
+export type StoredConflict = {
+  readonly id: string;
+  readonly taskId: string;
+  readonly operation: OutboxOperation;
+  readonly localPayload: string | null;
+  readonly serverPayload: string;
+  readonly createdAt: string;
+};
+
 export type OfflineStoragePort = {
   /** Ouvre la base et crée le schéma — idempotent, appelé à chaque démarrage. */
   readonly initialize: () => Promise<void>;
@@ -53,6 +64,9 @@ export type OfflineStoragePort = {
   /** Insère ou remplace une entrée par `id` sans changer son ordre. */
   readonly putOutbox: (entry: StoredOutboxEntry) => Promise<void>;
   readonly deleteOutbox: (ids: readonly string[]) => Promise<void>;
+  readonly readConflicts: () => Promise<readonly StoredConflict[]>;
+  readonly putConflict: (conflict: StoredConflict) => Promise<void>;
+  readonly deleteConflict: (id: string) => Promise<void>;
   /**
    * Vide le miroir et les métadonnées de synchronisation. `deviceId` est
    * conservé et l'outbox RF-62 n'est jamais vidée (RF-64).
@@ -65,6 +79,7 @@ export function createMemoryStoragePort(): OfflineStoragePort {
   const meta = new Map<OfflineMetaKey, string>();
   // `Map` conserve l'ordre d'insertion : le rejeu voit CREATE avant UPDATE.
   const outbox = new Map<string, StoredOutboxEntry>();
+  const conflicts = new Map<string, StoredConflict>();
 
   function collection(name: OfflineCollection): Map<string, string> {
     const existing = collections.get(name);
@@ -118,6 +133,16 @@ export function createMemoryStoragePort(): OfflineStoragePort {
       for (const id of ids) {
         outbox.delete(id);
       }
+    },
+
+    readConflicts: async () => [...conflicts.values()],
+
+    putConflict: async (conflict) => {
+      conflicts.set(conflict.id, conflict);
+    },
+
+    deleteConflict: async (id) => {
+      conflicts.delete(id);
     },
 
     clear: async () => {

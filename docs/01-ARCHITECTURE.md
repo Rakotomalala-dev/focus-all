@@ -917,7 +917,7 @@ flowchart LR
 3. Si le réseau est disponible, le `SyncEngine` draine l'outbox dans l'ordre de création, une mutation à la fois, en respectant les dépendances (`create` avant `update` de la même entité) et en alignant `baseVersion` sur la version renvoyée par le serveur. Le découpage en lots de 100 reste une optimisation cible.
 4. Le serveur traite chaque item dans **une transaction par item** (pas par lot) et retourne un résultat par item.
 5. En cas de succès : le client remplace la ligne locale par l'état serveur (`version` à jour), supprime l'entrée d'outbox.
-6. En cas de `conflict` : l'implémentation M1 applique la version serveur (LWW) et retire l'entrée d'outbox ; la comparaison explicite et la conservation de la version locale (`conflictCopy`, RF-63) restent une cible V1.1.
+6. En cas de `conflict` : la version serveur devient la référence visible et la version locale est conservée dans `offline_conflicts` (RF-63). L'utilisateur choisit ensuite serveur, local ou fusion de la description dans Réglages ; le choix local est rejoué en `UPDATE` basé sur la version serveur, et un `DELETE` local reste une suppression explicite. Rien n'est écrasé silencieusement.
 7. En cas de `rejected` (validation, permission, entité supprimée) : l'entrée est retirée pour ne pas bloquer la file, le compteur de rejets est exposé et le bandeau passe en erreur ; l'annulation de la mutation optimiste intervient au prochain instantané complet.
 
 ### 11.3 Cycle d'un pull

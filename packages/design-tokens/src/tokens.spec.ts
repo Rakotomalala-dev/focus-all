@@ -59,6 +59,12 @@ describe("palettes", () => {
       for (const surface of [palette.bg.canvas, palette.bg.surface]) {
         expect(contrast(palette.text.primary, surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(palette.text.muted, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(palette.text.link, surface)).toBeGreaterThanOrEqual(4.5);
+        // RF-63/WCAG : danger, succès et avertissement sont affichés comme
+        // texte dans les messages d'erreur et les états ; ils doivent tenir AA.
+        expect(contrast(palette.state.danger, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(palette.state.success, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(palette.state.warning, surface)).toBeGreaterThanOrEqual(4.5);
       }
       expect(contrast(palette.text.onAccent, palette.accent)).toBeGreaterThanOrEqual(4.5);
     }

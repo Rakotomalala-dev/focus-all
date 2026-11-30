@@ -175,6 +175,22 @@
     "title": "Offline data",
     "hint": "Your recent tasks, projects and tags stay available without a network.",
     "neverSynced": "never",
+    "conflicts": {
+      "title": "Sync conflicts",
+      "hint": "These tasks were changed on another device. Choose which version to keep.",
+      "item": "\"{{title}}\" diverged.",
+      "detectedAt": "Detected {{date}}",
+      "serverVersion": "Server version",
+      "localVersion": "Your version",
+      "localDeleted": "You had deleted this task.",
+      "emptyDescription": "No description",
+      "actionServer": "Keep the server version of \"{{title}}\"",
+      "actionLocal": "Keep my version of \"{{title}}\"",
+      "actionMerge": "Merge my description into \"{{title}}\"",
+      "resolveError": "The conflict could not be resolved. Try again.",
+      "error": "Conflicts could not be read.",
+      "retry": "Try again"
+    },
     "banner": {
       "online": "Online · Last sync: {{date}}",
       "offline": "Offline · Last sync: {{date}}",
@@ -188,8 +204,10 @@
       "empty": "No local data yet. Connect to the internet to download a copy.",
       "counts": "{{tasks}} task(s), {{projects}} project(s), {{tags}} tag(s) cached.",
       "lastSync": "Last sync: {{date}}",
+      "latency": "Sync latency: {{value}}",
       "corrupted": "{{count}} unreadable entry(ies) in the local copy.",
-      "pending": "Changes waiting to sync: {{count}}"
+      "pending": "Changes waiting to sync: {{count}}",
+      "conflicts": "Conflicts to resolve: {{count}}"
     },
     "reset": {
       "hint": "Clears the local copy, then downloads a full snapshot. Pending mutations are kept when possible.",
@@ -357,7 +375,8 @@
     "reorder": {
       "toggle": "Reorder",
       "up": "Move “{{title}}” up",
-      "down": "Move “{{title}}” down"
+      "down": "Move “{{title}}” down",
+      "drag": "Drag “{{title}}” to reorder"
     },
     "trash": {
       "open": "Trash"
@@ -393,6 +412,13 @@
       },
       "inbox": "Inbox",
       "richTextHint": "Limited Markdown: **bold**, *italic*, - lists, - [ ] checkboxes, [link](url).",
+      "markdown": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "bullet": "Bulleted list",
+        "checkbox": "Checkbox",
+        "link": "Insert link"
+      },
       "newTag": "New tag",
       "addTag": "Add tag",
       "removeReminder": "Remove",

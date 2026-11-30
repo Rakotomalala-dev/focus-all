@@ -75,6 +75,7 @@ describe("offlineStore", () => {
       tagCount: 1,
       corruptedCount: 0,
       outboxCount: 0,
+      conflictCount: 0,
     });
     expect((await store.readTasks()).map((task) => task.id)).toEqual([
       TASK_A.id,
@@ -255,6 +256,7 @@ describe("offlineStore", () => {
       tagCount: 0,
       corruptedCount: 0,
       outboxCount: 0,
+      conflictCount: 0,
     });
     expect(await port.readMeta("deviceId")).toBe("device-1");
   });

@@ -14,7 +14,7 @@ import {
 } from "@focus/contracts";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -38,6 +38,11 @@ import {
 } from "../api/use-tasks";
 import type { TaskPatchInput } from "../../../data/tasks/task-repository";
 import { dateShortcut, type DateShortcut } from "../utils/date-shortcuts";
+import {
+  applyMarkdownAction,
+  type MarkdownAction,
+  type TextSelection,
+} from "../utils/markdown-format";
 
 type RecurrencePreset = "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
 const DATE_SHORTCUTS: readonly DateShortcut[] = [
@@ -149,12 +154,25 @@ function TaskEditForm({ task }: { readonly task: Task }) {
   const [subtaskTitle, setSubtaskTitle] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // RF-21 : la barre Markdown agit sur la sélection courante du champ.
+  const [descriptionSelection, setDescriptionSelection] = useState<TextSelection>({
+    start: 0,
+    end: 0,
+  });
+  const descriptionInput = useRef<TextInput>(null);
 
   const tags = tagsQuery.status === "success" ? tagsQuery.data : [];
   const projects = projectsQuery.status === "success" ? projectsQuery.data : [];
   const subtasks = subtasksQuery.status === "success" ? subtasksQuery.data.items : [];
   const allSubtasksDone =
     subtasks.length > 0 && subtasks.every((subtask) => subtask.status === "DONE");
+
+  function formatDescription(action: MarkdownAction): void {
+    const edit = applyMarkdownAction(description, descriptionSelection, action);
+    setDescription(edit.text);
+    setDescriptionSelection(edit.selection);
+    descriptionInput.current?.focus();
+  }
 
   function submit(): void {
     if (!taskTitleSchema.safeParse(title).success) {
@@ -287,13 +305,34 @@ function TaskEditForm({ task }: { readonly task: Task }) {
         </View>
 
         <Field label={t("tasks.detail.fields.title")} value={title} onChangeText={setTitle} />
-        <Field
-          label={t("tasks.detail.fields.description")}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          hint={t("tasks.detail.richTextHint")}
-        />
+        <View style={{ gap: theme.spacing.xs }}>
+          <AppText tone="muted">{t("tasks.detail.fields.description")}</AppText>
+          <MarkdownToolbar onAction={formatDescription} />
+          <TextInput
+            ref={descriptionInput}
+            accessibilityLabel={t("tasks.detail.fields.description")}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            selection={descriptionSelection}
+            onSelectionChange={(event) => {
+              setDescriptionSelection(event.nativeEvent.selection);
+            }}
+            placeholderTextColor={theme.colors.text.muted}
+            style={{
+              minHeight: 96,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+              borderRadius: theme.radii.md,
+              borderWidth: theme.border.width,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.bg.surface,
+              color: theme.colors.text.primary,
+              textAlignVertical: "top",
+            }}
+          />
+          <AppText tone="muted">{t("tasks.detail.richTextHint")}</AppText>
+        </View>
         {description.trim().length === 0 ? null : <DescriptionPreview text={description} />}
 
         <AppText tone="muted">{t("tasks.detail.fields.status")}</AppText>
@@ -530,6 +569,48 @@ function TaskEditForm({ task }: { readonly task: Task }) {
   );
 }
 
+function MarkdownToolbar({ onAction }: { readonly onAction: (action: MarkdownAction) => void }) {
+  const theme = useFocusTheme();
+  const { t } = useTranslation();
+  const actions: readonly { readonly action: MarkdownAction; readonly glyph: string }[] = [
+    { action: "bold", glyph: "B" },
+    { action: "italic", glyph: "I" },
+    { action: "bullet", glyph: "•" },
+    { action: "checkbox", glyph: "☐" },
+    { action: "link", glyph: "↗" },
+  ];
+
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+      {actions.map(({ action, glyph }) => {
+        const label = t(`tasks.detail.markdown.${action}`);
+        return (
+          <Pressable
+            key={action}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => {
+              onAction(action);
+            }}
+            style={{
+              minHeight: 44,
+              minWidth: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: theme.radii.md,
+              borderWidth: theme.border.width,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.bg.surface,
+            }}
+          >
+            <AppText>{glyph}</AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Field({
   label,
   value,
@@ -691,7 +772,7 @@ function InlineMarkdown({ text }: { readonly text: string }) {
         const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
         if (link !== null) {
           return (
-            <Text key={`${index}-${part}`} style={{ color: theme.colors.accent, textDecorationLine: "underline" }}>
+            <Text key={`${index}-${part}`} style={{ color: theme.colors.text.link, textDecorationLine: "underline" }}>
               {link[1]}
             </Text>
           );

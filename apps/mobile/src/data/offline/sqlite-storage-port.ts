@@ -1,5 +1,5 @@
 import * as SQLite from "expo-sqlite";
-import type { OfflineStoragePort, StoredOutboxEntry } from "./storage-port";
+import type { OfflineStoragePort, StoredConflict, StoredOutboxEntry } from "./storage-port";
 
 // Miroir SQLite natif (Android M1) + outbox d'écriture hors ligne (RF-62). Les
 // entités restent stockées en payload JSON ; l'outbox a sa propre table pour
@@ -30,6 +30,14 @@ CREATE TABLE IF NOT EXISTS offline_outbox (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS offline_outbox_entity ON offline_outbox (entity_id, seq);
+CREATE TABLE IF NOT EXISTS offline_conflicts (
+  id TEXT PRIMARY KEY NOT NULL,
+  task_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  local_payload TEXT,
+  server_payload TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;
 
 type EntityRow = { readonly id: string; readonly payload: string };
@@ -41,6 +49,14 @@ type OutboxRow = {
   readonly operation: StoredOutboxEntry["operation"];
   readonly base_version: number | null;
   readonly payload: string | null;
+  readonly created_at: string;
+};
+type ConflictRow = {
+  readonly id: string;
+  readonly task_id: string;
+  readonly operation: StoredConflict["operation"];
+  readonly local_payload: string | null;
+  readonly server_payload: string;
   readonly created_at: string;
 };
 
@@ -182,6 +198,48 @@ export function createSqliteStoragePort(
           await opened.runAsync("DELETE FROM offline_outbox WHERE id = ?", id);
         }
       });
+    },
+
+    readConflicts: async () => {
+      const opened = await database();
+      const rows = await opened.getAllAsync<ConflictRow>(
+        `SELECT id, task_id, operation, local_payload, server_payload, created_at
+         FROM offline_conflicts ORDER BY created_at ASC`,
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        taskId: row.task_id,
+        operation: row.operation,
+        localPayload: row.local_payload,
+        serverPayload: row.server_payload,
+        createdAt: row.created_at,
+      }));
+    },
+
+    putConflict: async (conflict) => {
+      const opened = await database();
+      await opened.runAsync(
+        `INSERT INTO offline_conflicts
+           (id, task_id, operation, local_payload, server_payload, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           task_id = excluded.task_id,
+           operation = excluded.operation,
+           local_payload = excluded.local_payload,
+           server_payload = excluded.server_payload,
+           created_at = excluded.created_at`,
+        conflict.id,
+        conflict.taskId,
+        conflict.operation,
+        conflict.localPayload,
+        conflict.serverPayload,
+        conflict.createdAt,
+      );
+    },
+
+    deleteConflict: async (id) => {
+      const opened = await database();
+      await opened.runAsync("DELETE FROM offline_conflicts WHERE id = ?", id);
     },
 
     clear: async () => {

@@ -15,6 +15,7 @@ type CacheState =
         readonly projectCount: number;
         readonly tagCount: number;
         readonly corruptedCount: number;
+        readonly conflictCount?: number;
       };
     };
 
@@ -44,6 +45,7 @@ const SYNCED = {
   projectCount: 1,
   tagCount: 1,
   corruptedCount: 0,
+  conflictCount: 0,
 };
 
 describe("OfflineDataSection", () => {

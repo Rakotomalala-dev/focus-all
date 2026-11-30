@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { NotificationsSection } from "../../notifications";
-import { OfflineDataSection } from "../../offline";
+import { ConflictSection, OfflineDataSection } from "../../offline";
 import { useDeleteAccount, useSession } from "../../auth/api/use-auth";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { resolveApiUrl } from "../../../data/auth/auth-instance";
@@ -438,6 +438,8 @@ export function SettingsScreen() {
         </Section>
 
         <NotificationsSection />
+
+        <ConflictSection />
 
         <OfflineDataSection />
 

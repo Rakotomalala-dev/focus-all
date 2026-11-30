@@ -175,6 +175,22 @@
     "title": "Données hors ligne",
     "hint": "Vos tâches, projets et tags récents restent consultables sans réseau.",
     "neverSynced": "jamais",
+    "conflicts": {
+      "title": "Conflits de synchronisation",
+      "hint": "Ces tâches ont été modifiées sur un autre appareil. Choisissez la version à conserver.",
+      "item": "« {{title}} » a divergé.",
+      "detectedAt": "Détecté le {{date}}",
+      "serverVersion": "Version serveur",
+      "localVersion": "Votre version",
+      "localDeleted": "Vous aviez supprimé cette tâche.",
+      "emptyDescription": "Aucune description",
+      "actionServer": "Garder la version serveur pour « {{title}} »",
+      "actionLocal": "Garder ma version pour « {{title}} »",
+      "actionMerge": "Fusionner ma description dans « {{title}} »",
+      "resolveError": "La résolution du conflit a échoué. Réessayez.",
+      "error": "Les conflits n'ont pas pu être lus.",
+      "retry": "Réessayer"
+    },
     "banner": {
       "online": "En ligne · Dernière synchronisation : {{date}}",
       "offline": "Hors ligne · Dernière synchronisation : {{date}}",
@@ -188,8 +204,10 @@
       "empty": "Aucune donnée locale. Reconnectez-vous à Internet pour télécharger une copie.",
       "counts": "{{tasks}} tâche(s), {{projects}} projet(s), {{tags}} tag(s) en cache.",
       "lastSync": "Dernière synchronisation : {{date}}",
+      "latency": "Latence de synchronisation : {{value}}",
       "corrupted": "{{count}} entrée(s) illisible(s) dans la copie locale.",
-      "pending": "Modifications en attente de synchronisation : {{count}}"
+      "pending": "Modifications en attente de synchronisation : {{count}}",
+      "conflicts": "Conflits à résoudre : {{count}}"
     },
     "reset": {
       "hint": "Vide la copie locale puis télécharge un instantané complet. Les mutations en attente sont conservées si possible.",
@@ -356,7 +374,8 @@
     "reorder": {
       "toggle": "Réorganiser",
       "up": "Monter « {{title}} »",
-      "down": "Descendre « {{title}} »"
+      "down": "Descendre « {{title}} »",
+      "drag": "Déplacer « {{title}} » par glisser"
     },
     "trash": {
       "open": "Corbeille"
@@ -393,6 +412,13 @@
       },
       "inbox": "Inbox",
       "richTextHint": "Markdown limité : **gras**, *italique*, - listes, - [ ] cases, [lien](url).",
+      "markdown": {
+        "bold": "Mettre en gras",
+        "italic": "Mettre en italique",
+        "bullet": "Liste à puces",
+        "checkbox": "Case à cocher",
+        "link": "Insérer un lien"
+      },
       "newTag": "Nouveau tag",
       "addTag": "Ajouter le tag",
       "removeReminder": "Retirer",

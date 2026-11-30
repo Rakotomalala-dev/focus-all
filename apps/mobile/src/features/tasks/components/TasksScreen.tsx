@@ -35,8 +35,10 @@ import {
   useTasks,
 } from "../api/use-tasks";
 import { parseQuickTask } from "../utils/parse-quick-task";
+import { DraggableTaskRow } from "./DraggableTaskRow";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
+import { moveItem } from "../utils/reorder";
 
 const SORTS: readonly TaskSort[] = ["MANUAL", "DUE_DATE", "PRIORITY", "CREATED_AT", "TITLE"];
 const DUE_FILTERS: readonly DueFilter[] = ["OVERDUE", "TODAY", "NEXT_7_DAYS", "NONE"];
@@ -153,16 +155,17 @@ export function TasksScreen() {
     setComposerText("");
   }
 
+  function moveTo(from: number, to: number): void {
+    const items = tasksQuery.data?.items ?? [];
+    const ids = moveItem(items, from, to).map((item) => item.id);
+    if (ids.length !== items.length) return;
+    reorder.mutate(ids);
+  }
+
   function move(task: Task, direction: -1 | 1): void {
     const items = tasksQuery.data?.items ?? [];
     const index = items.findIndex((item) => item.id === task.id);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= items.length) return;
-    const ids = items.map((item) => item.id);
-    const [moved] = ids.splice(index, 1);
-    if (moved === undefined) return;
-    ids.splice(target, 0, moved);
-    reorder.mutate(ids);
+    moveTo(index, index + direction);
   }
 
   function clearFilters(): void {
@@ -216,50 +219,58 @@ export function TasksScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <View style={{ flex: 1 }}>
-              <TaskCard
-                task={item}
-                onToggle={(task) => {
-                  setStatus.mutate({ task, status: task.status === "DONE" ? "TODO" : "DONE" });
-                }}
-                onOpen={(task) => {
-                  router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
-                }}
-                onLongPress={() => setReorderMode(true)}
-                isPending={setStatus.isPending}
-              />
-            </View>
-            {reorderMode ? (
-              <View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("tasks.reorder.up", { title: item.title })}
-                  onPress={() => move(item, -1)}
-                  style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
-                >
-                  {isWeb ? (
-                    <ArrowUp size={16} color={theme.colors.text.muted} />
-                  ) : (
-                    <AppText>↑</AppText>
-                  )}
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("tasks.reorder.down", { title: item.title })}
-                  onPress={() => move(item, 1)}
-                  style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
-                >
-                  {isWeb ? (
-                    <ArrowDown size={16} color={theme.colors.text.muted} />
-                  ) : (
-                    <AppText>↓</AppText>
-                  )}
-                </Pressable>
+        renderItem={({ item, index }) => (
+          <DraggableTaskRow
+            enabled={reorderMode}
+            index={index}
+            count={items.length}
+            label={t("tasks.reorder.drag", { title: item.title })}
+            onMove={moveTo}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flex: 1 }}>
+                <TaskCard
+                  task={item}
+                  onToggle={(task) => {
+                    setStatus.mutate({ task, status: task.status === "DONE" ? "TODO" : "DONE" });
+                  }}
+                  onOpen={(task) => {
+                    router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
+                  }}
+                  onLongPress={() => setReorderMode(true)}
+                  isPending={setStatus.isPending}
+                />
               </View>
-            ) : null}
-          </View>
+              {reorderMode ? (
+                <View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("tasks.reorder.up", { title: item.title })}
+                    onPress={() => move(item, -1)}
+                    style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
+                  >
+                    {isWeb ? (
+                      <ArrowUp size={16} color={theme.colors.text.muted} />
+                    ) : (
+                      <AppText>↑</AppText>
+                    )}
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("tasks.reorder.down", { title: item.title })}
+                    onPress={() => move(item, 1)}
+                    style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
+                  >
+                    {isWeb ? (
+                      <ArrowDown size={16} color={theme.colors.text.muted} />
+                    ) : (
+                      <AppText>↓</AppText>
+                    )}
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          </DraggableTaskRow>
         )}
         contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
       />

@@ -12,6 +12,7 @@ import type {
   OfflineMetaKey,
   OfflineStoragePort,
   OutboxOperation,
+  StoredConflict,
   StoredEntity,
   StoredOutboxEntry,
 } from "./storage-port";
@@ -39,6 +40,8 @@ export type OfflineCacheStatus = {
   readonly corruptedCount: number;
   // RF-62 : mutations locales pas encore confirmées par le serveur.
   readonly outboxCount: number;
+  // RF-63 : conflits de version en attente d'un choix explicite.
+  readonly conflictCount: number;
 };
 
 // Une mutation de tâche en attente. `payload` reste `unknown` : le rejeu le
@@ -51,6 +54,28 @@ export type PendingTaskMutation = {
   readonly baseVersion: number | null;
   readonly payload: unknown;
   readonly createdAt: string;
+};
+
+// RF-63 : un conflit confronte la version locale optimiste à la version
+// serveur. `localTask` vaut `null` quand l'intention locale était une
+// suppression (il n'y a alors rien à fusionner).
+export type TaskConflict = {
+  /** `clientMutationId` de la mutation refusée, clé de la résolution. */
+  readonly id: string;
+  readonly taskId: string;
+  readonly operation: OutboxOperation;
+  readonly localTask: Task | null;
+  readonly serverTask: Task;
+  readonly createdAt: string;
+};
+
+export type RecordTaskConflictInput = {
+  readonly id: string;
+  readonly taskId: string;
+  readonly operation: OutboxOperation;
+  readonly localTask: Task | null;
+  readonly serverTask: Task;
+  readonly now?: Date;
 };
 
 export type EnqueueTaskMutationInput = {
@@ -86,6 +111,10 @@ export type OfflineStore = {
   /** Après un CREATE appliqué, aligne la version de base des mutations suivantes. */
   readonly updateOutboxBaseVersion: (id: string, baseVersion: number) => Promise<void>;
   readonly removeOutbox: (ids: readonly string[]) => Promise<void>;
+  /** RF-63 : conflits persistés, du plus ancien au plus récent. */
+  readonly readConflicts: () => Promise<readonly TaskConflict[]>;
+  readonly recordConflict: (input: RecordTaskConflictInput) => Promise<void>;
+  readonly removeConflict: (id: string) => Promise<void>;
   readonly readStatus: () => Promise<OfflineCacheStatus>;
   readonly reset: () => Promise<void>;
 };
@@ -141,6 +170,30 @@ function parsePayload(value: string | null): unknown {
   } catch {
     return null;
   }
+}
+
+function toConflict(entry: StoredConflict): TaskConflict | null {
+  const server = taskSchema.safeParse(JSON.parse(entry.serverPayload));
+  if (!server.success) return null;
+  if (entry.localPayload === null) {
+    return {
+      id: entry.id,
+      taskId: entry.taskId,
+      operation: entry.operation,
+      localTask: null,
+      serverTask: server.data,
+      createdAt: entry.createdAt,
+    };
+  }
+  const local = taskSchema.safeParse(JSON.parse(entry.localPayload));
+  return {
+    id: entry.id,
+    taskId: entry.taskId,
+    operation: entry.operation,
+    localTask: local.success ? local.data : null,
+    serverTask: server.data,
+    createdAt: entry.createdAt,
+  };
 }
 
 function toPending(entry: StoredOutboxEntry): PendingTaskMutation {
@@ -265,16 +318,54 @@ export function createOfflineStore(port: OfflineStoragePort): OfflineStore {
       await port.deleteOutbox(ids);
     },
 
+    readConflicts: async () => {
+      const entries = await port.readConflicts();
+      const conflicts: TaskConflict[] = [];
+      for (const entry of entries) {
+        try {
+          const conflict = toConflict(entry);
+          if (conflict !== null) conflicts.push(conflict);
+        } catch {
+          // Une ligne de conflit illisible est ignorée : elle ne doit pas
+          // empêcher l'utilisateur de résoudre les autres.
+        }
+      }
+      return conflicts;
+    },
+
+    recordConflict: async (input) => {
+      const entry: StoredConflict = {
+        id: input.id,
+        taskId: input.taskId,
+        operation: input.operation,
+        localPayload:
+          input.localTask === null ? null : JSON.stringify(input.localTask),
+        serverPayload: JSON.stringify(input.serverTask),
+        createdAt: (input.now ?? new Date()).toISOString(),
+      };
+      await port.putConflict(entry);
+    },
+
+    removeConflict: (id) => port.deleteConflict(id),
+
     readStatus: async () => {
-      const [taskEntities, projectEntities, tagEntities, cursor, lastSyncAt, outbox] =
-        await Promise.all([
-          port.readCollection("tasks"),
-          port.readCollection("projects"),
-          port.readCollection("tags"),
-          port.readMeta("cursor"),
-          port.readMeta("lastSyncAt"),
-          port.readOutbox(),
-        ]);
+      const [
+        taskEntities,
+        projectEntities,
+        tagEntities,
+        cursor,
+        lastSyncAt,
+        outbox,
+        conflicts,
+      ] = await Promise.all([
+        port.readCollection("tasks"),
+        port.readCollection("projects"),
+        port.readCollection("tags"),
+        port.readMeta("cursor"),
+        port.readMeta("lastSyncAt"),
+        port.readOutbox(),
+        port.readConflicts(),
+      ]);
       const tasks = deserialize(taskEntities, taskSchema);
       const projects = deserialize(projectEntities, projectSchema);
       const tags = deserialize(tagEntities, tagSchema);
@@ -287,6 +378,7 @@ export function createOfflineStore(port: OfflineStoragePort): OfflineStore {
         tagCount: tags.values.length,
         corruptedCount: tasks.corrupted + projects.corrupted + tags.corrupted,
         outboxCount: outbox.length,
+        conflictCount: conflicts.length,
       };
     },
 

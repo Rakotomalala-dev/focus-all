@@ -89,6 +89,7 @@ describe("offlineService", () => {
       tagCount: 1,
       corruptedCount: 0,
       outboxCount: 0,
+      conflictCount: 0,
     });
   });
 

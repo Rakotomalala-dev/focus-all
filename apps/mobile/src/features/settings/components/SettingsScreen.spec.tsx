@@ -27,6 +27,7 @@ vi.mock("expo-router", () => ({
 }));
 
 vi.mock("../../offline", () => ({
+  ConflictSection: () => null,
   OfflineDataSection: () => null,
 }));
 

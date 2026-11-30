@@ -8,6 +8,10 @@ import {
   resetOfflineState,
   synchronizeOfflineState,
 } from "../../../data/offline/offline-service-instance";
+import {
+  resolveTaskConflict,
+  type ConflictResolution,
+} from "../../../data/offline/conflict-resolution";
 import { offlineStore } from "../../../data/offline/offline-store-instance";
 import { syncClient } from "../../../data/offline/sync-client";
 import {
@@ -16,6 +20,7 @@ import {
 } from "../../../data/offline/sync-watcher";
 
 export const OFFLINE_STATUS_KEY = ["offline", "status"] as const;
+export const OFFLINE_CONFLICTS_KEY = ["offline", "conflicts"] as const;
 
 export function useOfflineCache() {
   return useQuery({
@@ -99,6 +104,7 @@ export function useOfflineSync(): void {
         if (!active) return;
         if (outcome.changed) {
           useConnectionStore.getState().setLastSyncAt(outcome.syncedAt);
+          useConnectionStore.getState().setSyncLatencyMs(outcome.latencyMs);
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: ["tasks"] }),
             queryClient.invalidateQueries({ queryKey: ["projects"] }),
@@ -127,6 +133,39 @@ export function useOfflineSync(): void {
       clearInterval(timer);
     };
   }, [isOnline, queryClient, sessionStatus]);
+}
+
+// RF-63 : les conflits sont relus du stockage persistant, jamais d'un état en
+// mémoire : un redémarrage de l'application ne fait pas perdre le choix.
+export function useOfflineConflicts() {
+  return useQuery({
+    queryKey: OFFLINE_CONFLICTS_KEY,
+    queryFn: () => offlineStore.readConflicts(),
+    staleTime: 5_000,
+  });
+}
+
+export function useResolveConflict() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      readonly id: string;
+      readonly resolution: ConflictResolution;
+    }) => resolveTaskConflict(offlineStore, input.id, input.resolution),
+    onSuccess: async (result) => {
+      // Un choix local crée une mutation : on la pousse tout de suite pour que
+      // l'écran ne reste pas sur un état « en attente » sans raison.
+      if (result.pending !== null) {
+        await replayOfflineOutbox();
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+        queryClient.invalidateQueries({ queryKey: OFFLINE_CONFLICTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: OFFLINE_STATUS_KEY }),
+      ]);
+    },
+  });
 }
 
 // RF-64 : la réinitialisation vide la copie locale puis recharge un instantané

@@ -115,9 +115,18 @@ export async function replayOutbox(deps: OutboxReplayDeps): Promise<OutboxReplay
     }
 
     if (result.status === "conflict") {
-      // RF-63 complet (choix explicite) reste V1.1 ; en attendant, la version
-      // serveur fait foi et remplace la ligne locale (LWW).
+      // RF-63 : la version locale est conservée à part, puis la version serveur
+      // devient la référence visible. L'utilisateur choisit ensuite serveur,
+      // local ou fusion dans les réglages ; rien n'est écrasé silencieusement.
+      const localTask = await deps.store.findTask(entry.entityId);
       if (result.server !== null && result.server !== undefined) {
+        await deps.store.recordConflict({
+          id: entry.id,
+          taskId: entry.entityId,
+          operation: entry.operation,
+          localTask,
+          serverTask: result.server,
+        });
         await deps.store.saveTasks([result.server]);
       } else {
         await deps.store.removeTasks([entry.entityId]);

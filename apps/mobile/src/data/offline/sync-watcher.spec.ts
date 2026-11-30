@@ -27,6 +27,7 @@ function change(
   entityId: string,
   operation: "UPSERT" | "DELETE",
   payload: unknown,
+  changedAt: string = NOW,
 ) {
   return {
     cursor,
@@ -36,7 +37,7 @@ function change(
     version: cursor,
     payload,
     actorId: null,
-    changedAt: NOW,
+    changedAt,
   };
 }
 
@@ -125,6 +126,51 @@ describe("pullRemoteChanges (RF-60)", () => {
     expect(outcome).toMatchObject({ applied: 0, cursor: 1, changed: true });
     expect(await store.readTasks()).toEqual([]);
     expect((await store.readStatus()).cursor).toBe(1);
+  });
+
+  it("mesure une latence de synchronisation sous 5 s (RF-60)", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    await store.saveSnapshot({ tasks: [], projects: [], tags: [], cursor: 0, syncedAt: NOW });
+    const pull = vi.fn(async () =>
+      syncPullResponseSchema.parse({
+        changes: [
+          change(
+            1,
+            TASK_A_ID,
+            "UPSERT",
+            task(TASK_A_ID, "Fraîche"),
+            "2026-11-28T09:59:57.000Z",
+          ),
+        ],
+        nextCursor: 1,
+        hasMore: false,
+      }),
+    );
+
+    const outcome = await pullRemoteChanges({
+      store,
+      sync: { pull },
+      now: () => new Date(NOW),
+    });
+
+    expect(outcome.latencyMs).toBe(3_000);
+    expect(outcome.latencyMs).toBeLessThan(5_000);
+  });
+
+  it("ne signale aucune latence quand rien n'a changé", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    await store.saveSnapshot({ tasks: [], projects: [], tags: [], cursor: 7, syncedAt: NOW });
+    const pull = vi.fn(async () =>
+      syncPullResponseSchema.parse({ changes: [], nextCursor: 7, hasMore: false }),
+    );
+
+    const outcome = await pullRemoteChanges({
+      store,
+      sync: { pull },
+      now: () => new Date(NOW),
+    });
+
+    expect(outcome.latencyMs).toBeNull();
   });
 
   it("ne touche à rien quand le journal est déjà à jour", async () => {

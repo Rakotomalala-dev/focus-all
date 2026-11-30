@@ -3,6 +3,7 @@ import {
   OFFLINE_COLLECTIONS,
   type OfflineMetaKey,
   type OfflineStoragePort,
+  type StoredConflict,
   type StoredEntity,
   type StoredOutboxEntry,
 } from "./storage-port";
@@ -13,6 +14,7 @@ import {
 // mémoire garde l'application fonctionnelle pour la session.
 const PREFIX = "focus.offline";
 const OUTBOX_KEY = `${PREFIX}.outbox`;
+const CONFLICTS_KEY = `${PREFIX}.conflicts`;
 
 function collectionKey(collection: string): string {
   return `${PREFIX}.entities.${collection}`;
@@ -20,6 +22,21 @@ function collectionKey(collection: string): string {
 
 function metaKey(key: OfflineMetaKey): string {
   return `${PREFIX}.meta.${key}`;
+}
+
+function isStoredConflict(value: unknown): value is StoredConflict {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Partial<StoredConflict>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.taskId === "string" &&
+    (candidate.operation === "CREATE" ||
+      candidate.operation === "UPDATE" ||
+      candidate.operation === "DELETE") &&
+    (candidate.localPayload === null || typeof candidate.localPayload === "string") &&
+    typeof candidate.serverPayload === "string" &&
+    typeof candidate.createdAt === "string"
+  );
 }
 
 function isStoredOutboxEntry(value: unknown): value is StoredOutboxEntry {
@@ -73,6 +90,21 @@ export function createWebStoragePort(): OfflineStoragePort {
 
   function writeOutbox(entries: readonly StoredOutboxEntry[]): void {
     localStorage.setItem(OUTBOX_KEY, JSON.stringify(entries));
+  }
+
+  function readConflicts(): readonly StoredConflict[] {
+    const raw = localStorage.getItem(CONFLICTS_KEY);
+    if (raw === null) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(isStoredConflict) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeConflicts(entries: readonly StoredConflict[]): void {
+    localStorage.setItem(CONFLICTS_KEY, JSON.stringify(entries));
   }
 
   function writeJson(key: string, value: unknown): void {
@@ -139,6 +171,24 @@ export function createWebStoragePort(): OfflineStoragePort {
     deleteOutbox: async (ids) => {
       const removed = new Set(ids);
       writeOutbox(readOutbox().filter((entry) => !removed.has(entry.id)));
+    },
+
+    readConflicts: async () => readConflicts(),
+
+    putConflict: async (conflict) => {
+      const current = readConflicts();
+      const existing = current.findIndex((item) => item.id === conflict.id);
+      if (existing >= 0) {
+        const next = [...current];
+        next[existing] = conflict;
+        writeConflicts(next);
+        return;
+      }
+      writeConflicts([...current, conflict]);
+    },
+
+    deleteConflict: async (id) => {
+      writeConflicts(readConflicts().filter((conflict) => conflict.id !== id));
     },
 
     clear: async () => {

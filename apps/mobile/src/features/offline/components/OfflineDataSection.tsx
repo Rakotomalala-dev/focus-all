@@ -2,6 +2,7 @@ import { AppText, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useConnectionStore } from "../../../data/offline/connection-store";
 import { useOfflineCache, useResetOfflineData } from "../api/use-offline";
 
 // Réglages de la copie locale (RF-61/RF-64) avec les quatre états : chargement,
@@ -12,6 +13,7 @@ export function OfflineDataSection() {
   const { t, i18n } = useTranslation();
   const cache = useOfflineCache();
   const reset = useResetOfflineData();
+  const syncLatencyMs = useConnectionStore((state) => state.syncLatencyMs);
   const [confirming, setConfirming] = useState(false);
 
   function formatDate(iso: string): string {
@@ -19,6 +21,10 @@ export function OfflineDataSection() {
       dateStyle: "short",
       timeStyle: "short",
     }).format(new Date(iso));
+  }
+
+  function formatLatency(ms: number): string {
+    return ms < 1_000 ? `${ms} ms` : `${(ms / 1_000).toFixed(1)} s`;
   }
 
   function handleReset(): void {
@@ -83,6 +89,11 @@ export function OfflineDataSection() {
                   : formatDate(data.lastSyncAt),
             })}
           </AppText>
+          {syncLatencyMs === null ? null : (
+            <AppText tone="muted">
+              {t("offline.status.latency", { value: formatLatency(syncLatencyMs) })}
+            </AppText>
+          )}
           {data.corruptedCount === 0 ? null : (
             <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
               {t("offline.status.corrupted", { count: data.corruptedCount })}
@@ -91,6 +102,11 @@ export function OfflineDataSection() {
           {data.outboxCount === 0 ? null : (
             <AppText tone="muted">
               {t("offline.status.pending", { count: data.outboxCount })}
+            </AppText>
+          )}
+          {data.conflictCount === 0 ? null : (
+            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+              {t("offline.status.conflicts", { count: data.conflictCount })}
             </AppText>
           )}
         </View>

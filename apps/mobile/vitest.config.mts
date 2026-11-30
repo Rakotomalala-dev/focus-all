@@ -24,5 +24,23 @@ export default defineConfig({
     // RNTL enregistre ses matchers au chargement via `expect.extend`.
     globals: true,
     restoreMocks: true,
+    // Seuil de non-régression : la couverture est mesurée sur tout `src`, y
+    // compris les écrans non montés par les tests. Les seuils seront ajustés
+    // sur la mesure réelle, jamais l'inverse.
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary"],
+      reportsDirectory: "coverage",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.spec.{ts,tsx}", "src/**/*.d.ts"],
+      // Mesure du 2026-11-30 : 50,88 / 52,66 / 37 / 52,27. Seuils fixés juste
+      // en dessous pour bloquer une régression sans rendre la CI instable.
+      thresholds: {
+        statements: 50,
+        branches: 50,
+        functions: 35,
+        lines: 50,
+      },
+    },
   },
 });
