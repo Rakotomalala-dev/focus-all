@@ -122,6 +122,9 @@
       "active": "active",
       "revoked": "revoked"
     },
+    "trash": {
+      "open": "Open trash"
+    },
     "danger": {
       "title": "Danger zone",
       "export": "Export my data",

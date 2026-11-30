@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   revoke: vi.fn(),
   revokeAll: vi.fn(),
   routerReplace: vi.fn(),
+  routerPush: vi.fn(),
   updateMutate: vi.fn(),
   changeMutate: vi.fn(),
   deleteMutate: vi.fn(),
@@ -22,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ replace: mocks.routerReplace, back: vi.fn() }),
+  useRouter: () => ({ replace: mocks.routerReplace, push: mocks.routerPush, back: vi.fn() }),
 }));
 
 vi.mock("../../offline", () => ({
@@ -134,6 +135,7 @@ describe("SettingsScreen", () => {
     mocks.revoke.mockReset();
     mocks.revokeAll.mockReset();
     mocks.routerReplace.mockReset();
+    mocks.routerPush.mockReset();
     mocks.updateMutate.mockReset();
     mocks.changeMutate.mockReset();
     mocks.deleteMutate.mockReset();
@@ -166,6 +168,14 @@ describe("SettingsScreen", () => {
     fireEvent.press(screen.getByLabelText("Révoquer cette session"));
 
     expect(mocks.revoke).toHaveBeenCalledWith("session-1");
+  });
+
+  it("ouvre la corbeille depuis les réglages", () => {
+    render(<SettingsScreen />);
+
+    fireEvent.press(screen.getByLabelText("Ouvrir la corbeille"));
+
+    expect(mocks.routerPush).toHaveBeenCalledWith("/trash");
   });
 
   it("active la télémétrie anonyme explicitement", () => {

@@ -441,6 +441,18 @@ export function SettingsScreen() {
 
         <OfflineDataSection />
 
+        {/* La barre d'onglets n'a que cinq entrées : la Corbeille reste donc
+            joignable depuis les réglages, sur mobile comme sur le web. */}
+        <Section title={t("trash.title")}>
+          <Action
+            label={t("settings.trash.open")}
+            pending={false}
+            onPress={() => {
+              router.push("/trash");
+            }}
+          />
+        </Section>
+
         <Section title={t("settings.danger.title")}>
           <Action
             label={t("settings.danger.export")}

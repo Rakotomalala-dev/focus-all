@@ -290,10 +290,8 @@ export function TasksScreen() {
           </View>
           {isWeb ? null : (
             <>
-              <HeaderButton label={t("tasks.card.projects")} onPress={() => router.push("/projects")} />
-              <HeaderButton label={t("tags.title")} onPress={() => router.push("/tags")} />
-              <HeaderButton label={t("tasks.trash.open")} onPress={() => router.push("/trash")} />
-              <HeaderButton label={t("settings.open")} onPress={() => router.push("/settings")} />
+              {/* Toutes ces destinations vivent dans la barre d'onglets ou dans
+                  Réglages : l'en-tête ne garde que la déconnexion. */}
               <HeaderButton
                 label={t("auth.logout")}
                 disabled={logout.isPending}

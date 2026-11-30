@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
+import { BottomBar } from "../src/components/native/BottomBar";
 import { WebShell } from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
 import { useSessionStore } from "../src/data/auth/session-store";
@@ -50,8 +51,12 @@ export default function RootLayout() {
     }
   }, [telemetryEnabled]);
 
+  // Le web garde sa barre latérale ; le natif navigue par une barre d'onglets
+  // fixe en bas, comme les applications mobiles courantes.
+  const withBottomBar = !isWeb && sessionStatus === "signedIn" && !isAuthRoute;
+
   const stack = (
-    <Stack screenOptions={isWeb ? { headerShown: false } : undefined}>
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" options={{ title: t("app.name") }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
@@ -80,6 +85,7 @@ export default function RootLayout() {
             <>
               <ConnectionBanner />
               {stack}
+              {withBottomBar ? <BottomBar /> : null}
             </>
           )}
         </View>

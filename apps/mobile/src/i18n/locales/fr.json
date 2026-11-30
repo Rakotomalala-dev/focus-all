@@ -122,6 +122,9 @@
       "active": "active",
       "revoked": "révoquée"
     },
+    "trash": {
+      "open": "Ouvrir la corbeille"
+    },
     "danger": {
       "title": "Zone sensible",
       "export": "Exporter mes données",
