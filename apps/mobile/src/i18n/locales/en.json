@@ -173,8 +173,8 @@
     "hint": "Your recent tasks, projects and tags stay available without a network.",
     "neverSynced": "never",
     "banner": {
-      "online": "Last sync: {{date}}",
-      "offline": "Last sync: {{date}}",
+      "online": "Online · Last sync: {{date}}",
+      "offline": "Offline · Last sync: {{date}}",
       "syncing": "Syncing…",
       "syncError": "Sync failed · Last sync: {{date}}"
     },

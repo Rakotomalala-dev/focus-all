@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } from "react-native";
+import { ArrowDown, ArrowUp } from "lucide-react-native";
 import { DashboardCard } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useCreateProject, useProjects, useReorderProjects } from "../api/use-projects";
@@ -79,7 +80,11 @@ export function ProjectsScreen() {
               onPress={() => move(index, -1)}
               style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
             >
-              <AppText>↑</AppText>
+              {isWeb ? (
+                <ArrowUp size={16} color={theme.colors.text.muted} />
+              ) : (
+                <AppText>↑</AppText>
+              )}
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -87,7 +92,11 @@ export function ProjectsScreen() {
               onPress={() => move(index, 1)}
               style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
             >
-              <AppText>↓</AppText>
+              {isWeb ? (
+                <ArrowDown size={16} color={theme.colors.text.muted} />
+              ) : (
+                <AppText>↓</AppText>
+              )}
             </Pressable>
           </View>
         ) : null}

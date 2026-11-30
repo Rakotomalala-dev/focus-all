@@ -173,8 +173,8 @@
     "hint": "Vos tâches, projets et tags récents restent consultables sans réseau.",
     "neverSynced": "jamais",
     "banner": {
-      "online": "Dernière synchronisation : {{date}}",
-      "offline": "Dernière synchronisation : {{date}}",
+      "online": "En ligne · Dernière synchronisation : {{date}}",
+      "offline": "Hors ligne · Dernière synchronisation : {{date}}",
       "syncing": "Synchronisation en cours…",
       "syncError": "Synchronisation impossible · Dernière synchronisation : {{date}}"
     },

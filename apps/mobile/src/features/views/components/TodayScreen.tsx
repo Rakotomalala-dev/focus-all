@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, View } from "react-native";
+import { ChevronDown, ChevronRight, Star } from "lucide-react-native";
 import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
 import { TaskCard } from "../../tasks/components/TaskCard";
 import { useSetViewTaskStatus, useToday, useTogglePin } from "../api/use-views";
@@ -75,7 +76,15 @@ export function TodayScreen() {
               })}
             </AppText>
           </View>
-          <AppText tone="muted">{open ? "▾" : "▸"}</AppText>
+          {isWeb ? (
+            open ? (
+              <ChevronDown size={16} color={theme.colors.text.muted} />
+            ) : (
+              <ChevronRight size={16} color={theme.colors.text.muted} />
+            )
+          ) : (
+            <AppText tone="muted">{open ? "▾" : "▸"}</AppText>
+          )}
         </Pressable>
 
         {open
@@ -117,7 +126,15 @@ export function TodayScreen() {
                     justifyContent: "center",
                   }}
                 >
-                  <AppText tone="muted">{card.task.pinned ? "★" : "☆"}</AppText>
+                  {isWeb ? (
+                    <Star
+                      size={16}
+                      color={card.task.pinned ? theme.colors.accent : theme.colors.text.muted}
+                      fill={card.task.pinned ? theme.colors.accent : "none"}
+                    />
+                  ) : (
+                    <AppText tone="muted">{card.task.pinned ? "★" : "☆"}</AppText>
+                  )}
                 </Pressable>
               </View>
             ))

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, View } from "react-native";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { useProjects } from "../../projects/api/use-projects";
 import { formatDueDate } from "../../tasks/utils/format-due-date";
 import { useKanban, useMoveCard } from "../api/use-views";
@@ -133,7 +134,11 @@ export function KanbanScreen() {
               onPress={() => move(card, -1)}
               style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
             >
-              <AppText tone="muted">←</AppText>
+              {isWeb ? (
+                <ArrowLeft size={16} color={theme.colors.text.muted} />
+              ) : (
+                <AppText tone="muted">←</AppText>
+              )}
             </Pressable>
           )}
           {KANBAN_STATUSES[index + 1] === undefined ? null : (
@@ -147,7 +152,11 @@ export function KanbanScreen() {
               onPress={() => move(card, 1)}
               style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
             >
-              <AppText tone="muted">→</AppText>
+              {isWeb ? (
+                <ArrowRight size={16} color={theme.colors.text.muted} />
+              ) : (
+                <AppText tone="muted">→</AppText>
+              )}
             </Pressable>
           )}
         </View>

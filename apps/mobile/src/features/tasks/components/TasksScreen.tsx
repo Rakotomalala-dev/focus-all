@@ -21,6 +21,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ArrowDown, ArrowUp } from "lucide-react-native";
 import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useLogout, useSession } from "../../auth/api/use-auth";
@@ -238,7 +239,11 @@ export function TasksScreen() {
                   onPress={() => move(item, -1)}
                   style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
                 >
-                  <AppText>↑</AppText>
+                  {isWeb ? (
+                    <ArrowUp size={16} color={theme.colors.text.muted} />
+                  ) : (
+                    <AppText>↑</AppText>
+                  )}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -246,7 +251,11 @@ export function TasksScreen() {
                   onPress={() => move(item, 1)}
                   style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
                 >
-                  <AppText>↓</AppText>
+                  {isWeb ? (
+                    <ArrowDown size={16} color={theme.colors.text.muted} />
+                  ) : (
+                    <AppText>↓</AppText>
+                  )}
                 </Pressable>
               </View>
             ) : null}

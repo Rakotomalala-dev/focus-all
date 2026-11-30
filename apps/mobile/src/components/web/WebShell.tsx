@@ -1,7 +1,8 @@
 
 import { AppText, useFocusTheme } from "@focus/ui";
 import { usePathname, useRouter, type Href } from "expo-router";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
@@ -30,7 +31,7 @@ import { ConnectionBanner } from "../../features/offline";
 type NavItem = {
   readonly href: Href;
   readonly labelKey: string;
-  readonly icon: any;
+  readonly icon: LucideIcon;
 };
 
 type NavGroup = {
