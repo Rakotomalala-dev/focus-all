@@ -1,6 +1,6 @@
-// Port de persistance du miroir hors ligne (RF-61/RF-64). Le domaine ne
-// connaît ni SQLite ni `localStorage` : l'app native utilise `expo-sqlite`
-// (lecture seule en M1), le Web un stockage clé/valeur, les tests une Map.
+// Port de persistance du miroir hors ligne et de l'outbox (RF-61/RF-62/RF-64).
+// Le domaine ne connaît ni SQLite ni `localStorage` : l'app native utilise
+// `expo-sqlite`, le Web un stockage clé/valeur, les tests une Map.
 export const OFFLINE_COLLECTIONS = ["tasks", "projects", "tags"] as const;
 export type OfflineCollection = (typeof OFFLINE_COLLECTIONS)[number];
 
@@ -10,6 +10,23 @@ export type OfflineMetaKey = (typeof OFFLINE_META_KEYS)[number];
 export type StoredEntity = {
   readonly id: string;
   readonly payload: string;
+};
+
+export const OUTBOX_OPERATIONS = ["CREATE", "UPDATE", "DELETE"] as const;
+export type OutboxOperation = (typeof OUTBOX_OPERATIONS)[number];
+
+// Une entrée reste volontairement opaque pour le port : le payload est du JSON
+// sérialisé par le domaine, ce qui évite de coupler le stockage aux schémas
+// Zod des tâches.
+export type StoredOutboxEntry = {
+  /** `clientMutationId` : clé d'idempotence du push serveur. */
+  readonly id: string;
+  readonly entityType: string;
+  readonly entityId: string;
+  readonly operation: OutboxOperation;
+  readonly baseVersion: number | null;
+  readonly payload: string | null;
+  readonly createdAt: string;
 };
 
 export type OfflineStoragePort = {
@@ -31,9 +48,14 @@ export type OfflineStoragePort = {
   ) => Promise<void>;
   readonly readMeta: (key: OfflineMetaKey) => Promise<string | null>;
   readonly writeMeta: (key: OfflineMetaKey, value: string | null) => Promise<void>;
+  /** Outbox RF-62, dans l'ordre d'insertion (créations avant mises à jour). */
+  readonly readOutbox: () => Promise<readonly StoredOutboxEntry[]>;
+  /** Insère ou remplace une entrée par `id` sans changer son ordre. */
+  readonly putOutbox: (entry: StoredOutboxEntry) => Promise<void>;
+  readonly deleteOutbox: (ids: readonly string[]) => Promise<void>;
   /**
    * Vide le miroir et les métadonnées de synchronisation. `deviceId` est
-   * conservé, et une éventuelle outbox (RF-62, V1.1) n'est pas touchée.
+   * conservé et l'outbox RF-62 n'est jamais vidée (RF-64).
    */
   readonly clear: () => Promise<void>;
 };
@@ -41,6 +63,8 @@ export type OfflineStoragePort = {
 export function createMemoryStoragePort(): OfflineStoragePort {
   const collections = new Map<OfflineCollection, Map<string, string>>();
   const meta = new Map<OfflineMetaKey, string>();
+  // `Map` conserve l'ordre d'insertion : le rejeu voit CREATE avant UPDATE.
+  const outbox = new Map<string, StoredOutboxEntry>();
 
   function collection(name: OfflineCollection): Map<string, string> {
     const existing = collections.get(name);
@@ -82,6 +106,18 @@ export function createMemoryStoragePort(): OfflineStoragePort {
         return;
       }
       meta.set(key, value);
+    },
+
+    readOutbox: async () => [...outbox.values()],
+
+    putOutbox: async (entry) => {
+      outbox.set(entry.id, entry);
+    },
+
+    deleteOutbox: async (ids) => {
+      for (const id of ids) {
+        outbox.delete(id);
+      }
     },
 
     clear: async () => {

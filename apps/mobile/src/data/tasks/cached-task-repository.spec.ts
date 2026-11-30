@@ -216,4 +216,153 @@ describe("cachedTaskRepository", () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(await store.readStatus()).toMatchObject({ taskCount: 1, lastSyncAt: SYNCED_AT });
   });
+
+  it("crée une tâche optimiste et l'inscrit dans l'outbox avant tout réseau", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const repository = createCachedTaskRepository(
+      remoteStub({
+        create: async () => {
+          throw networkError();
+        },
+      }),
+      store,
+      () => TODAY,
+      {
+        now: () => new Date("2026-11-28T12:00:00.000Z"),
+        newId: () => "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e61",
+      },
+    );
+
+    const created = await repository.create({ title: "Acheter du pain" });
+
+    expect(created).toMatchObject({
+      id: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e61",
+      title: "Acheter du pain",
+      status: "TODO",
+      version: 0,
+    });
+    expect(await store.findTask(created.id)).toMatchObject({ title: "Acheter du pain" });
+    const outbox = await store.readOutbox();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]).toMatchObject({
+      entityId: created.id,
+      operation: "CREATE",
+      baseVersion: null,
+    });
+    expect(outbox[0]?.payload).toMatchObject({ title: "Acheter du pain" });
+  });
+
+  it("rejoue immédiatement une création quand le flush est branché", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const server = buildTask(TODAY_TASK.id, { title: "Confirmée", version: 1 });
+    const flushOutbox = vi.fn(async () => {
+      const entry = (await store.readOutbox())[0];
+      if (entry === undefined) return;
+      await store.removeOutbox([entry.id]);
+      await store.saveTasks([server]);
+    });
+    const repository = createCachedTaskRepository(remoteStub({}), store, () => TODAY, {
+      now: () => new Date("2026-11-28T12:00:00.000Z"),
+      newId: () => TODAY_TASK.id,
+      flushOutbox,
+    });
+
+    const created = await repository.create({ title: "Créée" });
+
+    expect(flushOutbox).toHaveBeenCalledTimes(1);
+    expect(created).toMatchObject({ title: "Confirmée", version: 1 });
+    expect(await store.readOutbox()).toHaveLength(0);
+  });
+
+  it("applique une modification au miroir et la met en attente (RF-62)", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const task = buildTask(TODAY_TASK.id, { version: 3 });
+    await store.saveTasks([task]);
+    const repository = createCachedTaskRepository(
+      remoteStub({
+        update: async () => {
+          throw networkError();
+        },
+      }),
+      store,
+      () => TODAY,
+      { now: () => new Date("2026-11-28T12:00:00.000Z") },
+    );
+
+    const updated = await repository.update(task, { title: "Titre hors ligne" });
+
+    expect(updated).toMatchObject({ title: "Titre hors ligne", version: 3 });
+    expect(await store.findTask(task.id)).toMatchObject({ title: "Titre hors ligne" });
+    const outbox = await store.readOutbox();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]).toMatchObject({ operation: "UPDATE", baseVersion: 3 });
+    expect(outbox[0]?.payload).toEqual({ title: "Titre hors ligne" });
+  });
+
+  it("termine une tâche hors ligne avec sa date de complétion locale", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const task = buildTask(TODAY_TASK.id, { version: 2 });
+    await store.saveTasks([task]);
+    const repository = createCachedTaskRepository(
+      remoteStub({
+        setStatus: async () => {
+          throw networkError();
+        },
+      }),
+      store,
+      () => TODAY,
+      { now: () => new Date("2026-11-28T12:00:00.000Z") },
+    );
+
+    const updated = await repository.setStatus(task, "DONE");
+
+    expect(updated).toMatchObject({
+      status: "DONE",
+      completedAt: "2026-11-28T12:00:00.000Z",
+      version: 2,
+    });
+    expect((await store.readOutbox())[0]?.payload).toEqual({ status: "DONE" });
+  });
+
+  it("retire la tâche du miroir et met la suppression en attente", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const task = buildTask(TODAY_TASK.id, { version: 4 });
+    await store.saveTasks([task]);
+    const repository = createCachedTaskRepository(
+      remoteStub({
+        remove: async () => {
+          throw networkError();
+        },
+      }),
+      store,
+      () => TODAY,
+    );
+
+    await repository.remove(task);
+
+    expect(await store.findTask(task.id)).toBeNull();
+    expect((await store.readOutbox())[0]).toMatchObject({
+      entityId: task.id,
+      operation: "DELETE",
+      baseVersion: 4,
+    });
+  });
+
+  it("ne met pas en attente une erreur serveur déterministe sur une mise à jour", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    const task = buildTask(TODAY_TASK.id);
+    const conflict = new AppError({ code: "CONFLICT_VERSION", status: 409 });
+    const repository = createCachedTaskRepository(
+      remoteStub({
+        update: async () => {
+          throw conflict;
+        },
+      }),
+      store,
+      () => TODAY,
+    );
+
+    await expect(repository.update(task, { title: "Conflit" })).rejects.toBe(conflict);
+    expect(await store.readOutbox()).toHaveLength(0);
+  });
 });

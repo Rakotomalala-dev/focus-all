@@ -188,7 +188,8 @@
       "empty": "Aucune donnée locale. Reconnectez-vous à Internet pour télécharger une copie.",
       "counts": "{{tasks}} tâche(s), {{projects}} projet(s), {{tags}} tag(s) en cache.",
       "lastSync": "Dernière synchronisation : {{date}}",
-      "corrupted": "{{count}} entrée(s) illisible(s) dans la copie locale."
+      "corrupted": "{{count}} entrée(s) illisible(s) dans la copie locale.",
+      "pending": "Modifications en attente de synchronisation : {{count}}"
     },
     "reset": {
       "hint": "Vide la copie locale puis télécharge un instantané complet. Les mutations en attente sont conservées si possible.",

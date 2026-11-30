@@ -11,8 +11,11 @@ import type {
   OfflineCollection,
   OfflineMetaKey,
   OfflineStoragePort,
+  OutboxOperation,
   StoredEntity,
+  StoredOutboxEntry,
 } from "./storage-port";
+import { uuidV7 } from "./uuid-v7";
 
 // Le miroir local alimente la consultation hors ligne (RF-61) : l'instantané
 // `/sync/snapshot` remplace les tâches, les listes de projets et de tags les
@@ -34,6 +37,29 @@ export type OfflineCacheStatus = {
   readonly projectCount: number;
   readonly tagCount: number;
   readonly corruptedCount: number;
+  // RF-62 : mutations locales pas encore confirmées par le serveur.
+  readonly outboxCount: number;
+};
+
+// Une mutation de tâche en attente. `payload` reste `unknown` : le rejeu le
+// valide avec le schéma du contrat correspondant à l'opération.
+export type PendingTaskMutation = {
+  /** `clientMutationId`, clé d'idempotence du push. */
+  readonly id: string;
+  readonly entityId: string;
+  readonly operation: OutboxOperation;
+  readonly baseVersion: number | null;
+  readonly payload: unknown;
+  readonly createdAt: string;
+};
+
+export type EnqueueTaskMutationInput = {
+  readonly entityId: string;
+  readonly operation: OutboxOperation;
+  readonly baseVersion?: number;
+  readonly payload?: unknown;
+  readonly clientMutationId?: string;
+  readonly now?: Date;
 };
 
 export type OfflineStore = {
@@ -52,6 +78,14 @@ export type OfflineStore = {
   readonly readProjects: () => Promise<readonly Project[]>;
   readonly saveTags: (tags: readonly Tag[]) => Promise<void>;
   readonly readTags: () => Promise<readonly Tag[]>;
+  /** Outbox RF-62, dans l'ordre d'insertion. */
+  readonly readOutbox: () => Promise<readonly PendingTaskMutation[]>;
+  readonly enqueueTaskMutation: (
+    input: EnqueueTaskMutationInput,
+  ) => Promise<PendingTaskMutation>;
+  /** Après un CREATE appliqué, aligne la version de base des mutations suivantes. */
+  readonly updateOutboxBaseVersion: (id: string, baseVersion: number) => Promise<void>;
+  readonly removeOutbox: (ids: readonly string[]) => Promise<void>;
   readonly readStatus: () => Promise<OfflineCacheStatus>;
   readonly reset: () => Promise<void>;
 };
@@ -98,6 +132,26 @@ function parseCursor(value: string | null): number {
   if (value === null) return 0;
   const parsed = Number.parseInt(value, 10);
   return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+}
+
+function parsePayload(value: string | null): unknown {
+  if (value === null) return null;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function toPending(entry: StoredOutboxEntry): PendingTaskMutation {
+  return {
+    id: entry.id,
+    entityId: entry.entityId,
+    operation: entry.operation,
+    baseVersion: entry.baseVersion,
+    payload: parsePayload(entry.payload),
+    createdAt: entry.createdAt,
+  };
 }
 
 export function createOfflineStore(port: OfflineStoragePort): OfflineStore {
@@ -180,14 +234,46 @@ export function createOfflineStore(port: OfflineStoragePort): OfflineStore {
 
     readTags: () => readCollection("tags", tagSchema),
 
+    readOutbox: async () => {
+      const entries = await port.readOutbox();
+      return entries.map(toPending);
+    },
+
+    enqueueTaskMutation: async (input) => {
+      const now = input.now ?? new Date();
+      const entry: StoredOutboxEntry = {
+        id: input.clientMutationId ?? uuidV7(now.getTime()),
+        entityType: "task",
+        entityId: input.entityId,
+        operation: input.operation,
+        baseVersion: input.baseVersion ?? null,
+        payload: input.payload === undefined ? null : JSON.stringify(input.payload),
+        createdAt: now.toISOString(),
+      };
+      await port.putOutbox(entry);
+      return toPending(entry);
+    },
+
+    updateOutboxBaseVersion: async (id, baseVersion) => {
+      const entries = await port.readOutbox();
+      const entry = entries.find((item) => item.id === id);
+      if (entry === undefined) return;
+      await port.putOutbox({ ...entry, baseVersion });
+    },
+
+    removeOutbox: async (ids) => {
+      await port.deleteOutbox(ids);
+    },
+
     readStatus: async () => {
-      const [taskEntities, projectEntities, tagEntities, cursor, lastSyncAt] =
+      const [taskEntities, projectEntities, tagEntities, cursor, lastSyncAt, outbox] =
         await Promise.all([
           port.readCollection("tasks"),
           port.readCollection("projects"),
           port.readCollection("tags"),
           port.readMeta("cursor"),
           port.readMeta("lastSyncAt"),
+          port.readOutbox(),
         ]);
       const tasks = deserialize(taskEntities, taskSchema);
       const projects = deserialize(projectEntities, projectSchema);
@@ -200,6 +286,7 @@ export function createOfflineStore(port: OfflineStoragePort): OfflineStore {
         projectCount: projects.values.length,
         tagCount: tags.values.length,
         corruptedCount: tasks.corrupted + projects.corrupted + tags.corrupted,
+        outboxCount: outbox.length,
       };
     },
 

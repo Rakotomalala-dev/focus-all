@@ -894,7 +894,7 @@ Côté mobile, chaque vue implémente les quatre états (chargement, erreur, vid
 
 Le client maintient une base SQLite miroir (`expo-sqlite`) : `tasks`, `projects`, `tags`, `task_tags`, `reminders`, `meta` (curseur, `lastSyncAt`, `deviceId`) et `outbox`.
 
-> **M1 (lecture seule).** Le miroir implémenté stocke les entités sérialisées dans `offline_entities(collection, id, payload)` et les métadonnées dans `offline_meta` ; la normalisation `task_tags`/`reminders` et l'`outbox` arrivent avec l'écriture hors ligne (RF-62, V1.1). Sur le Web, le même contrat est persisté en `localStorage` pour ne pas embarquer le module natif.
+> **M1 (2026-11-30).** Le miroir implémenté stocke les entités sérialisées dans `offline_entities(collection, id, payload)` et les métadonnées dans `offline_meta`. L'écriture hors ligne (RF-62) ajoute `offline_outbox(seq, id, entity_type, entity_id, operation, base_version, payload, created_at)` : l'outbox survit à la réinitialisation du miroir (RF-64) et est rejouée séquentiellement à la reconnexion. La normalisation `task_tags`/`reminders` reste une cible. Sur le Web, le même contrat est persisté en `localStorage` pour ne pas embarquer le module natif.
 
 ```mermaid
 flowchart LR
@@ -913,12 +913,12 @@ flowchart LR
 ### 11.2 Cycle d'une mutation
 
 1. L'UI appelle une mutation TanStack Query (mise à jour optimiste du cache).
-2. Le repository écrit la ligne locale avec `version` inchangée, `dirty = 1`, et insère une entrée `outbox` (`clientMutationId` UUID v7, `entityType`, `entityId`, `operation`, `payload`, `baseVersion`, `createdAt`).
-3. Si le réseau est disponible, le `SyncEngine` draine l'outbox par lots de 100, dans l'ordre de création, en respectant les dépendances (`create` avant `update` de la même entité).
+2. Le repository écrit la ligne locale avec `version` inchangée et insère une entrée `outbox` (`clientMutationId` UUID v7, `entityType`, `entityId`, `operation`, `payload`, `baseVersion`, `createdAt`). Les créations passent **toujours** par l'outbox avec un id généré côté client (un POST direct suivi d'un rejeu créerait un doublon). Les mises à jour et suppressions tentent l'API, puis basculent dans l'outbox sur erreur réseau. L'implémentation M1 n'a pas de drapeau `dirty` séparé : la présence d'une entrée d'outbox fait foi.
+3. Si le réseau est disponible, le `SyncEngine` draine l'outbox dans l'ordre de création, une mutation à la fois, en respectant les dépendances (`create` avant `update` de la même entité) et en alignant `baseVersion` sur la version renvoyée par le serveur. Le découpage en lots de 100 reste une optimisation cible.
 4. Le serveur traite chaque item dans **une transaction par item** (pas par lot) et retourne un résultat par item.
 5. En cas de succès : le client remplace la ligne locale par l'état serveur (`version` à jour), supprime l'entrée d'outbox.
-6. En cas de `conflict` : le client conserve la version serveur et attache la version locale en `conflictCopy` (champ local, non synchronisé) ; l'UI affiche un bandeau « Modification concurrente » avec comparaison.
-7. En cas de `rejected` (validation, permission, entité supprimée) : l'outbox est marquée en échec définitif, l'utilisateur est informé, la mutation optimiste est annulée.
+6. En cas de `conflict` : l'implémentation M1 applique la version serveur (LWW) et retire l'entrée d'outbox ; la comparaison explicite et la conservation de la version locale (`conflictCopy`, RF-63) restent une cible V1.1.
+7. En cas de `rejected` (validation, permission, entité supprimée) : l'entrée est retirée pour ne pas bloquer la file, le compteur de rejets est exposé et le bandeau passe en erreur ; l'annulation de la mutation optimiste intervient au prochain instantané complet.
 
 ### 11.3 Cycle d'un pull
 
@@ -1013,7 +1013,7 @@ flowchart LR
 | Préférences | L'utilisateur choisit canal et plage horaire silencieuse (doc 02, RF-xx) ; les notifications respectent ces préférences côté serveur |
 | Purge | Jobs de maintenance : sessions expirées, tombstones > 90 j, outbox serveur inutilisée, exports > 7 j |
 
-> **M1 (2026-11-28).** La redondance est en place : le serveur planifie et livre par Expo Push (`RemindersService` + worker de polling 30 s), et l'app Android planifie les mêmes instants localement (`expo-notifications`), avec report hors plage silencieuse et désactivation par catégorie/appareil. Le worker BullMQ de la cible reste remplaçable derrière `dispatchDue` ; l'écriture hors ligne (RF-62) n'est pas implémentée.
+> **M1 (2026-11-30).** La redondance est en place : le serveur planifie et livre par Expo Push (`RemindersService` + worker de polling 30 s), et l'app Android planifie les mêmes instants localement (`expo-notifications`), avec report hors plage silencieuse et désactivation par catégorie/appareil. Le worker BullMQ de la cible reste remplaçable derrière `dispatchDue`. L'écriture hors ligne (RF-62) est implémentée côté client : outbox SQLite, rejeu séquentiel idempotent à la reconnexion, alignement des versions et LWW serveur en cas de conflit.
 
 ---
 

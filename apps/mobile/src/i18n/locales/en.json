@@ -188,7 +188,8 @@
       "empty": "No local data yet. Connect to the internet to download a copy.",
       "counts": "{{tasks}} task(s), {{projects}} project(s), {{tags}} tag(s) cached.",
       "lastSync": "Last sync: {{date}}",
-      "corrupted": "{{count}} unreadable entry(ies) in the local copy."
+      "corrupted": "{{count}} unreadable entry(ies) in the local copy.",
+      "pending": "Changes waiting to sync: {{count}}"
     },
     "reset": {
       "hint": "Clears the local copy, then downloads a full snapshot. Pending mutations are kept when possible.",

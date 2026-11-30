@@ -74,6 +74,7 @@ describe("offlineStore", () => {
       projectCount: 1,
       tagCount: 1,
       corruptedCount: 0,
+      outboxCount: 0,
     });
     expect((await store.readTasks()).map((task) => task.id)).toEqual([
       TASK_A.id,
@@ -186,6 +187,51 @@ describe("offlineStore", () => {
     });
   });
 
+  it("enregistre les mutations hors ligne dans l'ordre et les retire au rejeu", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+
+    const create = await store.enqueueTaskMutation({
+      entityId: TASK_A.id,
+      operation: "CREATE",
+      payload: { title: "Créée hors ligne" },
+      clientMutationId: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e91",
+      now: new Date("2026-11-28T10:00:00.000Z"),
+    });
+    const update = await store.enqueueTaskMutation({
+      entityId: TASK_A.id,
+      operation: "UPDATE",
+      baseVersion: 0,
+      payload: { status: "DONE" },
+      clientMutationId: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e92",
+      now: new Date("2026-11-28T10:00:01.000Z"),
+    });
+
+   expect(await store.readOutbox()).toEqual([create, update]);
+    expect(await store.readStatus()).toMatchObject({ outboxCount: 2 });
+
+    await store.updateOutboxBaseVersion(update.id, 2);
+    expect((await store.readOutbox())[1]).toMatchObject({ baseVersion: 2 });
+
+    await store.removeOutbox([create.id, update.id]);
+    expect(await store.readStatus()).toMatchObject({ outboxCount: 0 });
+  });
+
+  it("conserve les mutations en attente lors d'une réinitialisation (RF-64)", async () => {
+    const store = createOfflineStore(createMemoryStoragePort());
+    await store.saveTasks([TASK_A]);
+    await store.enqueueTaskMutation({
+      entityId: TASK_A.id,
+      operation: "DELETE",
+      baseVersion: 1,
+      clientMutationId: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e93",
+    });
+
+    await store.reset();
+
+    expect(await store.readTasks()).toHaveLength(0);
+    expect(await store.readOutbox()).toHaveLength(1);
+  });
+
   it("vide le miroir et le curseur mais conserve l'identifiant d'appareil", async () => {
     const port = createMemoryStoragePort();
     const store = createOfflineStore(port);
@@ -208,6 +254,7 @@ describe("offlineStore", () => {
       projectCount: 0,
       tagCount: 0,
       corruptedCount: 0,
+      outboxCount: 0,
     });
     expect(await port.readMeta("deviceId")).toBe("device-1");
   });

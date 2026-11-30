@@ -55,6 +55,7 @@ function buildService(options: {
   const sync = {
     snapshot: vi.fn(async () => syncSnapshotResponseSchema.parse(await options.snapshot())),
     pull: vi.fn(async () => ({ changes: [], nextCursor: 0, hasMore: false })),
+    push: vi.fn(async () => ({ results: [], cursor: 0 })),
   };
   const projects = { list: vi.fn(options.projects ?? (async () => [PROJECT] as const)) };
   const tags = { list: vi.fn(options.tags ?? (async () => [TAG] as const)) };
@@ -87,6 +88,7 @@ describe("offlineService", () => {
       projectCount: 1,
       tagCount: 1,
       corruptedCount: 0,
+      outboxCount: 0,
     });
   });
 

@@ -54,7 +54,9 @@ export function useCreateTask() {
     mutationFn: (draft: TaskDraftInput) => taskRepository.create(draft),
     onSuccess: async (task) => {
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      await syncLocalReminders(task);
+      // Hors ligne, la préférence de rappels ne peut pas être lue : ne pas
+      // bloquer la création locale derrière un timeout réseau.
+      void syncLocalReminders(task);
     },
   });
 }
@@ -66,7 +68,7 @@ export function useUpdateTask() {
       taskRepository.update(task, patch),
     onSuccess: async (task) => {
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      await syncLocalReminders(task);
+      void syncLocalReminders(task);
     },
   });
 }
@@ -78,7 +80,7 @@ export function useSetTaskStatus() {
       taskRepository.setStatus(task, status),
     onSuccess: async (task) => {
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      await syncLocalReminders(task);
+      void syncLocalReminders(task);
     },
   });
 }
@@ -127,7 +129,7 @@ export function useRestoreTask() {
     mutationFn: (id: string) => taskRepository.restore(id),
     onSuccess: async (task) => {
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      await syncLocalReminders(task);
+      void syncLocalReminders(task);
     },
   });
 }

@@ -1,9 +1,10 @@
 import * as SQLite from "expo-sqlite";
-import type { OfflineStoragePort } from "./storage-port";
+import type { OfflineStoragePort, StoredOutboxEntry } from "./storage-port";
 
-// Miroir SQLite natif (Android M1). Une table d'entités indexée par collection
-// et une table de métadonnées suffisent pour la lecture hors ligne ; les tables
-// normalisées (`task_tags`, `reminders`) arrivent avec l'outbox de RF-62.
+// Miroir SQLite natif (Android M1) + outbox d'écriture hors ligne (RF-62). Les
+// entités restent stockées en payload JSON ; l'outbox a sa propre table pour
+// survivre à une réinitialisation du miroir (RF-64) et conserver son ordre
+// d'insertion via `seq`.
 const DATABASE_NAME = "focus-offline.db";
 
 const SCHEMA = `
@@ -18,10 +19,30 @@ CREATE TABLE IF NOT EXISTS offline_meta (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT
 );
+CREATE TABLE IF NOT EXISTS offline_outbox (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  base_version INTEGER,
+  payload TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS offline_outbox_entity ON offline_outbox (entity_id, seq);
 `;
 
 type EntityRow = { readonly id: string; readonly payload: string };
 type MetaRow = { readonly value: string | null };
+type OutboxRow = {
+  readonly id: string;
+  readonly entity_type: string;
+  readonly entity_id: string;
+  readonly operation: StoredOutboxEntry["operation"];
+  readonly base_version: number | null;
+  readonly payload: string | null;
+  readonly created_at: string;
+};
 
 export function createSqliteStoragePort(
   databaseName: string = DATABASE_NAME,
@@ -114,11 +135,61 @@ export function createSqliteStoragePort(
       );
     },
 
+    readOutbox: async () => {
+      const opened = await database();
+      const rows = await opened.getAllAsync<OutboxRow>(
+        `SELECT id, entity_type, entity_id, operation, base_version, payload, created_at
+         FROM offline_outbox ORDER BY seq ASC`,
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        entityType: row.entity_type,
+        entityId: row.entity_id,
+        operation: row.operation,
+        baseVersion: row.base_version,
+        payload: row.payload,
+        createdAt: row.created_at,
+      }));
+    },
+
+    putOutbox: async (entry) => {
+      const opened = await database();
+      await opened.runAsync(
+        `INSERT INTO offline_outbox
+           (id, entity_type, entity_id, operation, base_version, payload, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           entity_type = excluded.entity_type,
+           entity_id = excluded.entity_id,
+           operation = excluded.operation,
+           base_version = excluded.base_version,
+           payload = excluded.payload,
+           created_at = excluded.created_at`,
+        entry.id,
+        entry.entityType,
+        entry.entityId,
+        entry.operation,
+        entry.baseVersion,
+        entry.payload,
+        entry.createdAt,
+      );
+    },
+
+    deleteOutbox: async (ids) => {
+      const opened = await database();
+      await opened.withTransactionAsync(async () => {
+        for (const id of ids) {
+          await opened.runAsync("DELETE FROM offline_outbox WHERE id = ?", id);
+        }
+      });
+    },
+
     clear: async () => {
       const opened = await database();
       await opened.withTransactionAsync(async () => {
         await opened.runAsync("DELETE FROM offline_entities");
         await opened.runAsync("DELETE FROM offline_meta WHERE key <> 'deviceId'");
+        // L'outbox est volontairement conservée (RF-64).
       });
     },
   };

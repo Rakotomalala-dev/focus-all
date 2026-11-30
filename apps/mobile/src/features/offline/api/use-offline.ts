@@ -4,6 +4,7 @@ import { useSessionStore } from "../../../data/auth/session-store";
 import { useConnectionStore } from "../../../data/offline/connection-store";
 import {
   offlineService,
+  replayOfflineOutbox,
   resetOfflineState,
   synchronizeOfflineState,
 } from "../../../data/offline/offline-service-instance";
@@ -53,11 +54,18 @@ export function useOfflineSync(): void {
 
   useEffect(() => {
     if (sessionStatus !== "signedIn" || !isOnline) return;
-    void synchronizeOfflineState().then((outcome) => {
+
+    // RF-62 : l'outbox passe avant l'instantané complet, sinon les créations
+    // et modifications locales seraient écrasées par la copie serveur.
+    void (async () => {
+      const replay = await replayOfflineOutbox();
+      if (replay.remaining > 0) return;
+
+      const outcome = await synchronizeOfflineState();
       if (outcome.ok) {
-        void queryClient.invalidateQueries({ queryKey: OFFLINE_STATUS_KEY });
+        await queryClient.invalidateQueries({ queryKey: OFFLINE_STATUS_KEY });
       }
-    });
+    })();
   }, [isOnline, queryClient, sessionStatus]);
 
   // RF-60 : sans action manuelle, un second appareil reçoit les mutations
@@ -72,6 +80,17 @@ export function useOfflineSync(): void {
       if (inFlight) return;
       inFlight = true;
       try {
+        // Tant que l'outbox n'est pas vidée, un pull écraserait les mutations
+        // locales. On tente le rejeu et on repousse le pull au tick suivant.
+        const status = await offlineStore.readStatus();
+        if (status.outboxCount > 0) {
+          const replay = await replayOfflineOutbox();
+          if (replay.applied + replay.conflicts > 0) {
+            await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+          }
+          return;
+        }
+
         const outcome = await pullRemoteChanges({
           store: offlineStore,
           sync: syncClient,

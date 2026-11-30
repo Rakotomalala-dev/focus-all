@@ -88,6 +88,11 @@ export function OfflineDataSection() {
               {t("offline.status.corrupted", { count: data.corruptedCount })}
             </AppText>
           )}
+          {data.outboxCount === 0 ? null : (
+            <AppText tone="muted">
+              {t("offline.status.pending", { count: data.outboxCount })}
+            </AppText>
+          )}
         </View>
       ) : null}
 

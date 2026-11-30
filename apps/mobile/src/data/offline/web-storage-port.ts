@@ -4,6 +4,7 @@ import {
   type OfflineMetaKey,
   type OfflineStoragePort,
   type StoredEntity,
+  type StoredOutboxEntry,
 } from "./storage-port";
 
 // Le Web (export Expo) ne charge pas le module natif SQLite : le même miroir
@@ -11,6 +12,7 @@ import {
 // métadonnée. Sans stockage navigateur (SSR, mode privé verrouillé), le port
 // mémoire garde l'application fonctionnelle pour la session.
 const PREFIX = "focus.offline";
+const OUTBOX_KEY = `${PREFIX}.outbox`;
 
 function collectionKey(collection: string): string {
   return `${PREFIX}.entities.${collection}`;
@@ -18,6 +20,22 @@ function collectionKey(collection: string): string {
 
 function metaKey(key: OfflineMetaKey): string {
   return `${PREFIX}.meta.${key}`;
+}
+
+function isStoredOutboxEntry(value: unknown): value is StoredOutboxEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Partial<StoredOutboxEntry>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.entityType === "string" &&
+    typeof candidate.entityId === "string" &&
+    (candidate.operation === "CREATE" ||
+      candidate.operation === "UPDATE" ||
+      candidate.operation === "DELETE") &&
+    (candidate.baseVersion === null || typeof candidate.baseVersion === "number") &&
+    (candidate.payload === null || typeof candidate.payload === "string") &&
+    typeof candidate.createdAt === "string"
+  );
 }
 
 export function createWebStoragePort(): OfflineStoragePort {
@@ -40,6 +58,21 @@ export function createWebStoragePort(): OfflineStoragePort {
     } catch {
       return [];
     }
+  }
+
+  function readOutbox(): readonly StoredOutboxEntry[] {
+    const raw = localStorage.getItem(OUTBOX_KEY);
+    if (raw === null) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(isStoredOutboxEntry) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeOutbox(entries: readonly StoredOutboxEntry[]): void {
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify(entries));
   }
 
   function writeJson(key: string, value: unknown): void {
@@ -89,12 +122,32 @@ export function createWebStoragePort(): OfflineStoragePort {
       localStorage.setItem(metaKey(key), value);
     },
 
+    readOutbox: async () => readOutbox(),
+
+    putOutbox: async (entry) => {
+      const current = readOutbox();
+      const existing = current.findIndex((item) => item.id === entry.id);
+      if (existing >= 0) {
+        const next = [...current];
+        next[existing] = entry;
+        writeOutbox(next);
+        return;
+      }
+      writeOutbox([...current, entry]);
+    },
+
+    deleteOutbox: async (ids) => {
+      const removed = new Set(ids);
+      writeOutbox(readOutbox().filter((entry) => !removed.has(entry.id)));
+    },
+
     clear: async () => {
       for (const collection of OFFLINE_COLLECTIONS) {
         localStorage.removeItem(collectionKey(collection));
       }
       localStorage.removeItem(metaKey("cursor"));
       localStorage.removeItem(metaKey("lastSyncAt"));
+      // L'outbox RF-62 survit à la réinitialisation du miroir (RF-64).
     },
   };
 }
