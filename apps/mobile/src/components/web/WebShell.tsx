@@ -444,13 +444,10 @@ function Topbar({ pathname }: { readonly pathname: string }) {
             height: 38,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: 11,
-            borderWidth: theme.border.width,
-            borderColor: theme.colors.border,
-            backgroundColor: hovered || pressed ? theme.colors.bg.canvas : "transparent",
+          color: hovered || pressed ? theme.colors.text.purple : theme.colors.text.muted,
           })}
         >
-          <ArrowLeft size={18} color={theme.colors.text.muted} />
+          <ArrowLeft size={18}  />
         </Pressable>
       ) : null}
 

@@ -2439,7 +2439,17 @@
               "type": "string",
               "format": "date-time"
             },
-            "maxItems": 10,
+            "maxItems": 5,
+            "default": []
+          },
+          "reminderOffsets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20160
+            },
+            "maxItems": 5,
             "default": []
           },
           "recurrenceRule": {
@@ -2575,7 +2585,17 @@
               "type": "string",
               "format": "date-time"
             },
-            "maxItems": 10,
+            "maxItems": 5,
+            "default": []
+          },
+          "reminderOffsets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20160
+            },
+            "maxItems": 5,
             "default": []
           },
           "recurrenceRule": {
@@ -2700,7 +2720,16 @@
               "type": "string",
               "format": "date-time"
             },
-            "maxItems": 10
+            "maxItems": 5
+          },
+          "reminderOffsets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20160
+            },
+            "maxItems": 5
           },
           "recurrenceRule": {
             "anyOf": [
@@ -2815,7 +2844,17 @@
                     "type": "string",
                     "format": "date-time"
                   },
-                  "maxItems": 10,
+                  "maxItems": 5,
+                  "default": []
+                },
+                "reminderOffsets": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20160
+                  },
+                  "maxItems": 5,
                   "default": []
                 },
                 "recurrenceRule": {
@@ -2995,7 +3034,17 @@
                   "type": "string",
                   "format": "date-time"
                 },
-                "maxItems": 10,
+                "maxItems": 5,
+                "default": []
+              },
+              "reminderOffsets": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20160
+                },
+                "maxItems": 5,
                 "default": []
               },
               "recurrenceRule": {
@@ -3189,7 +3238,17 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "maxItems": 10,
+                      "maxItems": 5,
+                      "default": []
+                    },
+                    "reminderOffsets": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20160
+                      },
+                      "maxItems": 5,
                       "default": []
                     },
                     "recurrenceRule": {
@@ -3414,7 +3473,17 @@
                               "type": "string",
                               "format": "date-time"
                             },
-                            "maxItems": 10,
+                            "maxItems": 5,
+                            "default": []
+                          },
+                          "reminderOffsets": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 20160
+                            },
+                            "maxItems": 5,
                             "default": []
                           },
                           "recurrenceRule": {
@@ -3642,7 +3711,17 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "maxItems": 10,
+                      "maxItems": 5,
+                      "default": []
+                    },
+                    "reminderOffsets": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20160
+                      },
+                      "maxItems": 5,
                       "default": []
                     },
                     "recurrenceRule": {
@@ -3865,7 +3944,17 @@
                               "type": "string",
                               "format": "date-time"
                             },
-                            "maxItems": 10,
+                            "maxItems": 5,
+                            "default": []
+                          },
+                          "reminderOffsets": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 20160
+                            },
+                            "maxItems": 5,
                             "default": []
                           },
                           "recurrenceRule": {
@@ -4084,7 +4173,17 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "maxItems": 10,
+                      "maxItems": 5,
+                      "default": []
+                    },
+                    "reminderOffsets": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20160
+                      },
+                      "maxItems": 5,
                       "default": []
                     },
                     "recurrenceRule": {
@@ -4314,7 +4413,17 @@
                               "type": "string",
                               "format": "date-time"
                             },
-                            "maxItems": 10,
+                            "maxItems": 5,
+                            "default": []
+                          },
+                          "reminderOffsets": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 20160
+                            },
+                            "maxItems": 5,
                             "default": []
                           },
                           "recurrenceRule": {
@@ -4535,7 +4644,17 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "maxItems": 10,
+                      "maxItems": 5,
+                      "default": []
+                    },
+                    "reminderOffsets": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 20160
+                      },
+                      "maxItems": 5,
                       "default": []
                     },
                     "recurrenceRule": {
@@ -4753,7 +4872,17 @@
                               "type": "string",
                               "format": "date-time"
                             },
-                            "maxItems": 10,
+                            "maxItems": 5,
+                            "default": []
+                          },
+                          "reminderOffsets": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 20160
+                            },
+                            "maxItems": 5,
                             "default": []
                           },
                           "recurrenceRule": {
@@ -5041,7 +5170,17 @@
                     "type": "string",
                     "format": "date-time"
                   },
-                  "maxItems": 10,
+                  "maxItems": 5,
+                  "default": []
+                },
+                "reminderOffsets": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20160
+                  },
+                  "maxItems": 5,
                   "default": []
                 },
                 "recurrenceRule": {
@@ -5916,6 +6055,9 @@
           "quickAddParsingEnabled": {
             "type": "boolean"
           },
+          "telemetryEnabled": {
+            "type": "boolean"
+          },
           "workspaces": {
             "type": "array",
             "items": {
@@ -5963,6 +6105,7 @@
           "timeFormat",
           "theme",
           "quickAddParsingEnabled",
+          "telemetryEnabled",
           "workspaces"
         ],
         "additionalProperties": false
@@ -6022,6 +6165,9 @@
             ]
           },
           "quickAddParsingEnabled": {
+            "type": "boolean"
+          },
+          "telemetryEnabled": {
             "type": "boolean"
           }
         },
@@ -6409,6 +6555,9 @@
               "quickAddParsingEnabled": {
                 "type": "boolean"
               },
+              "telemetryEnabled": {
+                "type": "boolean"
+              },
               "workspaces": {
                 "type": "array",
                 "items": {
@@ -6456,24 +6605,47 @@
               "timeFormat",
               "theme",
               "quickAddParsingEnabled",
+              "telemetryEnabled",
               "workspaces"
             ],
             "additionalProperties": false
           },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
           "projects": {
             "type": "array",
-            "items": {}
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
           },
           "tasks": {
             "type": "array",
-            "items": {}
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
           "exportedAt",
           "user",
+          "workspaces",
           "projects",
-          "tasks"
+          "tasks",
+          "tags"
         ],
         "additionalProperties": false
       },
@@ -6661,7 +6833,17 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "maxItems": 10,
+                          "maxItems": 5,
+                          "default": []
+                        },
+                        "reminderOffsets": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20160
+                          },
+                          "maxItems": 5,
                           "default": []
                         },
                         "recurrenceRule": {
@@ -6968,7 +7150,17 @@
                     "type": "string",
                     "format": "date-time"
                   },
-                  "maxItems": 10,
+                  "maxItems": 5,
+                  "default": []
+                },
+                "reminderOffsets": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20160
+                  },
+                  "maxItems": 5,
                   "default": []
                 },
                 "recurrenceRule": {

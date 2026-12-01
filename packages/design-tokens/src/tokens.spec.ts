@@ -91,6 +91,6 @@ describe("échelles", () => {
 
   it("fixe les rayons et les mouvements attendus", () => {
     expect(radii).toMatchObject({ sm: 6, md: 12, lg: 20, pill: 999 });
-    expect(palettes.light.border).toContain("0.08");
+    expect(palettes.light.border).toContain("0.12");
   });
 });

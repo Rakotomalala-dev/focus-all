@@ -32,6 +32,12 @@ enum RecurrenceMode {
   AFTER_COMPLETION
 }
 
+enum FocusPhase {
+  FOCUS
+  SHORT_BREAK
+  LONG_BREAK
+}
+
 enum WorkspaceRole {
   OWNER
   ADMIN
@@ -108,8 +114,9 @@ model User {
   exportJobs ExportJob[]
   notificationPreference NotificationPreference?
   passwordResetTokens PasswordResetToken[]
-  memberships WorkspaceMember[]
-  workspaces  Workspace[] @relation("WorkspaceOwner")
+  memberships    WorkspaceMember[]
+  workspaces     Workspace[] @relation("WorkspaceOwner")
+  focusSessions  FocusSession[]
 
   @@index([deletedAt])
 }
@@ -267,11 +274,32 @@ model Task {
   parent    Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
   subtasks  Task[]    @relation("Subtasks")
   reminderDeliveries ReminderDelivery[]
+  focusSessions     FocusSession[]
 
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, projectId, status, sortOrder])
   @@index([workspaceId, projectId, status, boardOrder])
   @@index([workspaceId, dueDate])
+}
+
+model FocusSession {
+  id             String      @id @db.Uuid
+  userId         String      @db.Uuid
+  taskId         String?     @db.Uuid
+  phase          FocusPhase  @default(FOCUS)
+  plannedSeconds Int
+  actualSeconds  Int         @default(0)
+  startedAt      DateTime    @db.Timestamptz(3)
+  endedAt        DateTime?   @db.Timestamptz(3)
+  completed      Boolean     @default(false)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([taskId])
 }
 
 model SyncChange {

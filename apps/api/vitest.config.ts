@@ -8,9 +8,11 @@ export default defineConfig({
     restoreMocks: true,
     // Les tests d'intégration interrogent une vraie base (distante en local) :
     // 5 s ne suffisent pas, et exécuter les fichiers en série évite d'épuiser
-    // le pool de connexions de la base.
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    // le pool de connexions de la base. Un cas enchaînant huit requêtes frôle
+    // les 30 s sur un Postgres distant, d'où un plafond à 60 s : il reste une
+    // garde contre un vrai blocage, sans dépendre de la latence réseau.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     fileParallelism: false,
     // `prisma migrate deploy` une seule fois par exécution.
     globalSetup: ["./test/global-setup.ts"],

@@ -173,6 +173,17 @@
       "error": "The device could not be registered."
     }
   },
+  "focus": {
+    "pomodoro": "Pomodoro",
+    "focus": "Focus",
+    "break": "Break",
+    "ready": "Ready",
+    "done": "Done",
+    "start": "Start",
+    "complete": "Complete",
+    "restart": "Restart",
+    "next": "Next"
+  },
   "offline": {
     "title": "Offline data",
     "hint": "Your recent tasks, projects and tags stay available without a network.",

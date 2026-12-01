@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import { AppText, useFocusTheme } from "@focus/ui";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../src/features/auth";
 import { TasksScreen } from "../src/features/tasks";
@@ -14,12 +14,10 @@ export default function TasksRoute() {
 
   if (status === "loading") {
     return (
-      <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm, minHeight: "100%", }}>
           <ActivityIndicator color={theme.colors.accent} />
           <AppText tone="muted">{t("auth.restoring")}</AppText>
         </View>
-      </Screen>
     );
   }
 

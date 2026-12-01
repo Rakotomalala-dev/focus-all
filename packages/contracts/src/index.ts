@@ -3,6 +3,7 @@
 export * from "./auth";
 export * from "./error-codes";
 export * from "./export";
+export * from "./focus-session";
 export * from "./notifications";
 export * from "./problem-details";
 export * from "./project";

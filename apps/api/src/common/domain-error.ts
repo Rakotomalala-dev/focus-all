@@ -44,6 +44,7 @@ type DomainErrorParams = {
   readonly "export.not_ready": undefined;
   readonly "export.expired": undefined;
   readonly "export.invalid_link": undefined;
+  readonly "focus_session.not_found": undefined;
 };
 
 export type DomainErrorKey = keyof DomainErrorParams;
@@ -95,6 +96,7 @@ const CATALOG: Readonly<
   "export.not_ready": { code: "REQUEST_REJECTED", status: 409 },
   "export.expired": { code: "REQUEST_REJECTED", status: 410 },
   "export.invalid_link": { code: "FORBIDDEN", status: 403 },
+  "focus_session.not_found": { code: "NOT_FOUND", status: 404 },
 };
 
 // Erreur typée du domaine : le service lève, le filtre problem+json traduit en

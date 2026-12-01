@@ -482,8 +482,7 @@ export function AuthScreen() {
                 <AppText
                   style={{
                     color: theme.colors.text.onAccent,
-                    fontSize: 16,
-                    fontWeight: "700",
+                    fontSize: 20,
                   }}
                 >
                   {t(submitLabel)}
@@ -508,8 +507,7 @@ export function AuthScreen() {
               <AppText
                 tone="muted"
                 style={{
-                  fontSize: 12,
-                  fontWeight: "600",
+                  fontSize: 13,
                 }}
               >
                 {t("auth.forgot.link")}

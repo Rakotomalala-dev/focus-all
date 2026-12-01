@@ -12,6 +12,9 @@ export const colors = {
   mist: "#f7f8fa",
   red: "#ED2448",
   redDeep: "#D70535",
+  // Variante assombrie pour le bouton primaire du thème sombre : le rouge
+  // vif au texte blanc ne tient pas AA (4,25:1), celle-ci atteint 5,05:1.
+  redDark: "#D81B42",
 
   // Variations complémentaires
   redSoft: "#FCE7EC",
@@ -112,7 +115,7 @@ export const palettes: Readonly<Record<ThemeMode, Palette>> = {
       purple: "#FF8FA5",
       white: colors.white,
     },
-    accent: colors.red,
+    accent: colors.redDark,
     accentAlt: colors.slate,
     state: {
       success: colors.successSoft,

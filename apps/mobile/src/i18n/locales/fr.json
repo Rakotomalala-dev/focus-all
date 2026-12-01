@@ -173,6 +173,28 @@
       "error": "L'appareil n'a pas pu être enregistré."
     }
   },
+  "focus": {
+    "pomodoro": "Pomodoro",
+    "focus": "Concentration",
+    "break": "Pause",
+    "ready": "Prêt",
+    "done": "Terminé",
+    "start": "Démarrer",
+    "complete": "Terminer",
+    "restart": "Réinitialiser",
+    "next": "Suivant"
+  },
+  "focus": {
+    "pomodoro": "Pomodoro",
+    "focus": "Concentration",
+    "break": "Pause",
+    "ready": "Prêt",
+    "done": "Terminé",
+    "start": "Démarrer",
+    "complete": "Terminer",
+    "restart": "Réinitialiser",
+    "next": "Suivant"
+  },
   "offline": {
     "title": "Données hors ligne",
     "hint": "Vos tâches, projets et tags récents restent consultables sans réseau.",
