@@ -33,7 +33,9 @@ export function ProjectDetailScreen({ projectId }: { readonly projectId: string 
   if (projectsQuery.status === "pending") {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}
+        >
           <ActivityIndicator color={theme.colors.accent} />
           <AppText tone="muted">{t("projects.loading")}</AppText>
         </View>
@@ -44,7 +46,9 @@ export function ProjectDetailScreen({ projectId }: { readonly projectId: string 
   if (projectsQuery.status === "error") {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}
+        >
           <AppText tone="title">{t("projects.error.title")}</AppText>
           <AppText tone="muted">{t(appErrorMessageKey(projectsQuery.error))}</AppText>
           <Pressable
@@ -73,7 +77,9 @@ export function ProjectDetailScreen({ projectId }: { readonly projectId: string 
   if (project === undefined) {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.xs }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.xs }}
+        >
           <AppText tone="title">{t("projects.notFound.title")}</AppText>
           <AppText tone="muted">{t("projects.notFound.body")}</AppText>
         </View>
@@ -196,12 +202,12 @@ function ProjectEditForm({
                 editable={!updateProject.isPending}
                 maxLength={80}
                 style={{
-                  minHeight: 44,
+                  minHeight: 48,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radii.md,
                   borderWidth: theme.border.width,
                   borderColor: theme.colors.border,
-                  backgroundColor: theme.colors.bg.surface,
+                  backgroundColor: theme.colors.bg.surfaceAlt,
                   color: theme.colors.text.primary,
                   fontFamily: theme.fontFamilies.text,
                   fontSize: theme.typography.md.size,
@@ -231,7 +237,7 @@ function ProjectEditForm({
                   borderRadius: theme.radii.md,
                   borderWidth: theme.border.width,
                   borderColor: theme.colors.border,
-                  backgroundColor: theme.colors.bg.surface,
+                  backgroundColor: theme.colors.bg.surfaceAlt,
                   color: theme.colors.text.primary,
                   fontFamily: theme.fontFamilies.text,
                   fontSize: theme.typography.md.size,
@@ -256,12 +262,14 @@ function ProjectEditForm({
                   onPress={() => onChange(null)}
                   style={{
                     minHeight: 44,
-                    paddingHorizontal: theme.spacing.md,
+                    paddingHorizontal: theme.spacing.lg,
                     alignItems: "center",
                     justifyContent: "center",
-                    borderRadius: theme.radii.md,
+                    borderRadius: theme.radii.pill,
                     borderWidth: value === null ? 2 : theme.border.width,
-                    borderColor: value === null ? theme.colors.accent : theme.colors.border,
+                    borderColor: value === null ? theme.colors.accent : "transparent",
+                    backgroundColor:
+                      value === null ? theme.colors.bg.surface : theme.colors.bg.surfaceAlt,
                   }}
                 >
                   <AppText tone="muted">{t("projects.colors.none")}</AppText>
@@ -277,12 +285,15 @@ function ProjectEditForm({
                       onPress={() => onChange(color)}
                       style={{
                         minHeight: 44,
-                        paddingHorizontal: theme.spacing.md,
+                        paddingHorizontal: theme.spacing.lg,
                         alignItems: "center",
                         justifyContent: "center",
-                        borderRadius: theme.radii.md,
+                        borderRadius: theme.radii.pill,
                         borderWidth: isSelected ? 2 : theme.border.width,
-                        borderColor: isSelected ? theme.colors.accent : theme.colors.border,
+                        borderColor: isSelected ? theme.colors.accent : "transparent",
+                        backgroundColor: isSelected
+                          ? theme.colors.bg.surface
+                          : theme.colors.bg.surfaceAlt,
                       }}
                     >
                       <AppText tone="muted">{t(`projects.colors.${color}`)}</AppText>
@@ -295,7 +306,11 @@ function ProjectEditForm({
         </View>
 
         {messageKey === null ? null : (
-          <AppText accessibilityLiveRegion="polite" tone="muted" style={{ color: theme.colors.state.danger }}>
+          <AppText
+            accessibilityLiveRegion="polite"
+            tone="muted"
+            style={{ color: theme.colors.state.danger }}
+          >
             {t(messageKey)}
           </AppText>
         )}
@@ -308,10 +323,10 @@ function ProjectEditForm({
             void submit();
           }}
           style={{
-            minHeight: 44,
+            minHeight: 48,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: theme.radii.md,
+            borderRadius: theme.radii.pill,
             backgroundColor: theme.colors.accent,
             opacity: updateProject.isPending ? 0.6 : 1,
           }}
@@ -319,7 +334,7 @@ function ProjectEditForm({
           {updateProject.isPending ? (
             <ActivityIndicator color={theme.colors.text.onAccent} />
           ) : (
-            <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "600" }}>
+            <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
               {t("projects.detail.save")}
             </AppText>
           )}
@@ -328,23 +343,28 @@ function ProjectEditForm({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            project.archivedAt === null ? t("projects.detail.archive") : t("projects.detail.unarchive")
+            project.archivedAt === null
+              ? t("projects.detail.archive")
+              : t("projects.detail.unarchive")
           }
           disabled={updateProject.isPending}
           onPress={() => {
             void toggleArchive();
           }}
           style={{
-            minHeight: 44,
+            minHeight: 48,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: theme.radii.md,
+            borderRadius: theme.radii.pill,
             borderWidth: theme.border.width,
-            borderColor: theme.colors.border,
+            borderColor: "transparent",
+            backgroundColor: theme.colors.bg.surfaceAlt,
           }}
         >
           <AppText tone="muted">
-            {project.archivedAt === null ? t("projects.detail.archive") : t("projects.detail.unarchive")}
+            {project.archivedAt === null
+              ? t("projects.detail.archive")
+              : t("projects.detail.unarchive")}
           </AppText>
         </Pressable>
 
@@ -358,12 +378,13 @@ function ProjectEditForm({
             void confirmDelete();
           }}
           style={{
-            minHeight: 44,
+            minHeight: 48,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: theme.radii.md,
+            borderRadius: theme.radii.pill,
             borderWidth: theme.border.width,
             borderColor: theme.colors.state.danger,
+            backgroundColor: theme.colors.bg.surface,
           }}
         >
           <AppText tone="muted" style={{ color: theme.colors.state.danger }}>

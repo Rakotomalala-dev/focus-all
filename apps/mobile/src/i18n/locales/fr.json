@@ -10,7 +10,9 @@
     "fields": {
       "email": "E-mail",
       "password": "Mot de passe",
-      "displayName": "Nom affiché"
+      "displayName": "Nom affiché",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe"
     },
     "login": {
       "title": "Connexion",
@@ -489,7 +491,7 @@
       "sectionMeta_other": "{{count}} tâches · {{duration}}",
       "sections": {
         "OVERDUE": "En retard",
-        "TODAY": "Aujourd'hui",
+        "TODAY": "Échéance du jour",
         "IN_PROGRESS": "En cours",
         "PINNED": "Épinglées",
         "COMPLETED": "Accomplies"
@@ -501,7 +503,8 @@
       "pinError": "L'épingle n'a pas pu être enregistrée.",
       "empty": {
         "title": "Rien pour aujourd'hui",
-        "body": "Profitez-en, ou ajoutez une tâche depuis Mes tâches."
+        "body": "Profitez-en, ou ajoutez une tâche depuis Mes tâches.",
+        "action": "Ajouter une tâche"
       },
       "error": {
         "title": "Impossible de charger Aujourd'hui"

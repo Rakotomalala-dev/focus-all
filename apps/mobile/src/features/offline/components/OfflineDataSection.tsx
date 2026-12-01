@@ -84,9 +84,7 @@ export function OfflineDataSection() {
           <AppText tone="muted">
             {t("offline.status.lastSync", {
               date:
-                data.lastSyncAt === null
-                  ? t("offline.neverSynced")
-                  : formatDate(data.lastSyncAt),
+                data.lastSyncAt === null ? t("offline.neverSynced") : formatDate(data.lastSyncAt),
             })}
           </AppText>
           {syncLatencyMs === null ? null : (
@@ -133,9 +131,7 @@ export function OfflineDataSection() {
           {t("offline.reset.error")}
         </AppText>
       ) : null}
-      {reset.isSuccess ? (
-        <AppText tone="muted">{t("offline.reset.done")}</AppText>
-      ) : null}
+      {reset.isSuccess ? <AppText tone="muted">{t("offline.reset.done")}</AppText> : null}
     </View>
   );
 }
@@ -159,13 +155,14 @@ function SectionAction({ label, onPress, pending, danger }: SectionActionProps) 
       disabled={disabled}
       onPress={onPress}
       style={{
-        minHeight: 44,
+        minHeight: 48,
         paddingHorizontal: theme.spacing.md,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: theme.radii.md,
+        borderRadius: theme.radii.pill,
         borderWidth: theme.border.width,
-        borderColor: danger === true ? theme.colors.state.danger : theme.colors.border,
+        borderColor: danger === true ? theme.colors.state.danger : "transparent",
+        backgroundColor: theme.colors.bg.surfaceAlt,
         opacity: disabled ? 0.6 : 1,
       }}
     >

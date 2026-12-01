@@ -177,9 +177,7 @@ export function NotificationsSection() {
             onValueChange={(value) => setDeviceNotifications.mutate(value)}
             disabled={setDeviceNotifications.isPending}
           />
-          {update.isSuccess ? (
-            <AppText tone="muted">{t("notifications.saved")}</AppText>
-          ) : null}
+          {update.isSuccess ? <AppText tone="muted">{t("notifications.saved")}</AppText> : null}
         </View>
       ) : null}
 
@@ -199,12 +197,12 @@ export function NotificationsSection() {
 
 function fieldStyle(theme: ReturnType<typeof useFocusTheme>) {
   return {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: theme.border.width,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.bg.surface,
+    backgroundColor: theme.colors.bg.surfaceAlt,
     color: theme.colors.text.primary,
     fontFamily: theme.fontFamilies.text,
     fontSize: theme.typography.md.size,
@@ -259,20 +257,21 @@ function SectionAction({ label, onPress, pending }: SectionActionProps) {
       disabled={disabled}
       onPress={onPress}
       style={{
-        minHeight: 44,
+        minHeight: 48,
         paddingHorizontal: theme.spacing.md,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: theme.radii.md,
+        borderRadius: theme.radii.pill,
         borderWidth: theme.border.width,
-        borderColor: theme.colors.border,
+        borderColor: "transparent",
+        backgroundColor: theme.colors.bg.surfaceAlt,
         opacity: disabled ? 0.6 : 1,
       }}
     >
       {disabled ? (
         <ActivityIndicator color={theme.colors.accent} />
       ) : (
-        <AppText>{label}</AppText>
+        <AppText style={{ fontWeight: "600" }}>{label}</AppText>
       )}
     </Pressable>
   );

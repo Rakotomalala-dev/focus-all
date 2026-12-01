@@ -1,20 +1,26 @@
-import type { Task, TodaySection } from "@focus/contracts";
-import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import type { Task, TodaySection, ViewCard } from "@focus/contracts";
+import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, View } from "react-native";
-import { ChevronDown, ChevronRight, Star } from "lucide-react-native";
-import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
-import { TaskCard } from "../../tasks/components/TaskCard";
+import { Platform, Pressable, View } from "react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
 import { useSetViewTaskStatus, useToday, useTogglePin } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
 import { formatDay } from "../utils/format-day";
-import { ViewEmpty, ViewError, ViewLoading } from "./ViewStates";
+import { ViewError, ViewLoading } from "./ViewStates";
 
 // RF-31 : quatre sections actives + une section repliée « Accomplies », une
 // charge globale, et l'épingle sur chaque carte pour garder une tâche sans
 // échéance dans Aujourd'hui.
+//
+// Mise en page : une seule feuille (une page de carnet), largeur bornée pour la
+// lisibilité et alignée à gauche, un filet entre les sections au lieu d'une
+// carte par section, et un filet de marge continu devant les tâches. La charge
+// n'est écrite qu'une fois : les anciennes cartes de statistiques redisaient la
+// même information que l'en-tête.
+const SHEET_MAX_WIDTH = 880;
+
 export function TodayScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
@@ -24,9 +30,8 @@ export function TodayScreen() {
   const togglePin = useTogglePin();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const isWeb = Platform.OS === "web";
-  const sections = todayQuery.status === "success" ? todayQuery.data.sections : [];
-  const plannedCount = sections.reduce((sum, section) => sum + section.count, 0);
-  const completedCount = sections.find((section) => section.key === "COMPLETED")?.count ?? 0;
+  const viewDate =
+    todayQuery.status === "success" ? todayQuery.data.date : new Date().toISOString().slice(0, 10);
 
   function openTask(task: Task): void {
     router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
@@ -36,15 +41,167 @@ export function TodayScreen() {
     return collapsed[section.key] ?? section.collapsedByDefault;
   }
 
-  function renderSection(section: TodaySection) {
+  function renderTask(card: ViewCard) {
+    const task = card.task;
+    const isDone = task.status === "DONE";
+    const overdue = task.dueDate !== undefined && !isDone && task.dueDate < viewDate;
+    const meta =
+      task.priority === "NONE"
+        ? t("tasks.card.meta", { status: t(`tasks.status.${task.status}`) })
+        : t("tasks.card.metaWithPriority", {
+            status: t(`tasks.status.${task.status}`),
+            priority: t(`tasks.priority.${task.priority}`),
+          });
+
+    return (
+      <View
+        key={task.id}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.spacing.sm,
+          minHeight: 56,
+          paddingRight: theme.spacing.lg,
+        }}
+      >
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isDone, disabled: setStatus.isPending }}
+          accessibilityLabel={
+            isDone
+              ? t("tasks.card.reopen", { title: task.title })
+              : t("tasks.card.markDone", { title: task.title })
+          }
+          disabled={setStatus.isPending}
+          onPress={() => {
+            setStatus.mutate({
+              task,
+              status: isDone ? "TODO" : "DONE",
+            });
+          }}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <View
+            style={{
+              width: 20,
+              height: 20,
+              borderRadius: theme.radii.pill,
+              borderWidth: 1.5,
+              alignItems: "center",
+              justifyContent: "center",
+              borderColor: isDone ? theme.colors.state.success : theme.colors.border,
+              backgroundColor: isDone ? theme.colors.state.success : "transparent",
+            }}
+          >
+            {isDone ? (
+              <Check size={12} color={theme.colors.text.onAccent} strokeWidth={2.4} />
+            ) : null}
+          </View>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("tasks.card.open", { title: task.title })}
+          onPress={() => openTask(task)}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            gap: 2,
+            minHeight: 44,
+            justifyContent: "center",
+            paddingVertical: theme.spacing.xs,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <AppText
+            style={
+              isDone
+                ? {
+                    textDecorationLine: "line-through",
+                    color: theme.colors.text.muted,
+                  }
+                : { fontWeight: "500" }
+            }
+          >
+            {task.title}
+          </AppText>
+
+          <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
+            {meta}
+          </AppText>
+
+          {card.subtaskCount === 0 ? null : (
+            <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
+              {t("views.subtasks", {
+                done: card.subtaskDoneCount,
+                total: card.subtaskCount,
+              })}
+            </AppText>
+          )}
+
+          {task.dueDate === undefined ? null : (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: theme.spacing.xs,
+                marginTop: 2,
+              }}
+            >
+              <CalendarDays
+                size={16}
+                strokeWidth={1.5}
+                color={overdue ? theme.colors.state.danger : theme.colors.text.muted}
+              />
+              <AppText
+                style={{
+                  fontSize: theme.typography.xs.size,
+                  lineHeight: theme.typography.xs.lineHeight,
+                  fontVariant: ["tabular-nums"] as const,
+                  color: overdue ? theme.colors.state.danger : theme.colors.text.muted,
+                }}
+              >
+                {t("tasks.dueDate", {
+                  date: formatDay(task.dueDate, i18n.language, { day: "numeric", month: "short" }),
+                })}
+              </AppText>
+            </View>
+          )}
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: task.pinned }}
+          accessibilityLabel={t(task.pinned ? "views.today.unpin" : "views.today.pin", {
+            title: task.title,
+          })}
+          onPress={() => togglePin.mutate(task)}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Star
+            size={16}
+            strokeWidth={1.5}
+            color={task.pinned ? theme.colors.accent : theme.colors.text.muted}
+            fill={task.pinned ? theme.colors.accent : "none"}
+          />
+        </Pressable>
+      </View>
+    );
+  }
+
+  function renderSection(section: TodaySection, index: number) {
     const open = !isCollapsed(section);
     return (
-      <DashboardCard
+      <View
         key={section.key}
-        style={{
-          gap: theme.spacing.xs,
-          ...(isWeb ? { flexBasis: "47%", flexGrow: 1, minWidth: 320, maxWidth: 640 } : {}),
-        }}
+        style={
+          index === 0
+            ? undefined
+            : {
+                borderTopWidth: theme.border.width,
+                borderTopColor: theme.colors.border,
+              }
+        }
       >
         <Pressable
           accessibilityRole="button"
@@ -52,94 +209,84 @@ export function TodayScreen() {
           accessibilityLabel={t(open ? "views.today.collapse" : "views.today.expand", {
             section: t(`views.today.sections.${section.key}`),
           })}
-          onPress={() =>
-            setCollapsed((current) => ({ ...current, [section.key]: open }))
-          }
+          onPress={() => setCollapsed((current) => ({ ...current, [section.key]: open }))}
           style={{
             minHeight: 44,
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: theme.spacing.sm,
-            borderBottomWidth: theme.border.width,
-            borderBottomColor: theme.colors.border,
+            gap: theme.spacing.md,
+            paddingHorizontal: theme.spacing.lg,
           }}
         >
-          <View style={{ flex: 1 }}>
-            <AppText tone="title">
-              {t(`views.today.sections.${section.key}`)}
-            </AppText>
-            <AppText tone="muted">
-              {t("views.today.sectionMeta", {
-                count: section.count,
-                duration: formatDuration(section.estimateMinutes),
-              })}
-            </AppText>
-          </View>
-          {isWeb ? (
-            open ? (
-              <ChevronDown size={16} color={theme.colors.text.muted} />
+          <AppText style={{ flex: 1, fontWeight: "500" }}>
+            {t(`views.today.sections.${section.key}`)}
+          </AppText>
+
+          <AppText
+            tone="muted"
+            style={{
+              fontSize: theme.typography.xs.size,
+              fontVariant: ["tabular-nums"] as const,
+            }}
+          >
+            {t("views.today.sectionMeta", {
+              count: section.count,
+              duration: formatDuration(section.estimateMinutes),
+            })}
+          </AppText>
+
+          {/* Colonne de 44 px : le chevron s'aligne sur l'étoile d'épingle des lignes. */}
+          <View style={{ width: 44, alignItems: "center", justifyContent: "center" }}>
+            {open ? (
+              <ChevronDown size={16} strokeWidth={1.5} color={theme.colors.text.muted} />
             ) : (
-              <ChevronRight size={16} color={theme.colors.text.muted} />
-            )
-          ) : (
-            <AppText tone="muted">{open ? "▾" : "▸"}</AppText>
-          )}
+              <ChevronRight size={16} strokeWidth={1.5} color={theme.colors.text.muted} />
+            )}
+          </View>
         </Pressable>
 
-        {open
-          ? section.tasks.map((card) => (
-              <View key={card.task.id} style={{ flexDirection: "row", alignItems: "center" }}>
-                <View style={{ flex: 1 }}>
-                  <TaskCard
-                    task={card.task}
-                    onToggle={(task) => {
-                      setStatus.mutate({
-                        task,
-                        status: task.status === "DONE" ? "TODO" : "DONE",
-                      });
-                    }}
-                    onOpen={openTask}
-                    isPending={setStatus.isPending}
-                  />
-                  {card.subtaskCount === 0 ? null : (
-                    <AppText tone="muted">
-                      {t("views.subtasks", {
-                        done: card.subtaskDoneCount,
-                        total: card.subtaskCount,
-                      })}
-                    </AppText>
-                  )}
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: card.task.pinned }}
-                  accessibilityLabel={t(
-                    card.task.pinned ? "views.today.unpin" : "views.today.pin",
-                    { title: card.task.title },
-                  )}
-                  onPress={() => togglePin.mutate(card.task)}
-                  style={{
-                    minHeight: 44,
-                    minWidth: 44,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {isWeb ? (
-                    <Star
-                      size={16}
-                      color={card.task.pinned ? theme.colors.accent : theme.colors.text.muted}
-                      fill={card.task.pinned ? theme.colors.accent : "none"}
-                    />
-                  ) : (
-                    <AppText tone="muted">{card.task.pinned ? "★" : "☆"}</AppText>
-                  )}
-                </Pressable>
-              </View>
-            ))
-          : null}
-      </DashboardCard>
+        {open ? (
+          <View
+            style={{
+              marginLeft: theme.spacing.lg,
+              paddingBottom: theme.spacing.xs,
+            }}
+          >
+            {section.tasks.map(renderTask)}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
+  function renderEmpty() {
+    return (
+      <Card style={{ gap: theme.spacing.md, alignItems: "flex-start" }}>
+        <View style={{ gap: theme.spacing.xs }}>
+          <AppText tone="title" style={{ fontWeight: "500" }}>
+            {t("views.today.empty.title")}
+          </AppText>
+          <AppText tone="muted">{t("views.today.empty.body")}</AppText>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("views.today.empty.action")}
+          onPress={() => router.push("/")}
+          style={({ hovered, pressed }) => ({
+            minHeight: 44,
+            justifyContent: "center",
+            paddingHorizontal: theme.spacing.lg,
+            borderRadius: theme.radii.md,
+            borderWidth: theme.border.width,
+            borderColor: theme.colors.border,
+            backgroundColor:
+              hovered === true || pressed ? theme.colors.bg.canvas : theme.colors.bg.surfaceAlt,
+          })}
+        >
+          <AppText style={{ fontWeight: "500" }}>{t("views.today.empty.action")}</AppText>
+        </Pressable>
+      </Card>
     );
   }
 
@@ -159,42 +306,55 @@ export function TodayScreen() {
       );
     }
     if (todayQuery.data.sections.length === 0) {
-      return (
-        <ViewEmpty titleKey="views.today.empty.title" bodyKey="views.today.empty.body" />
-      );
+      return renderEmpty();
     }
 
     return (
-      <ScrollView
-        contentContainerStyle={
-          isWeb
-            ? {
-                flexDirection: "row",
-                flexWrap: "wrap",
-                alignItems: "flex-start",
-                gap: theme.spacing.lg,
-                paddingBottom: theme.spacing.xl,
-              }
-            : { gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }
-        }
-      >
+      <Card padded={false} style={{ overflow: "hidden" }}>
         {todayQuery.data.sections.map(renderSection)}
-      </ScrollView>
+      </Card>
     );
   }
 
   return (
     <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
-      <View style={{ flex: 1, gap: theme.spacing.md }}>
+      <View
+        style={{
+          flex: 1,
+          width: "100%",
+          maxWidth: SHEET_MAX_WIDTH,
+          alignSelf: "flex-start",
+          gap: theme.spacing.lg,
+        }}
+      >
         <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("views.today.title")}</AppText>
-          <AppText tone="muted">
-            {formatDay(todayQuery.data?.date ?? new Date().toISOString().slice(0, 10), i18n.language, {
+          <AppText
+            tone="muted"
+            style={{
+              fontSize: theme.typography.xs.size,
+              lineHeight: theme.typography.xs.lineHeight,
+            }}
+          >
+            {formatDay(viewDate, i18n.language, {
               weekday: "long",
               day: "numeric",
               month: "long",
             })}
           </AppText>
+
+          <AppText
+            style={{
+              fontFamily: theme.fontFamilies.display,
+              fontSize: theme.typography.xl.size,
+              lineHeight: theme.typography.xl.lineHeight,
+              fontWeight: "500",
+              letterSpacing: -0.4,
+              color: theme.colors.text.primary,
+            }}
+          >
+            {t("views.today.title")}
+          </AppText>
+
           {todayQuery.status === "success" ? (
             <AppText tone="muted">
               {t("views.today.load", {
@@ -204,23 +364,6 @@ export function TodayScreen() {
             </AppText>
           ) : null}
         </View>
-
-        {isWeb && todayQuery.status === "success" ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.planned")} value={plannedCount} />
-            </DashboardCard>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat
-                label={t("web.stats.estimated")}
-                value={formatDuration(todayQuery.data.loadMinutes)}
-              />
-            </DashboardCard>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.done")} value={completedCount} />
-            </DashboardCard>
-          </View>
-        ) : null}
 
         {togglePin.isError ? (
           <AppText tone="muted" style={{ color: theme.colors.state.danger }}>

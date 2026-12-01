@@ -3,7 +3,7 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { DashboardCard } from "../../../components/web/DashboardCard";
 import { useCalendar } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
@@ -45,7 +45,8 @@ export function CalendarScreen() {
   const [anchor, setAnchor] = useState(todayIso);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const calendarQuery = useCalendar({ mode, anchor });
-  const isWeb = Platform.OS === "web";
+  const { width } = useWindowDimensions();
+  const isWeb = Platform.OS === "web" && width >= 900;
 
   const data = calendarQuery.status === "success" ? calendarQuery.data : undefined;
   const selected = selectedDate ?? data?.from ?? todayIso();
@@ -60,7 +61,14 @@ export function CalendarScreen() {
     return (
       <View style={{ gap: theme.spacing.sm }}>
         <AppText tone="display">{t("views.calendar.title")}</AppText>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flexWrap: "wrap" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.sm,
+            flexWrap: "wrap",
+          }}
+        >
           <NavButton
             label={t("views.calendar.previous")}
             onPress={() =>
@@ -132,18 +140,35 @@ export function CalendarScreen() {
                   minHeight: isWeb ? 88 : 52,
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: theme.radii.sm,
+                  borderRadius: theme.radii.md,
                   borderWidth: theme.border.width,
-                  borderColor: isSelected ? theme.colors.accent : theme.colors.border,
-                  backgroundColor: isSelected ? theme.colors.bg.surface : undefined,
+                  borderColor: isSelected ? theme.colors.accent : "transparent",
+                  backgroundColor: isSelected ? theme.colors.accent : theme.colors.bg.surface,
                   gap: 2,
                 }}
               >
-                <AppText tone="muted">{dayOfMonth(day.date)}</AppText>
+                <AppText
+                  style={
+                    isSelected
+                      ? { color: theme.colors.text.onAccent, fontWeight: "700" }
+                      : { fontWeight: "600" }
+                  }
+                >
+                  {dayOfMonth(day.date)}
+                </AppText>
                 {day.count === 0 ? (
                   <View style={{ height: 14 }} />
                 ) : (
-                  <AppText tone="muted">{t("views.calendar.dot", { count: day.count })}</AppText>
+                  <AppText
+                    tone="muted"
+                    style={
+                      isSelected
+                        ? { color: theme.colors.text.onAccent, fontSize: 11 }
+                        : { fontSize: 11 }
+                    }
+                  >
+                    {t("views.calendar.dot", { count: day.count })}
+                  </AppText>
                 )}
               </Pressable>
             </View>
@@ -164,14 +189,22 @@ export function CalendarScreen() {
               style={{
                 width: 200,
                 gap: theme.spacing.xs,
-                padding: theme.spacing.sm,
+                padding: theme.spacing.md,
                 borderWidth: theme.border.width,
                 borderColor: theme.colors.border,
-                borderRadius: theme.radii.md,
+                borderRadius: theme.radii.lg,
+                backgroundColor: theme.colors.bg.surface,
               }}
             >
-              <AppText tone="title">{formatDay(day.date, i18n.language, { weekday: "short", day: "numeric" })}</AppText>
-              <AppText tone="muted">{t("views.calendar.dayMeta", { count: day.count, duration: formatDuration(day.estimateMinutes) })}</AppText>
+              <AppText tone="title">
+                {formatDay(day.date, i18n.language, { weekday: "short", day: "numeric" })}
+              </AppText>
+              <AppText tone="muted">
+                {t("views.calendar.dayMeta", {
+                  count: day.count,
+                  duration: formatDuration(day.estimateMinutes),
+                })}
+              </AppText>
               {day.tasks.length === 0 ? (
                 <AppText tone="muted">{t("views.calendar.emptyDay")}</AppText>
               ) : (
@@ -204,7 +237,9 @@ export function CalendarScreen() {
     if (data === undefined) return null;
     return (
       <View style={{ gap: theme.spacing.xs }}>
-        <AppText tone="title">{formatDay(selected, i18n.language, { weekday: "long", day: "numeric", month: "long" })}</AppText>
+        <AppText tone="title">
+          {formatDay(selected, i18n.language, { weekday: "long", day: "numeric", month: "long" })}
+        </AppText>
         {selectedDay === undefined || selectedDay.tasks.length === 0 ? (
           <AppText tone="muted">{t("views.calendar.emptyDay")}</AppText>
         ) : (
@@ -225,11 +260,7 @@ export function CalendarScreen() {
             >
               <AppText>{card.task.title}</AppText>
               <AppText tone="muted">
-                {[
-                  card.task.dueTime,
-                  card.projectName,
-                  t(`tasks.priority.${card.task.priority}`),
-                ]
+                {[card.task.dueTime, card.projectName, t(`tasks.priority.${card.task.priority}`)]
                   .filter((part): part is string => part !== undefined && part !== null)
                   .join(" · ")}
               </AppText>
@@ -257,7 +288,9 @@ export function CalendarScreen() {
     }
 
     return (
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }}>
+      <ScrollView
+        contentContainerStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }}
+      >
         {mode === "MONTH" && isWeb ? (
           <View style={{ flexDirection: "row", gap: theme.spacing.lg, alignItems: "flex-start" }}>
             <View style={{ flex: 2, minWidth: 0 }}>{renderMonthGrid()}</View>
@@ -304,16 +337,22 @@ function NavButton({
       onPress={onPress}
       style={{
         minHeight: 44,
-        paddingHorizontal: theme.spacing.md,
+        paddingHorizontal: theme.spacing.lg,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: theme.radii.md,
+        borderRadius: theme.radii.pill,
         borderWidth: theme.border.width,
-        borderColor: selected === true ? theme.colors.accent : theme.colors.border,
-        backgroundColor: selected === true ? theme.colors.accent : undefined,
+        borderColor: selected === true ? theme.colors.accent : "transparent",
+        backgroundColor: selected === true ? theme.colors.accent : theme.colors.bg.surfaceAlt,
       }}
     >
-      <AppText style={selected === true ? { color: theme.colors.text.onAccent } : undefined}>
+      <AppText
+        style={
+          selected === true
+            ? { color: theme.colors.text.onAccent, fontWeight: "700" }
+            : { fontWeight: "500" }
+        }
+      >
         {label}
       </AppText>
     </Pressable>

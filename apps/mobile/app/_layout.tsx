@@ -1,6 +1,6 @@
 import "../src/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { FocusThemeProvider } from "@focus/ui";
+import { FocusThemeProvider, useFocusTheme } from "@focus/ui";
 import { Stack, usePathname } from "expo-router";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -27,14 +27,14 @@ export default function RootLayout() {
   const { t } = useTranslation();
   const [fontsLoaded] = useFonts({
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    Outfit: require("../assets/fonts/Outfit-Regular.ttf")
+    Outfit: require("../assets/fonts/Outfit-Regular.ttf"),
   });
   const theme = useSessionStore((state) => state.user?.theme ?? "SYSTEM");
-  const telemetryEnabled = useSessionStore(
-    (state) => state.user?.telemetryEnabled ?? false,
-  );
+  const telemetryEnabled = useSessionStore((state) => state.user?.telemetryEnabled ?? false);
   const sessionStatus = useSessionStore((state) => state.status);
   const pathname = usePathname();
+  // Le hook doit être appelé avant le retour anticipé du chargement des polices.
+  const themes = useFocusTheme();
   const isWeb = Platform.OS === "web";
   const isAuthRoute = pathname === "/login" || pathname === "/reset-password";
   const withWebShell = isWeb && sessionStatus === "signedIn" && !isAuthRoute;
@@ -85,7 +85,12 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <FocusThemeProvider mode={theme}>
-        <StatusBar style="auto" />
+        <StatusBar
+          style={"auto"}
+          backgroundColor={themes.colors.bg.surface}
+          translucent={false}
+          hidden={false}
+        />
         <View style={{ flex: 1 }}>
           <OfflineBridge />
           {withWebShell ? (

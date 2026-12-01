@@ -11,21 +11,29 @@ export type AppTextProps = TextProps & { readonly tone?: TextTone };
 function styleForTone(tone: TextTone, theme: Theme): TextStyle {
   switch (tone) {
     case "display":
-    case "title": {
-      const scale = tone === "display" ? theme.typography.display : theme.typography.lg;
       return {
-        fontSize: scale.size,
-        lineHeight: scale.lineHeight,
+        fontSize: theme.typography.display.size,
+        lineHeight: theme.typography.display.lineHeight,
         fontFamily: theme.fontFamilies.display,
-        fontWeight: "600",
+        fontWeight: "700",
+        letterSpacing: -1.2,
         color: theme.colors.text.primary,
       };
-    }
+    case "title":
+      return {
+        fontSize: theme.typography.lg.size,
+        lineHeight: theme.typography.lg.lineHeight,
+        fontFamily: theme.fontFamilies.display,
+        fontWeight: "700",
+        letterSpacing: -0.4,
+        color: theme.colors.text.primary,
+      };
     case "body":
       return {
         fontSize: theme.typography.md.size,
         lineHeight: theme.typography.md.lineHeight,
         fontFamily: theme.fontFamilies.text,
+        fontWeight: "400",
         color: theme.colors.text.primary,
       };
     case "muted":
@@ -33,6 +41,7 @@ function styleForTone(tone: TextTone, theme: Theme): TextStyle {
         fontSize: theme.typography.sm.size,
         lineHeight: theme.typography.sm.lineHeight,
         fontFamily: theme.fontFamilies.text,
+        fontWeight: "400",
         color: theme.colors.text.muted,
       };
   }

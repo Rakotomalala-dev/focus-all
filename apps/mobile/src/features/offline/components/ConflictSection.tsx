@@ -66,7 +66,7 @@ export function ConflictSection() {
               borderWidth: theme.border.width,
               borderColor: theme.colors.border,
               borderRadius: theme.radii.md,
-              backgroundColor: theme.colors.bg.surface,
+              backgroundColor: theme.colors.bg.surfaceAlt,
             }}
           >
             <AppText>{t("offline.conflicts.item", { title })}</AppText>
@@ -78,8 +78,7 @@ export function ConflictSection() {
               <AppText tone="muted">{t("offline.conflicts.serverVersion")}</AppText>
               <AppText>{conflict.serverTask.title}</AppText>
               <AppText tone="muted">
-                {conflict.serverTask.description ??
-                  t("offline.conflicts.emptyDescription")}
+                {conflict.serverTask.description ?? t("offline.conflicts.emptyDescription")}
               </AppText>
             </View>
 
@@ -155,20 +154,21 @@ function SectionAction({ label, onPress, pending }: SectionActionProps) {
       disabled={disabled}
       onPress={onPress}
       style={{
-        minHeight: 44,
+        minHeight: 48,
         paddingHorizontal: theme.spacing.md,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: theme.radii.md,
+        borderRadius: theme.radii.pill,
         borderWidth: theme.border.width,
-        borderColor: theme.colors.border,
+        borderColor: "transparent",
+        backgroundColor: theme.colors.bg.surface,
         opacity: disabled ? 0.6 : 1,
       }}
     >
       {disabled ? (
         <ActivityIndicator color={theme.colors.accent} />
       ) : (
-        <AppText>{label}</AppText>
+        <AppText style={{ fontWeight: "600" }}>{label}</AppText>
       )}
     </Pressable>
   );

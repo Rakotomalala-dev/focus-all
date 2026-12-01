@@ -10,7 +10,9 @@
     "fields": {
       "email": "Email",
       "password": "Password",
-      "displayName": "Display name"
+      "displayName": "Display name",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "login": {
       "title": "Sign in",
@@ -489,7 +491,7 @@
       "sectionMeta_other": "{{count}} tasks · {{duration}}",
       "sections": {
         "OVERDUE": "Overdue",
-        "TODAY": "Today",
+        "TODAY": "Due today",
         "IN_PROGRESS": "In progress",
         "PINNED": "Pinned",
         "COMPLETED": "Completed"
@@ -501,7 +503,8 @@
       "pinError": "The pin could not be saved.",
       "empty": {
         "title": "Nothing for today",
-        "body": "Enjoy the quiet, or add a task from My tasks."
+        "body": "Enjoy the quiet, or add a task from My tasks.",
+        "action": "Add a task"
       },
       "error": {
         "title": "Today could not be loaded"

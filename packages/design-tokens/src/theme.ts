@@ -1,5 +1,6 @@
 import {
   border,
+  elevation,
   fontFamilies,
   motion,
   palettes,
@@ -19,6 +20,7 @@ export type Theme = {
   readonly typography: typeof typography;
   readonly motion: typeof motion;
   readonly border: typeof border;
+  readonly elevation: typeof elevation;
 };
 
 export function createTheme(mode: ThemeMode): Theme {
@@ -31,6 +33,7 @@ export function createTheme(mode: ThemeMode): Theme {
     typography,
     motion,
     border,
+    elevation,
   };
 }
 

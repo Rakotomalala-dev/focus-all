@@ -67,15 +67,16 @@ export function TaskComposer({ onCreate, isSubmitting, onTextChange, preview }: 
               maxLength={MAX_TASK_TITLE_LENGTH}
               style={{
                 flex: 1,
-                minHeight: 44,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radii.md,
+                minHeight: 48,
+                paddingHorizontal: theme.spacing.lg,
+                borderRadius: theme.radii.pill,
                 borderWidth: theme.border.width,
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.bg.surface,
+                borderColor: "transparent",
+                backgroundColor: theme.colors.bg.surfaceAlt,
                 color: theme.colors.text.primary,
                 fontFamily: theme.fontFamilies.text,
                 fontSize: theme.typography.md.size,
+                outline :"none"
               }}
             />
           )}
@@ -89,17 +90,17 @@ export function TaskComposer({ onCreate, isSubmitting, onTextChange, preview }: 
             void submit();
           }}
           style={{
-            minHeight: 44,
+            minHeight: 48,
             minWidth: 44,
-            paddingHorizontal: theme.spacing.lg,
+            paddingHorizontal: theme.spacing.xl,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: theme.radii.md,
+            borderRadius: theme.radii.pill,
             backgroundColor: theme.colors.accent,
             opacity: isSubmitting ? 0.6 : 1,
           }}
         >
-          <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "600" }}>
+          <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
             {t("tasks.composer.submit")}
           </AppText>
         </Pressable>

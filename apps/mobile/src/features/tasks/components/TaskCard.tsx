@@ -1,5 +1,6 @@
 import type { Task } from "@focus/contracts";
 import { AppText, useFocusTheme } from "@focus/ui";
+import { CalendarDays, Check } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { formatDueDate } from "../utils/format-due-date";
@@ -12,18 +13,22 @@ export type TaskCardProps = {
   readonly isPending: boolean;
 };
 
+// Ligne de tâche partagée par Mes tâches et Prochain. Elle ne porte plus sa
+// propre carte : le parent pose la feuille, les filets et les marges, sinon
+// chaque ligne redevenait une carte dans une carte. La priorité et le statut
+// restent écrits en clair, jamais portés par la seule couleur (doc 04 §11.3).
 export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: TaskCardProps) {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const isDone = task.status === "DONE";
-  const statusLabel = t(`tasks.status.${task.status}`);
-  // La couleur ne porte jamais l'information seule : le statut et la priorité
-  // restent écrits à côté de la case (doc 04 §11.3).
+  const overdue =
+    task.dueDate !== undefined && !isDone && task.dueDate < new Date().toISOString().slice(0, 10);
+
   const meta =
     task.priority === "NONE"
-      ? t("tasks.card.meta", { status: statusLabel })
+      ? t("tasks.card.meta", { status: t(`tasks.status.${task.status}`) })
       : t("tasks.card.metaWithPriority", {
-          status: statusLabel,
+          status: t(`tasks.status.${task.status}`),
           priority: t(`tasks.priority.${task.priority}`),
         });
 
@@ -32,10 +37,9 @@ export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: Tas
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: theme.spacing.md,
-        paddingVertical: theme.spacing.md,
-        borderBottomWidth: theme.border.width,
-        borderBottomColor: theme.colors.border,
+        gap: theme.spacing.sm,
+        minHeight: 56,
+        opacity: isPending ? 0.6 : 1,
       }}
     >
       <Pressable
@@ -52,37 +56,81 @@ export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: Tas
       >
         <View
           style={{
-            width: 22,
-            height: 22,
-            borderRadius: theme.radii.sm,
-            borderWidth: 2,
-            borderColor: isDone ? theme.colors.state.success : theme.colors.text.muted,
+            width: 20,
+            height: 20,
+            borderRadius: theme.radii.pill,
+            borderWidth: 1.5,
+            alignItems: "center",
+            justifyContent: "center",
+            borderColor: isDone ? theme.colors.state.success : theme.colors.border,
             backgroundColor: isDone ? theme.colors.state.success : "transparent",
           }}
-        />
+        >
+          {isDone ? <Check size={12} color={theme.colors.text.onAccent} strokeWidth={2.4} /> : null}
+        </View>
       </Pressable>
 
       <Pressable
         accessibilityRole={onOpen === undefined ? undefined : "button"}
-        accessibilityLabel={onOpen === undefined ? undefined : t("tasks.card.open", { title: task.title })}
+        accessibilityLabel={
+          onOpen === undefined ? undefined : t("tasks.card.open", { title: task.title })
+        }
         onPress={onOpen === undefined ? undefined : () => onOpen(task)}
         onLongPress={onLongPress === undefined ? undefined : () => onLongPress(task)}
-        style={{ flex: 1, gap: theme.spacing.xs, minHeight: 44, justifyContent: "center" }}
+        style={({ pressed }) => ({
+          flex: 1,
+          minWidth: 0,
+          gap: 2,
+          minHeight: 44,
+          justifyContent: "center",
+          paddingVertical: theme.spacing.xs,
+          opacity: pressed ? 0.7 : 1,
+        })}
       >
         <AppText
           style={
             isDone
               ? { textDecorationLine: "line-through", color: theme.colors.text.muted }
-              : undefined
+              : { fontWeight: "500" }
           }
         >
           {task.title}
         </AppText>
-        <AppText tone="muted">{meta}</AppText>
+
+        <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
+          {meta}
+        </AppText>
+
         {task.dueDate === undefined ? null : (
-          <AppText tone="muted">
-            {t("tasks.dueDate", { date: formatDueDate(task.dueDate, i18n.language) })}
-          </AppText>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: theme.spacing.xs,
+              marginTop: 2,
+            }}
+          >
+            <CalendarDays
+              size={16}
+              strokeWidth={1.5}
+              color={overdue ? theme.colors.state.danger : theme.colors.text.muted}
+            />
+            <AppText
+              style={{
+                fontSize: theme.typography.xs.size,
+                lineHeight: theme.typography.xs.lineHeight,
+                fontVariant: ["tabular-nums"] as const,
+                color: overdue ? theme.colors.state.danger : theme.colors.text.muted,
+              }}
+            >
+              {t("tasks.dueDate", {
+                date:
+                  task.dueTime === undefined
+                    ? formatDueDate(task.dueDate, i18n.language)
+                    : `${formatDueDate(task.dueDate, i18n.language)} · ${task.dueTime}`,
+              })}
+            </AppText>
+          </View>
         )}
       </Pressable>
     </View>

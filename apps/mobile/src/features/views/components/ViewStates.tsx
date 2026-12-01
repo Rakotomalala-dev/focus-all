@@ -1,4 +1,5 @@
 import { AppText, useFocusTheme } from "@focus/ui";
+import { CircleAlert, Inbox } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
@@ -9,9 +10,34 @@ export function ViewLoading({ messageKey }: { readonly messageKey: string }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+    <View
+      style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}
+    >
       <ActivityIndicator color={theme.colors.accent} />
       <AppText tone="muted">{t(messageKey)}</AppText>
+    </View>
+  );
+}
+
+function StateIcon({ kind }: { readonly kind: "error" | "empty" }) {
+  const theme = useFocusTheme();
+  const Icon = kind === "error" ? CircleAlert : Inbox;
+  return (
+    <View
+      style={{
+        width: 64,
+        height: 64,
+        borderRadius: theme.radii.pill,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: kind === "error" ? theme.colors.bg.surfaceAlt : theme.colors.bg.purple,
+      }}
+    >
+      <Icon
+        size={28}
+        strokeWidth={1.8}
+        color={kind === "error" ? theme.colors.state.danger : theme.colors.text.purple}
+      />
     </View>
   );
 }
@@ -28,7 +54,16 @@ export function ViewError({
   const theme = useFocusTheme();
   const { t } = useTranslation();
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: theme.spacing.sm,
+        padding: theme.spacing.xl,
+      }}
+    >
+      <StateIcon kind="error" />
       <AppText tone="title">{t(titleKey)}</AppText>
       <AppText tone="muted" style={{ textAlign: "center" }}>
         {t(appErrorMessageKey(error))}
@@ -39,15 +74,17 @@ export function ViewError({
         onPress={onRetry}
         style={{
           minHeight: 44,
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.xl,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: theme.radii.md,
-          borderWidth: theme.border.width,
-          borderColor: theme.colors.border,
+          borderRadius: theme.radii.pill,
+          backgroundColor: theme.colors.accent,
+          marginTop: theme.spacing.xs,
         }}
       >
-        <AppText>{t("views.error.retry")}</AppText>
+        <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "600" }}>
+          {t("views.error.retry")}
+        </AppText>
       </Pressable>
     </View>
   );
@@ -63,7 +100,16 @@ export function ViewEmpty({
   const theme = useFocusTheme();
   const { t } = useTranslation();
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.xs }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: theme.spacing.sm,
+        padding: theme.spacing.xl,
+      }}
+    >
+      <StateIcon kind="empty" />
       <AppText tone="title">{t(titleKey)}</AppText>
       <AppText tone="muted" style={{ textAlign: "center" }}>
         {t(bodyKey)}

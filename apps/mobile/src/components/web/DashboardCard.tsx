@@ -1,37 +1,20 @@
-import { AppText, useFocusTheme } from "@focus/ui";
+import { AppText, Card, useFocusTheme } from "@focus/ui";
 import type { ReactNode } from "react";
-import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 
-// Surfaces du tableau de bord web. Sur natif, le composant reste un simple
-// conteneur : les écrans mobiles gardent exactement leur rendu d'origine.
+// Surfaces du tableau de bord : la carte est la même sur web et sur natif,
+// sinon les sections d'aujourd'hui resteraient des blocs plats sur mobile.
 export type DashboardCardProps = {
   readonly children: ReactNode;
   readonly style?: StyleProp<ViewStyle>;
+  readonly padded?: boolean;
 };
 
-export function DashboardCard({ children, style }: DashboardCardProps) {
-  const theme = useFocusTheme();
-
-  if (Platform.OS !== "web") {
-    return <View style={style}>{children}</View>;
-  }
-
+export function DashboardCard({ children, style, padded }: DashboardCardProps) {
   return (
-    <View
-      style={[
-        {
-          backgroundColor: theme.colors.bg.surface,
-          borderRadius: theme.radii.lg,
-          borderWidth: theme.border.width,
-          borderColor: theme.colors.border,
-          padding: theme.spacing.lg,
-          gap: theme.spacing.md,
-        },
-        style,
-      ]}
-    >
+    <Card padded={padded ?? true} style={style}>
       {children}
-    </View>
+    </Card>
   );
 }
 
@@ -52,7 +35,9 @@ export function DashboardStat({ label, value, hint }: DashboardStatProps) {
           fontFamily: theme.fontFamilies.display,
           fontSize: theme.typography.xl.size,
           lineHeight: theme.typography.xl.lineHeight,
-          fontWeight: "600",
+          fontWeight: "700",
+          letterSpacing: -1,
+          fontVariant: ["tabular-nums"] as const,
           color: theme.colors.text.primary,
         }}
       >

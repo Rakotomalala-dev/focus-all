@@ -1,5 +1,5 @@
 import type { ThemePreference, TimeFormat, WeekStart } from "@focus/contracts";
-import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,12 +39,12 @@ function initialsOf(name: string): string {
 
 function fieldStyle(theme: ReturnType<typeof useFocusTheme>) {
   return {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: theme.border.width,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.bg.surface,
+    backgroundColor: theme.colors.bg.surfaceAlt,
     color: theme.colors.text.primary,
     fontFamily: theme.fontFamilies.text,
     fontSize: theme.typography.md.size,
@@ -77,15 +77,19 @@ function Choice<T extends string>({ label, value, options, onChange }: ChoicePro
               }}
               style={{
                 minHeight: 44,
-                paddingHorizontal: theme.spacing.md,
+                paddingHorizontal: theme.spacing.lg,
                 justifyContent: "center",
-                borderRadius: theme.radii.md,
+                borderRadius: theme.radii.pill,
                 borderWidth: theme.border.width,
-                borderColor: selected ? theme.colors.accent : theme.colors.border,
-                backgroundColor: selected ? theme.colors.accent : theme.colors.bg.surface,
+                borderColor: selected ? theme.colors.accent : "transparent",
+                backgroundColor: selected ? theme.colors.accent : theme.colors.bg.surfaceAlt,
               }}
             >
-              <AppText style={{ color: selected ? theme.colors.text.onAccent : undefined }}>
+              <AppText
+                style={
+                  selected ? { color: theme.colors.text.onAccent, fontWeight: "700" } : undefined
+                }
+              >
                 {option.label}
               </AppText>
             </Pressable>
@@ -177,7 +181,7 @@ export function SettingsScreen() {
 
   return (
     <Screen style={{ padding: 0 }}>
-              {/* <ConnectionBanner /> */}
+      {/* <ConnectionBanner /> */}
       <ScrollView
         contentContainerStyle={
           Platform.OS === "web"
@@ -253,9 +257,7 @@ export function SettingsScreen() {
               {t(appErrorMessageKey(update.error))}
             </AppText>
           ) : null}
-          {update.isSuccess ? (
-            <AppText tone="muted">{t("settings.profile.saved")}</AppText>
-          ) : null}
+          {update.isSuccess ? <AppText tone="muted">{t("settings.profile.saved")}</AppText> : null}
         </Section>
 
         <Section title={t("settings.preferences.title")}>
@@ -371,9 +373,7 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={t("settings.sessions.title")}>
-          {sessions.status === "pending" ? (
-            <ActivityIndicator color={theme.colors.accent} />
-          ) : null}
+          {sessions.status === "pending" ? <ActivityIndicator color={theme.colors.accent} /> : null}
           {sessions.status === "error" ? (
             <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
               {t(appErrorMessageKey(sessions.error))}
@@ -394,9 +394,7 @@ export function SettingsScreen() {
                   }}
                 >
                   <AppText>
-                    {session.deviceName ??
-                      session.platform ??
-                      t("settings.sessions.unknownDevice")}
+                    {session.deviceName ?? session.platform ?? t("settings.sessions.unknownDevice")}
                     {session.current ? ` · ${t("settings.sessions.current")}` : ""}
                   </AppText>
                   <AppText tone="muted">
@@ -438,11 +436,17 @@ export function SettingsScreen() {
             : null}
         </Section>
 
-        <NotificationsSection />
+        <Card>
+          <NotificationsSection />
+        </Card>
 
-        <ConflictSection />
+        <Card>
+          <ConflictSection />
+        </Card>
 
-        <OfflineDataSection />
+        <Card>
+          <OfflineDataSection />
+        </Card>
 
         {/* La barre d'onglets n'a que cinq entrées : la Corbeille reste donc
             joignable depuis les réglages, sur mobile comme sur le web. */}
@@ -538,10 +542,10 @@ type SectionProps = {
 function Section({ title, children }: SectionProps) {
   const theme = useFocusTheme();
   return (
-    <View style={{ gap: theme.spacing.sm }}>
+    <Card style={{ gap: theme.spacing.md }}>
       <AppText tone="title">{title}</AppText>
       <View style={{ gap: theme.spacing.sm }}>{children}</View>
-    </View>
+    </Card>
   );
 }
 
@@ -563,22 +567,23 @@ function Action({ label, onPress, pending, disabled, danger }: ActionProps) {
       disabled={pending || disabled === true}
       onPress={onPress}
       style={{
-        minHeight: 44,
-        paddingHorizontal: theme.spacing.md,
+        minHeight: 48,
+        paddingHorizontal: theme.spacing.lg,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: theme.radii.md,
+        borderRadius: theme.radii.pill,
         borderWidth: theme.border.width,
-        borderColor: danger === true ? theme.colors.state.danger : theme.colors.border,
+        borderColor: danger === true ? theme.colors.state.danger : "transparent",
+        backgroundColor: danger === true ? theme.colors.bg.surface : theme.colors.bg.surfaceAlt,
         opacity: pending || disabled === true ? 0.6 : 1,
       }}
     >
       {pending ? (
-        <ActivityIndicator color={danger === true ? theme.colors.state.danger : theme.colors.accent} />
+        <ActivityIndicator
+          color={danger === true ? theme.colors.state.danger : theme.colors.accent}
+        />
       ) : (
-        <AppText
-          style={danger === true ? { color: theme.colors.state.danger } : undefined}
-        >
+        <AppText style={danger === true ? { color: theme.colors.state.danger } : undefined}>
           {label}
         </AppText>
       )}

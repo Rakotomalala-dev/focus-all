@@ -35,7 +35,16 @@ export function ConnectionBanner() {
   return (
     <SafeAreaView
       edges={["top"]}
-      style={{ backgroundColor: isOnline ? theme.colors.bg.canvas : theme.colors.state.warning,paddingHorizontal: theme.spacing.md,paddingVertical: theme.spacing.sm,borderRadius: 10, }}
+      style={{
+        backgroundColor: isOnline ? theme.colors.bg.canvas : theme.colors.state.warning,
+        paddingHorizontal: theme.spacing.md,
+        paddingVertical: theme.spacing.sm,
+        borderRadius: 10,
+        // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
+        // d'imposer sa largeur de texte à toute la barre.
+        flexShrink: 1,
+        minWidth: 0,
+      }}
     >
       <View
         accessibilityRole="alert"
@@ -46,18 +55,24 @@ export function ConnectionBanner() {
           alignItems: "center",
           gap: theme.spacing.sm,
           justifyContent: "center",
+          // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
+          // d'imposer sa largeur de texte à toute la barre.
+          flexShrink: 1,
+          minWidth: 0,
         }}
       >
-        {isOnline ?
-          <Cable size={16}
-            color={theme.colors.accent}
-            strokeWidth={1.9} /> : 
-        <Unplug size={16}
-            color={theme.colors.bg.surface}
-            strokeWidth={1.9} />}
+        {isOnline ? (
+          <Cable size={16} color={theme.colors.accent} strokeWidth={1.9} />
+        ) : (
+          <Unplug size={16} color={theme.colors.bg.surface} strokeWidth={1.9} />
+        )}
         <AppText
           tone="muted"
-          style={{ color: isOnline ? theme.colors.text.muted : theme.colors.bg.surface }}
+          numberOfLines={1}
+          style={{
+            color: isOnline ? theme.colors.text.muted : theme.colors.bg.surface,
+            flexShrink: 1,
+          }}
         >
           {message}
         </AppText>

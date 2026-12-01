@@ -40,10 +40,7 @@ export function UpcomingScreen() {
     }
     if (upcomingQuery.data.days.every((day) => day.count === 0)) {
       return (
-        <ViewEmpty
-          titleKey="views.upcoming.empty.title"
-          bodyKey="views.upcoming.empty.body"
-        />
+        <ViewEmpty titleKey="views.upcoming.empty.title" bodyKey="views.upcoming.empty.body" />
       );
     }
 
@@ -73,8 +70,7 @@ export function UpcomingScreen() {
               style={{
                 minHeight: 44,
                 justifyContent: "center",
-                borderBottomWidth: theme.border.width,
-                borderBottomColor: theme.colors.border,
+                marginBottom: theme.spacing.xs,
               }}
             >
               <AppText tone="title">{formatDay(day.date, i18n.language)}</AppText>
@@ -94,10 +90,22 @@ export function UpcomingScreen() {
             </View>
 
             {day.tasks.length === 0 ? (
-              <AppText tone="muted">{t("views.upcoming.noTasks")}</AppText>
+              <AppText tone="muted" style={{ paddingVertical: theme.spacing.sm }}>
+                {t("views.upcoming.noTasks")}
+              </AppText>
             ) : (
-              day.tasks.map((card) => (
-                <View key={`${card.task.id}:${card.occurrenceDate ?? "none"}`}>
+              day.tasks.map((card, index) => (
+                <View
+                  key={`${card.task.id}:${card.occurrenceDate ?? "none"}`}
+                  style={
+                    index === 0
+                      ? undefined
+                      : {
+                          borderTopWidth: theme.border.width,
+                          borderTopColor: theme.colors.border,
+                        }
+                  }
+                >
                   <TaskCard
                     task={card.task}
                     onToggle={(task) => {
@@ -109,9 +117,6 @@ export function UpcomingScreen() {
                     onOpen={openTask}
                     isPending={setStatus.isPending}
                   />
-                  {card.task.dueTime === undefined ? null : (
-                    <AppText tone="muted">{card.task.dueTime}</AppText>
-                  )}
                 </View>
               ))
             )}
@@ -125,7 +130,18 @@ export function UpcomingScreen() {
     <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("views.upcoming.title")}</AppText>
+          <AppText
+            style={{
+              fontFamily: theme.fontFamilies.display,
+              fontSize: theme.typography.xl.size,
+              lineHeight: theme.typography.xl.lineHeight,
+              fontWeight: "500",
+              letterSpacing: -0.4,
+              color: theme.colors.text.primary,
+            }}
+          >
+            {t("views.upcoming.title")}
+          </AppText>
           <AppText tone="muted">{t("views.upcoming.hint")}</AppText>
         </View>
         {renderBody()}

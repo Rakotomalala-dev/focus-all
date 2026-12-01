@@ -1,4 +1,3 @@
-
 import { AppText, useFocusTheme } from "@focus/ui";
 import { usePathname, useRouter, type Href } from "expo-router";
 import type { ReactNode } from "react";
@@ -18,12 +17,7 @@ import {
   Tags,
   Trash2,
 } from "lucide-react-native";
-import {
-  Pressable,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { useLogout, useSession } from "../../features/auth";
 import { ConnectionBanner } from "../../features/offline";
@@ -60,13 +54,9 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     titleKey: "web.nav.account",
-    items: [
-      { href: "/settings", labelKey: "settings.title", icon: Settings2 },
-    ],
+    items: [{ href: "/settings", labelKey: "settings.title", icon: Settings2 }],
   },
 ];
-
-const ICON_MUTED = "#9298A5";
 
 function isActivePath(href: string, pathname: string): boolean {
   if (href === "/") {
@@ -74,17 +64,6 @@ function isActivePath(href: string, pathname: string): boolean {
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function initialsOf(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .filter((part) => part.length > 0)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "F"
-  );
 }
 
 // -----------------------------------------------------------------------------
@@ -101,34 +80,30 @@ function Brand() {
         flexDirection: "row",
         alignItems: "center",
         gap: theme.spacing.md,
+        minHeight: 66,
+        backgroundColor: theme.colors.bg.surface,
+        paddingLeft: theme.spacing.xl
       }}
     >
       <View
         style={{
-          width: 42,
-          height: 42,
+          width: 32,
+          height: 32,
           borderRadius: 14,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: theme.colors.accent,
         }}
       >
-        <Sparkles
-          size={22}
-          color={theme.colors.text.onAccent}
-          strokeWidth={2}
-        />
+        <Sparkles size={15} color={theme.colors.text.onAccent} strokeWidth={2} />
       </View>
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText
-          tone="title"
-          style={{ fontWeight: "800", letterSpacing: -0.5 }}
-        >
+        <AppText tone="title" style={{ fontSize: 15 }}>
           {t("app.name")}
         </AppText>
 
-        <AppText tone="muted" style={{ fontSize: 11 }}>
+        <AppText tone="muted" style={{ fontSize: 9, marginTop: -10 }}>
           {t("web.shell.subtitle")}
         </AppText>
       </View>
@@ -140,13 +115,7 @@ function Brand() {
 // NAVIGATION LINK
 // -----------------------------------------------------------------------------
 
-function NavLink({
-  item,
-  pathname,
-}: {
-  readonly item: NavItem;
-  readonly pathname: string;
-}) {
+function NavLink({ item, pathname }: { readonly item: NavItem; readonly pathname: string }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const router = useRouter();
@@ -165,44 +134,26 @@ function NavLink({
         flexDirection: "row",
         alignItems: "center",
         gap: theme.spacing.md,
-        paddingHorizontal: theme.spacing.md,
-        paddingLeft: 0,
-        borderRadius: 12,
-        backgroundColor: active
-          ? theme.colors.bg.canvas
-          : hovered || pressed
-            ? theme.colors.bg.canvas
-            : "transparent",
+        
+        borderRadius: theme.radii.md,
+        backgroundColor: active || hovered || pressed ? theme.colors.bg.surfaceAlt : "transparent",
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <View
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 10,
-          borderTopRightRadius: 0,
-          borderBottomRightRadius: 0,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: active
-            ? theme.colors.accent
-            : "transparent",
-        }}
-      >
-        <Icon
-          size={19}
-          strokeWidth={1.9}
-          color={active ? theme.colors.bg.surface : ICON_MUTED}
-        />
+      <View style={[{backgroundColor:active ? theme.colors.accent : "transparent"} ,{minHeight: 46,paddingHorizontal: theme.spacing.md,borderBottomLeftRadius: theme.radii.md,borderTopLeftRadius: theme.radii.md,flexDirection: "row",alignItems: "center",}]}>
+      <Icon
+        size={19}
+        strokeWidth={active ? 2.3 : 1.9}
+        color={active ? theme.colors.text.white : theme.colors.text.muted}
+      />
       </View>
 
       <AppText
-        tone={active ? "body" : "muted"}
         style={{
           flex: 1,
           fontSize: 13,
           fontWeight: active ? "700" : "500",
+          color: active ? theme.colors.text.primary : theme.colors.text.muted,
         }}
         numberOfLines={1}
       >
@@ -216,11 +167,7 @@ function NavLink({
 // USER PROFILE
 // -----------------------------------------------------------------------------
 
-function UserProfile({
-  compact = false,
-}: {
-  readonly compact?: boolean;
-}) {
+function UserProfile({ compact = false }: { readonly compact?: boolean }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const router = useRouter();
@@ -237,10 +184,6 @@ function UserProfile({
     <View
       style={{
         gap: theme.spacing.md,
-        padding: compact ? theme.spacing.sm : theme.spacing.md,
-        borderRadius: 14,
-        borderWidth: theme.border.width,
-        borderColor: theme.colors.border,
       }}
     >
       <View
@@ -250,33 +193,9 @@ function UserProfile({
           gap: theme.spacing.sm,
         }}
       >
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 13,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: theme.colors.accent,
-          }}
-        >
-          <AppText
-            style={{
-              color: theme.colors.text.onAccent,
-              fontWeight: "800",
-              fontSize: 13,
-            }}
-          >
-            {initialsOf(user?.displayName ?? "")}
-          </AppText>
-        </View>
-
         {!compact ? (
           <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText
-              numberOfLines={1}
-              style={{ fontWeight: "700", fontSize: 12 }}
-            >
+            <AppText numberOfLines={1} style={{ fontWeight: "700", fontSize: 12, }}>
               {name}
             </AppText>
 
@@ -301,16 +220,13 @@ function UserProfile({
             gap: theme.spacing.sm,
             paddingHorizontal: theme.spacing.sm,
             borderRadius: 10,
-            backgroundColor:
-              hovered || pressed ? theme.colors.bg.canvas : "transparent",
+            backgroundColor: hovered || pressed ? theme.colors.bg.purple : "transparent",
             opacity: logout.isPending ? 0.5 : 1,
           })}
         >
-          <LogOut size={17} color={ICON_MUTED} strokeWidth={1.9} />
+          <LogOut size={17} color={theme.colors.text.purple} strokeWidth={1.9} />
         </Pressable>
       </View>
-
-
     </View>
   );
 }
@@ -324,60 +240,60 @@ function Sidebar({ pathname }: { readonly pathname: string }) {
   const { t } = useTranslation();
 
   return (
-    <View
-      style={{
-        width: 268,
-        height: "100%",
-        padding: theme.spacing.lg,
-        gap: theme.spacing.xl,
-        backgroundColor: theme.colors.bg.surface,
-        borderRightWidth: theme.border.width,
-        borderRightColor: theme.colors.border,
-      }}
-    >
-      <Brand />
+    <View style={{
+          width: 268,
+          height: "100%",
+          gap: theme.spacing.xl,
+          backgroundColor: theme.colors.bg.surface,
+          borderRightWidth: theme.border.width,
+          paddingBottom: theme.spacing.lg,
+          borderRightColor: theme.colors.border,
+          ...(Platform.OS === "web"
+            ? { boxShadow: theme.elevation.sm.boxShadow }
+            : theme.elevation.sm.shadow),
+        }}>
+      <View style={{
+        borderBottomWidth: theme.border.width,
+        borderBottomColor: theme.colors.border,
+      }}>
+        <Brand />
+      </View>
 
-      <View
-        style={{
-          height: 1,
-          backgroundColor: theme.colors.border,
-        }}
-      />
+        <ScrollView
+          contentContainerStyle={{ gap: theme.spacing.xl }}
+          showsVerticalScrollIndicator={false}
+          style={{paddingHorizontal: theme.spacing.lg,}}
+        >
+          {NAV_GROUPS.map((group) => (
+            <View key={group.titleKey} style={{ gap: theme.spacing.sm }}>
+              <AppText
+                tone="muted"
+                style={{
+                  fontSize: 10,
+                  fontWeight: "800",
+                  letterSpacing: 1.3,
+                  textTransform: "uppercase",
+                  paddingHorizontal: theme.spacing.md,
+                  marginBottom: 3,
+                }}
+              >
+                {t(group.titleKey)}
+              </AppText>
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: theme.spacing.xl }}
-        showsVerticalScrollIndicator={false}
-      >
-        {NAV_GROUPS.map((group) => (
-          <View key={group.titleKey} style={{ gap: theme.spacing.sm }}>
-            <AppText
-              tone="muted"
-              style={{
-                fontSize: 10,
-                fontWeight: "800",
-                letterSpacing: 1.3,
-                textTransform: "uppercase",
-                paddingHorizontal: theme.spacing.md,
-                marginBottom: 3,
-              }}
-            >
-              {t(group.titleKey)}
-            </AppText>
-
-            {group.items.map((item) => (
-              <NavLink
-                key={String(item.href)}
-                item={item}
-                pathname={pathname}
-              />
-            ))}
-          </View>
-        ))}
-      </ScrollView>
-
-      <UserProfile />
+              {group.items.map((item) => (
+                <NavLink key={String(item.href)} item={item} pathname={pathname} />
+              ))}
+            </View>
+          ))}
+        </ScrollView>
+      <View style={{        borderRadius: 14,
+        borderWidth: theme.border.width,
+        borderColor: theme.colors.border,
+        padding : theme.spacing.lg, marginHorizontal:theme.spacing.lg }}>
+        <UserProfile />
+      </View>
     </View>
+
   );
 }
 
@@ -385,13 +301,10 @@ function Sidebar({ pathname }: { readonly pathname: string }) {
 // RESPONSIVE NAVIGATION
 // -----------------------------------------------------------------------------
 
-function CompactHeader({
-  pathname,
-}: {
-  readonly pathname: string;
-}) {
+function CompactHeader({ pathname }: { readonly pathname: string }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const router = useRouter();
 
   const items = NAV_GROUPS.flatMap((group) => group.items);
 
@@ -438,9 +351,7 @@ function CompactHeader({
               accessibilityRole="link"
               accessibilityState={{ selected: active }}
               accessibilityLabel={t(item.labelKey)}
-              onPress={() => {
-                // Navigation handled by the parent router below.
-              }}
+              onPress={() => router.push(item.href)}
               style={({ hovered, pressed }) => ({
                 minHeight: 42,
                 flexDirection: "row",
@@ -448,22 +359,15 @@ function CompactHeader({
                 justifyContent: "center",
                 gap: theme.spacing.xs,
                 paddingHorizontal: theme.spacing.md,
-                borderRadius: 10,
-                backgroundColor: active
-                  ? theme.colors.bg.canvas
-                  : hovered || pressed
-                    ? theme.colors.bg.canvas
-                    : "transparent",
-                borderBottomWidth: active ? 2 : 0,
-                borderBottomColor: active
-                  ? theme.colors.accent
-                  : "transparent",
+                borderRadius: theme.radii.pill,
+                backgroundColor:
+                  active || hovered || pressed ? theme.colors.bg.surfaceAlt : "transparent",
               })}
               onPressIn={undefined}
             >
               <Icon
                 size={16}
-                color={active ? theme.colors.accent : ICON_MUTED}
+                color={active ? theme.colors.accent : theme.colors.text.muted}
                 strokeWidth={1.9}
               />
 
@@ -492,20 +396,18 @@ function Topbar({ pathname }: { readonly pathname: string }) {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  // Sous 720 px le fil d'Ariane, le bandeau de synchronisation et la pastille de
+  // date ne tiennent plus sur une ligne : la pastille disparaît plutôt que d'être
+  // coupée par l'`overflow: hidden` du shell.
+  const { width } = useWindowDimensions();
 
   const items = NAV_GROUPS.flatMap((group) => group.items);
 
-  const current = items.find((item) =>
-    isActivePath(String(item.href), pathname),
-  );
+  const current = items.find((item) => isActivePath(String(item.href), pathname));
 
-  const pageTitle = current === undefined
-    ? t("app.name")
-    : t(current.labelKey);
+  const pageTitle = current === undefined ? t("app.name") : t(current.labelKey);
 
-  const isDetail =
-    pathname.startsWith("/tasks/") ||
-    pathname.startsWith("/projects/");
+  const isDetail = pathname.startsWith("/tasks/") || pathname.startsWith("/projects/");
 
   const today = new Intl.DateTimeFormat(i18n.language, {
     weekday: "long",
@@ -545,70 +447,67 @@ function Topbar({ pathname }: { readonly pathname: string }) {
             borderRadius: 11,
             borderWidth: theme.border.width,
             borderColor: theme.colors.border,
-            backgroundColor:
-              hovered || pressed ? theme.colors.bg.canvas : "transparent",
+            backgroundColor: hovered || pressed ? theme.colors.bg.canvas : "transparent",
           })}
         >
-          <ArrowLeft size={18} color={ICON_MUTED} />
+          <ArrowLeft size={18} color={theme.colors.text.muted} />
         </Pressable>
       ) : null}
 
-      <View
-        style={{
-          flex: 1,
-          minWidth: 0,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: theme.spacing.sm,
-        }}
-      >
-        <AppText tone="muted" style={{ fontSize: 12 }}>
-          {t("app.name")}
-        </AppText>
-
-        <AppText tone="muted">/</AppText>
-
-        <AppText
-          numberOfLines={1}
+      {/* Sous 640 px, le fil d'Ariane n'a plus la place : le titre de la page
+          est déjà porté par le H1 de l'écran et par l'onglet actif. */}
+      {width < 640 ? null : (
+        <View
           style={{
-            fontWeight: "700",
-            fontSize: 13,
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.sm,
           }}
         >
-          {pageTitle}
-        </AppText>
-      </View>
+          <AppText tone="muted" style={{ fontSize: 12 }}>
+            {t("app.name")}
+          </AppText>
+
+          <AppText tone="muted">/</AppText>
+
+          <AppText numberOfLines={1} style={{ fontWeight: "500", fontSize: 14 }}>
+            {pageTitle}
+          </AppText>
+        </View>
+      )}
+
+      {width < 640 ? <View style={{ flex: 1 }} /> : null}
 
       <ConnectionBanner />
 
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          borderRadius: 10,
-          backgroundColor: theme.colors.bg.canvas,
-        }}
-      >
-        <CalendarDays
-          size={16}
-          color={theme.colors.accent}
-          strokeWidth={1.9}
-        />
-
-        <AppText
-          tone="muted"
+      {width < 720 ? null : (
+        <View
           style={{
-            fontSize: 12,
-            textTransform: "capitalize",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.sm,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            borderRadius: 10,
+            backgroundColor: theme.colors.bg.canvas,
           }}
-          numberOfLines={1}
         >
-          {today}
-        </AppText>
-      </View>
+          <CalendarDays size={16} color={theme.colors.accent} strokeWidth={1.9} />
+
+          <AppText
+            tone="muted"
+            style={{
+              fontSize: 12,
+              textTransform: "capitalize",
+            }}
+            numberOfLines={1}
+          >
+            {today}
+          </AppText>
+        </View>
+      )}
     </View>
   );
 }
@@ -641,10 +540,7 @@ export function WebShell({ children }: WebShellProps) {
       {compact ? null : <Sidebar pathname={pathname} />}
 
       <View style={{ flex: 1, minWidth: 0 }}>
-
-        {compact ? (
-          <CompactHeader pathname={pathname} />
-        ) : null}
+        {compact ? <CompactHeader pathname={pathname} /> : null}
 
         <Topbar pathname={pathname} />
 

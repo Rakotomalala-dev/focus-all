@@ -58,18 +58,19 @@ export function KanbanScreen() {
               onPress={() => setChosenProjectId(project.id)}
               style={{
                 minHeight: 44,
-                paddingHorizontal: theme.spacing.md,
+                paddingHorizontal: theme.spacing.lg,
                 justifyContent: "center",
-                borderRadius: theme.radii.md,
+                borderRadius: theme.radii.pill,
                 borderWidth: theme.border.width,
-                borderColor: project.id === projectId ? theme.colors.accent : theme.colors.border,
-                backgroundColor: project.id === projectId ? theme.colors.accent : undefined,
+                borderColor: project.id === projectId ? theme.colors.accent : "transparent",
+                backgroundColor:
+                  project.id === projectId ? theme.colors.accent : theme.colors.bg.surfaceAlt,
               }}
             >
               <AppText
                 style={
                   project.id === projectId
-                    ? { color: theme.colors.text.onAccent }
+                    ? { color: theme.colors.text.onAccent, fontWeight: "700" }
                     : undefined
                 }
               >
@@ -86,9 +87,7 @@ export function KanbanScreen() {
     const index = KANBAN_STATUSES.indexOf(card.task.status as KanbanStatus);
     const meta = [
       t(`tasks.priority.${card.task.priority}`),
-      card.task.dueDate === undefined
-        ? null
-        : formatDueDate(card.task.dueDate, i18n.language),
+      card.task.dueDate === undefined ? null : formatDueDate(card.task.dueDate, i18n.language),
       card.task.tagIds.length === 0
         ? null
         : t("views.kanban.tags", { count: card.task.tagIds.length }),
@@ -105,11 +104,14 @@ export function KanbanScreen() {
         key={card.task.id}
         style={{
           gap: theme.spacing.xs,
-          padding: theme.spacing.sm,
+          padding: theme.spacing.md,
           borderRadius: theme.radii.md,
           borderWidth: theme.border.width,
           borderColor: theme.colors.border,
           backgroundColor: theme.colors.bg.surface,
+          ...(Platform.OS === "web"
+            ? { boxShadow: theme.elevation.sm.boxShadow }
+            : theme.elevation.sm.shadow),
         }}
       >
         <Pressable
@@ -132,7 +134,12 @@ export function KanbanScreen() {
               })}
               disabled={moveCard.isPending}
               onPress={() => move(card, -1)}
-              style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
               {isWeb ? (
                 <ArrowLeft size={16} color={theme.colors.text.muted} />
@@ -150,7 +157,12 @@ export function KanbanScreen() {
               })}
               disabled={moveCard.isPending}
               onPress={() => move(card, 1)}
-              style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
               {isWeb ? (
                 <ArrowRight size={16} color={theme.colors.text.muted} />
@@ -181,7 +193,10 @@ export function KanbanScreen() {
     }
     if (projects.length === 0) {
       return (
-        <ViewEmpty titleKey="views.kanban.emptyProject.title" bodyKey="views.kanban.emptyProject.body" />
+        <ViewEmpty
+          titleKey="views.kanban.emptyProject.title"
+          bodyKey="views.kanban.emptyProject.body"
+        />
       );
     }
     if (kanbanQuery.status === "pending") {
@@ -215,21 +230,25 @@ export function KanbanScreen() {
                 width: isWeb ? 320 : 260,
                 gap: theme.spacing.sm,
                 padding: theme.spacing.sm,
-                borderRadius: theme.radii.md,
+                borderRadius: theme.radii.lg,
                 borderWidth: theme.border.width,
                 borderColor: theme.colors.border,
+                backgroundColor: theme.colors.bg.surfaceAlt,
               }}
             >
               <View
                 style={{
                   minHeight: 44,
                   justifyContent: "center",
+                  paddingHorizontal: theme.spacing.xs,
                   borderBottomWidth: theme.border.width,
                   borderBottomColor: theme.colors.border,
                 }}
               >
                 <AppText tone="title">{t(`tasks.status.${column.status}`)}</AppText>
-                <AppText tone="muted">{t("views.kanban.columnCount", { count: column.count })}</AppText>
+                <AppText tone="muted">
+                  {t("views.kanban.columnCount", { count: column.count })}
+                </AppText>
               </View>
               {column.tasks.map(renderCard)}
             </View>

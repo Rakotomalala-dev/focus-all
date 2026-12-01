@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Tab = {
@@ -51,51 +51,64 @@ export function BottomBar() {
       edges={["bottom"]}
       accessibilityRole="tablist"
       style={{
-        flexDirection: "row",
-        alignItems: "stretch",
-        borderTopWidth: theme.border.width,
-        borderColor: theme.colors.border,
         backgroundColor: theme.colors.bg.surface,
+        borderTopWidth: theme.border.width,
+        borderTopColor: theme.colors.border,
+        ...(Platform.OS === "web"
+          ? { boxShadow: theme.elevation.md.boxShadow }
+          : theme.elevation.md.shadow),
       }}
     >
-      {TABS.map((tab) => {
-        const isActive = isActiveTab(pathname, tab.href);
-        // La couleur ne porte jamais seule l'information : `accessibilityState`
-        // expose « sélectionné » aux lecteurs d'écran.
-        const color = isActive ? theme.colors.accent : theme.colors.text.muted;
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "stretch",
+          gap: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.sm,
+          paddingTop: theme.spacing.sm,
+        }}
+      >
+        {TABS.map((tab) => {
+          const isActive = isActiveTab(pathname, tab.href);
+          // La couleur ne porte jamais seule l'information : `accessibilityState`
+          // expose « sélectionné » aux lecteurs d'écran.
+          const color = isActive ? theme.colors.accent : theme.colors.text.muted;
 
-        return (
-          <Pressable
-            key={tab.href}
-            accessibilityRole="tab"
-            accessibilityLabel={t(tab.labelKey)}
-            accessibilityState={{ selected: isActive }}
-            onPress={() => router.navigate(tab.href)}
-            style={({ pressed }) => ({
-              flex: 1,
-              minHeight: 44,
-              alignItems: "center",
-              justifyContent: "center",
-              gap: theme.spacing.xs,
-              paddingVertical: theme.spacing.sm,
-              // Retour tactile : sans lui, un appui sur un onglet ne se voit pas.
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <tab.icon size={22} color={color} strokeWidth={1.9} />
-            <AppText
-              numberOfLines={1}
-              style={{
-                fontSize: theme.typography.xs.size,
-                lineHeight: theme.typography.xs.lineHeight,
-                color,
-              }}
+          return (
+            <Pressable
+              key={tab.href}
+              accessibilityRole="tab"
+              accessibilityLabel={t(tab.labelKey)}
+              accessibilityState={{ selected: isActive }}
+              onPress={() => router.navigate(tab.href)}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 52,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: theme.spacing.xs,
+                paddingVertical: theme.spacing.xs,
+                borderRadius: theme.radii.md,
+                // Retour tactile : sans lui, un appui sur un onglet ne se voit pas.
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
-              {t(tab.labelKey)}
-            </AppText>
-          </Pressable>
-        );
-      })}
+              <tab.icon size={22} color={color} strokeWidth={isActive ? 2.4 : 1.9} />
+              <AppText
+                numberOfLines={1}
+                style={{
+                  fontSize: theme.typography.xs.size,
+                  lineHeight: theme.typography.xs.lineHeight,
+                  fontWeight: isActive ? "700" : "500",
+                  color,
+                }}
+              >
+                {t(tab.labelKey)}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
     </SafeAreaView>
   );
 }
