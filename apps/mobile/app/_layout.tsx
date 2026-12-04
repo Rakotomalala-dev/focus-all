@@ -14,12 +14,19 @@ import { useSessionStore } from "../src/data/auth/session-store";
 import { startConnectionWatcher } from "../src/data/offline/connection-store";
 import { queryClient } from "../src/data/query-client";
 import { trackTelemetry } from "../src/data/telemetry/telemetry";
+import { useFocusCycleExpiry } from "../src/features/focus";
 import { useOfflineSync } from "../src/features/offline";
 
 // Le bootstrap hors ligne vit sous le QueryClientProvider : il publie l'état
 // de synchronisation lu par le bandeau global.
 function OfflineBridge() {
   useOfflineSync();
+  return null;
+}
+
+// La fin de cycle Pomodoro doit être enregistrée quel que soit l'écran affiché.
+function FocusCycleBridge() {
+  useFocusCycleExpiry();
   return null;
 }
 
@@ -72,11 +79,15 @@ export default function RootLayout() {
       <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
       <Stack.Screen name="trash" options={{ title: t("trash.title") }} />
       <Stack.Screen name="tags" options={{ title: t("tags.title") }} />
+      <Stack.Screen name="focus" options={{ title: t("focus.pomodoro") }} />
+      <Stack.Screen name="time" options={{ title: t("time.title") }} />
+      <Stack.Screen name="stats" options={{ title: t("stats.title") }} />
       <Stack.Screen name="tasks/[id]" options={{ title: t("tasks.detail.title") }} />
       <Stack.Screen name="views/today" options={{ title: t("views.today.title") }} />
       <Stack.Screen name="views/upcoming" options={{ title: t("views.upcoming.title") }} />
       <Stack.Screen name="views/calendar" options={{ title: t("views.calendar.title") }} />
       <Stack.Screen name="views/kanban" options={{ title: t("views.kanban.title") }} />
+      <Stack.Screen name="views/eisenhower" options={{ title: t("views.eisenhower.title") }} />
       <Stack.Screen name="projects/index" options={{ title: t("projects.title") }} />
       <Stack.Screen name="projects/[id]" options={{ title: t("projects.detail.title") }} />
     </Stack>
@@ -93,6 +104,7 @@ export default function RootLayout() {
         />
         <View style={{ flex: 1 }}>
           <OfflineBridge />
+          <FocusCycleBridge />
           {withWebShell ? (
             <WebShell>{stack}</WebShell>
           ) : (

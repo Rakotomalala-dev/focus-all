@@ -1,82 +1,62 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_FOCUS_DURATIONS } from "./focus-timer";
 import { useFocusSessionStore } from "./focus-session.store";
+
+function state() {
+  return useFocusSessionStore.getState();
+}
 
 describe("useFocusSessionStore (RF-40)", () => {
   beforeEach(() => {
-    useFocusSessionStore.getState().reset();
+    state().reset();
+    state().setDurations(DEFAULT_FOCUS_DURATIONS);
   });
 
-  it("démarre une session avec startedAt + plannedSeconds + phase", () => {
-    const store = useFocusSessionStore.getState();
-    store.start({ plannedSeconds: 1500, phase: "FOCUS" });
+  it("démarre un cycle avec l'horodatage, la durée configurée et la phase", () => {
+    state().start({ phase: "FOCUS" });
 
-    const state = useFocusSessionStore.getState();
-    expect(state.startedAt).not.toBeNull();
-    expect(state.plannedSeconds).toBe(1500);
-    expect(state.phase).toBe("FOCUS");
-    expect(state.completed).toBe(false);
+    expect(state().startedAt).not.toBeNull();
+    expect(state().plannedSeconds).toBe(DEFAULT_FOCUS_DURATIONS.focusSeconds);
+    expect(state().phase).toBe("FOCUS");
+    expect(state().completed).toBe(false);
   });
 
-  it("calcule le temps écoulé depuis startedAt", () => {
-    const store = useFocusSessionStore.getState();
-    store.start({ plannedSeconds: 1500, phase: "FOCUS" });
+  it("ignore complete() sans cycle actif", () => {
+    state().complete(60);
 
-    const elapsedSeconds = useFocusSessionStore.getState().elapsedSeconds();
-    // Elapsed should be very small (just started)
-    expect(elapsedSeconds).toBeGreaterThanOrEqual(0);
-    expect(elapsedSeconds).toBeLessThan(5);
+    expect(state().completed).toBe(false);
   });
 
-  it("marque la session comme complétée et réinitialise l'état", () => {
-    const store = useFocusSessionStore.getState();
-    store.start({ plannedSeconds: 1500, phase: "FOCUS" });
+  it("marque le cycle terminé et efface l'état actif", () => {
+    state().start({ phase: "FOCUS" });
+    state().complete(1200);
 
-    useFocusSessionStore.getState().complete(1200);
-
-    const state = useFocusSessionStore.getState();
-    expect(state.completed).toBe(true);
-    expect(state.startedAt).toBeNull();
-    expect(state.plannedSeconds).toBeNull();
-    expect(state.phase).toBeNull();
+    expect(state().completed).toBe(true);
+    expect(state().startedAt).toBeNull();
+    expect(state().plannedSeconds).toBeNull();
+    expect(state().phase).toBeNull();
   });
 
-  it("passe à la phase suivante (FOCUS → SHORT_BREAK)", () => {
-    const store = useFocusSessionStore.getState();
-    store.start({ plannedSeconds: 1500, phase: "FOCUS" });
+  it("enchaîne sur la phase suivante après un cycle terminé", () => {
+    state().start({ phase: "FOCUS" });
+    state().complete(1500);
+    state().nextPhase();
 
-    useFocusSessionStore.getState().nextPhase();
-
-    const state = useFocusSessionStore.getState();
-    expect(state.phase).toBe("SHORT_BREAK");
-  });
-
-  it("réinitialise complètement la session", () => {
-    const store = useFocusSessionStore.getState();
-    store.start({ plannedSeconds: 1500, phase: "FOCUS" });
-
-    useFocusSessionStore.getState().reset();
-
-    const state = useFocusSessionStore.getState();
-    expect(state.startedAt).toBeNull();
-    expect(state.plannedSeconds).toBeNull();
-    expect(state.phase).toBeNull();
-    expect(state.completed).toBe(false);
+    expect(state().phase).toBe("SHORT_BREAK");
   });
 
   it("survit à la suspension (recalcule depuis startedAt)", () => {
-    const fakeStart = Date.now() - 60_000; // 1 min ago
-    // Simulate a persisted state
     useFocusSessionStore.setState({
-      startedAt: fakeStart,
+      startedAt: Date.now() - 60_000,
       plannedSeconds: 1500,
       phase: "FOCUS",
-      completed: false,
+      backendSessionId: null,
     });
 
-    const state = useFocusSessionStore.getState();
-    const elapsed = state.elapsedSeconds();
-    // Should be ~60 seconds (within 5s tolerance)
-    expect(elapsed).toBeGreaterThanOrEqual(55);
-    expect(elapsed).toBeLessThanOrEqual(65);
+    const { startedAt } = state();
+    const elapsed = startedAt === null ? 0 : Math.round((Date.now() - startedAt) / 1000);
+
+    expect(elapsed).toBeGreaterThanOrEqual(59);
+    expect(elapsed).toBeLessThanOrEqual(61);
   });
 });

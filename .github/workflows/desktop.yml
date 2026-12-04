@@ -1,0 +1,130 @@
+name: Desktop (Tauri v2)
+
+# Build signed installers for Windows/macOS/Linux.
+# Requires: Rust toolchain (stable), Tauri CLI v2, code signing certificates.
+# This workflow is DISABLED by default (workflow_dispatch only) until the
+# toolchain and certificates are provisioned (see docs/03-DOCUMENTATION-TECHNIQUE.md §1.1).
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: "Target OS"
+        required: true
+        type: choice
+        options:
+          - windows
+          - macos
+          - linux
+          - all
+  release:
+    types: [published]
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Tauri (${{ matrix.os }})
+    runs-on: ${{ matrix.os == 'macos' && 'macos-latest' || matrix.os == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event.inputs.os == 'all' && fromJson('["windows", "macos", "linux"]') || github.event.inputs.os == 'windows' && fromJson('["windows"]') || github.event.inputs.os == 'macos' && fromJson('["macos"]') || github.event.inputs.os == 'linux' && fromJson('["linux"]') || fromJson('["windows", "macos", "linux"]') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable corepack and resolve pinned pnpm
+        run: |
+          corepack enable
+          echo "node $(node -v) / pnpm $(pnpm -v)"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.os == 'windows' && 'x86_64-pc-windows-msvc,aarch64-pc-windows-msvc' || '' }}
+
+      - name: Set up Tauri CLI
+        run: cargo install tauri-cli --version "^2.0" --locked
+
+      - name: Configure code signing (Windows)
+        if: matrix.os == 'windows'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # Windows code signing via SignTool + EV certificate
+          # The certificate must be installed on the runner via Azure Key Vault or
+          # a pre-provisioned self-hosted runner.
+          echo "Windows signing configured via environment variables"
+
+      - name: Configure code signing (macOS)
+        if: matrix.os == 'macos'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          # macOS code signing via codesign + notarization
+          # See: https://tauri.app/distribute/sign-macos/
+          echo "macOS signing configured via environment variables"
+
+      - name: Build Tauri (Windows)
+        if: matrix.os == 'windows'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm --filter @focus/desktop build
+
+      - name: Build Tauri (macOS)
+        if: matrix.os == 'macos'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm --filter @focus/desktop build
+
+      - name: Build Tauri (Linux)
+        if: matrix.os == 'linux'
+        run: pnpm --filter @focus/desktop build
+
+      - name: Upload artifacts (Windows)
+        if: matrix.os == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-desktop-windows
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+      - name: Upload artifacts (macOS)
+        if: matrix.os == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-desktop-macos
+          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+      - name: Upload artifacts (Linux)
+        if: matrix.os == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-desktop-linux
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error

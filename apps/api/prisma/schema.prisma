@@ -117,6 +117,7 @@ model User {
   memberships    WorkspaceMember[]
   workspaces     Workspace[] @relation("WorkspaceOwner")
   focusSessions  FocusSession[]
+  timeEntries    TimeEntry[]
 
   @@index([deletedAt])
 }
@@ -275,6 +276,7 @@ model Task {
   subtasks  Task[]    @relation("Subtasks")
   reminderDeliveries ReminderDelivery[]
   focusSessions     FocusSession[]
+  timeEntries       TimeEntry[]
 
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, projectId, status, sortOrder])
@@ -301,6 +303,24 @@ model FocusSession {
   @@index([userId, startedAt])
   @@index([taskId])
 }
+model TimeEntry {
+  id               String      @id @db.Uuid
+  userId           String    @db.Uuid
+  taskId           String?   @db.Uuid
+  startedAt        DateTime  @db.Timestamptz(3)
+  endedAt          DateTime? @db.Timestamptz(3)
+  durationSeconds  Int
+  source           String    @db.VarChar(16)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([taskId])
+}
+
 
 model SyncChange {
   id               BigInt        @id @default(autoincrement())

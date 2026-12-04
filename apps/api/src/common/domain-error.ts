@@ -25,6 +25,7 @@ type DomainErrorParams = {
   readonly "project.version_mismatch": { readonly currentVersion: number };
   readonly "project.version_precondition_failed": { readonly currentVersion: number };
   readonly "request.invalid_field": { readonly field: string };
+  readonly "request.invalid_body": { readonly issues: string };
   readonly "request.missing_version": undefined;
   readonly "request.empty_patch": undefined;
   readonly "request.invalid_cursor": undefined;
@@ -45,6 +46,9 @@ type DomainErrorParams = {
   readonly "export.expired": undefined;
   readonly "export.invalid_link": undefined;
   readonly "focus_session.not_found": undefined;
+  readonly "time_entry.not_found": undefined;
+  readonly "time_entry.already_active": undefined;
+  readonly "time_entry.already_stopped": undefined;
 };
 
 export type DomainErrorKey = keyof DomainErrorParams;
@@ -77,6 +81,7 @@ const CATALOG: Readonly<
   "project.version_mismatch": { code: "CONFLICT_VERSION", status: 409 },
   "project.version_precondition_failed": { code: "CONFLICT_VERSION", status: 412 },
   "request.invalid_field": { code: "VALIDATION_FAILED", status: 400 },
+  "request.invalid_body": { code: "VALIDATION_FAILED", status: 400 },
   "request.missing_version": { code: "VALIDATION_FAILED", status: 400 },
   "request.empty_patch": { code: "VALIDATION_FAILED", status: 400 },
   "request.invalid_cursor": { code: "VALIDATION_FAILED", status: 400 },
@@ -97,6 +102,9 @@ const CATALOG: Readonly<
   "export.expired": { code: "REQUEST_REJECTED", status: 410 },
   "export.invalid_link": { code: "FORBIDDEN", status: 403 },
   "focus_session.not_found": { code: "NOT_FOUND", status: 404 },
+  "time_entry.not_found": { code: "NOT_FOUND", status: 404 },
+  "time_entry.already_active": { code: "REQUEST_REJECTED", status: 409 },
+  "time_entry.already_stopped": { code: "REQUEST_REJECTED", status: 409 },
 };
 
 // Erreur typée du domaine : le service lève, le filtre problem+json traduit en

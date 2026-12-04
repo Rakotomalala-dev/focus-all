@@ -866,11 +866,33 @@ Le service worker (Workbox) met en cache le shell applicatif uniquement ; les do
 
 | Étape | Commande |
 |---|---|
-| Développement | `pnpm --filter @focus/mobile build:web` puis `pnpm --filter @focus/desktop dev` |
-| Build | `pnpm --filter @focus/desktop build` |
-| Sorties | `src-tauri/target/release/bundle/{msi,nsis,dmg,deb,appimage}` |
+| Développement | `pnpm dev:desktop` (Expo dev server sur `:8081`, chargé par `build.devUrl`) |
+| Build | `pnpm --filter @focus/mobile build:web` puis `pnpm --filter @focus/desktop build` |
+| Build de contrôle (sans optimisation longue) | `pnpm --filter @focus/desktop build:debug` |
+| Sorties | `src-tauri/target/{debug,release}/bundle/{msi,nsis,dmg,deb,appimage}` |
 
-Configuration clé de `tauri.conf.json` : `build.frontendDist` pointe vers `../mobile/dist`, `app.security.csp` restrictive (aucun `unsafe-eval`), capacités Tauri minimales (notifications, autostart, global-shortcut, tray) déclarées explicitement.
+Configuration de `src-tauri/tauri.conf.json` : `build.devUrl` = `http://localhost:8081`, `build.frontendDist` = `../../mobile/dist` (export `web.output: "static"`), `bundle` actif (icônes `icons/`, catégorie, description), `app.security.csp` sans code distant (`script-src 'self' 'unsafe-inline'`, `connect-src` limité à l'API, `ws:` et `wss:`). Les capacités sont explicites dans `src-tauri/capabilities/default.json` : `core:default`, fenêtre (show/hide/set-focus), `autostart:default`, `notification:default`, `global-shortcut` (register/unregister/is-registered) et `updater:default`. Les icônes sont générées par `pnpm exec tauri icon src-tauri/app-icon.png`.
+
+Côté Rust (`src-tauri/src/`) : le tray (`tray.rs`) utilise l'icône du bundle sans `unwrap()`, un menu Afficher/Quitter et le clic gauche ; la fermeture de fenêtre la range dans le tray (`on_window_event`) ; `CmdOrCtrl+Shift+F` ramène la fenêtre au premier plan (`tauri-plugin-global-shortcut`) ; `commands.rs` enregistre `show_main_window`, `send_notification` (notification native réelle via `NotificationExt`) et `quit_app`. Restent hors périmètre : la signature des installateurs (certificats Windows EV et macOS Developer ID), la paire de clés de l'updater (`plugins.updater.pubkey` et endpoint) et le service Web Push / job serveur de rappel.
+
+### 7.4 Raccourcis clavier (RF-36)
+
+Les raccourcis font partie du bundle web : ils valent donc dans le navigateur comme dans la coque Tauri V1.1, qui charge le même export. Le natif Android n'écoute pas de clavier physique.
+
+| Touche | Action | Portée |
+|---|---|---|
+| `j` / `k` | tâche suivante / précédente ; la ligne sélectionnée prend un liseré d'accent | `TasksScreen` |
+| `Entrée` | ouvrir la tâche sélectionnée, sauf quand un bouton, un lien ou une case a le focus : ce contrôle garde alors son activation native | `TasksScreen` |
+| `x` | terminer ou rouvrir la tâche sélectionnée (`PATCH` versionné, même chemin que la case) | `TasksScreen` |
+| `c` | placer le curseur dans la création rapide | `TasksScreen` |
+| `/` | placer le curseur dans la recherche | `TasksScreen` |
+| `Échap` | fermer la feuille des raccourcis, vider la sélection et les champs | shell + liste |
+| `1`–`6` | Mes tâches, Aujourd'hui, À venir, Calendrier, Kanban, Matrice | shell (`WebShell`) |
+| `?` | ouvrir la feuille des raccourcis, aussi accessible par le bouton `?` de la barre supérieure | shell |
+
+Architecture : `features/shortcuts/shortcut-keys.ts` porte la table et `resolveShortcut`, une fonction pure testée sans DOM ; `use-keyboard-shortcuts.ts` n'ajoute qu'un écouteur `keydown`, et seulement sur le Web. La saisie est respectée : dès qu'un `input`, un `textarea`, un `select` ou un `contenteditable` a le focus, seule la touche `Échap` est interceptée ; les combinaisons `Ctrl`/`Alt`/`Meta` restent au navigateur et au système. Les vues numérotées, la feuille et la navigation lisent la même table `VIEW_SHORTCUTS`. La sélection de liste est bornée par `nextSelectionIndex` (`features/tasks/utils/selection.ts`). Elle est seulement surlignée : pas de calcul d'offset ni de défilement forcé, la page restant un conteneur de défilement ordinaire, ce qui évite de dépendre de l'imbrication des mesures de mise en page.
+
+Vérifications : `shortcut-keys.spec.ts` (touches de la demande, six vues, neutralisation dans un champ, contrôle focalisé qui garde `Entrée`, combinaisons système, détection des champs et des contrôles activables) et `selection.spec.ts` (bornes de la sélection) ; `pnpm --filter @focus/mobile typecheck`, `lint` et `test`.
 
 ---
 

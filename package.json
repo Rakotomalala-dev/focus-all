@@ -18,6 +18,8 @@
     "build": "turbo run build",
     "build:api": "pnpm --filter @focus/api build",
     "build:web": "pnpm --filter @focus/mobile build:web",
+    "dev:desktop": "pnpm --filter @focus/desktop dev",
+    "build:desktop": "pnpm --filter @focus/desktop build",
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
     "typecheck": "turbo run typecheck",

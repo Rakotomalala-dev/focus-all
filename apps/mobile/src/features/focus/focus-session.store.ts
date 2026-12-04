@@ -1,15 +1,23 @@
+import type { FocusPhase } from "@focus/contracts";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { focusSessionRepository } from "../../data/focus/focus-session-repository-instance";
+import { focusNotificationScheduler } from "../../data/focus/focus-notification-scheduler";
+import {
+  DEFAULT_FOCUS_DURATIONS,
+  clampDuration,
+  durationForPhase,
+  hasCycleElapsed,
+  nextPhaseAfter,
+  type FocusDurations,
+} from "./focus-timer";
 
-// RF-40 — Mode concentration (Pomodoro) — V1.1.
-// Source de vérité : startedAt + plannedSeconds + phase.
-// Le temps restant se calcule à l'affichage : Date.now() - startedAt.
-// Cela survit à la suspension de l'app et aux changements d'heure.
-// Jamais stocker setInterval comme source de vérité.
+export type { FocusPhase };
 
-export type FocusPhase = "FOCUS" | "SHORT_BREAK" | "LONG_BREAK";
+// RF-40 — source de vérité : startedAt + plannedSeconds + phase. Le temps
+// restant se recalcule depuis l'horodatage (suspension, changement d'heure) ;
+// aucun compteur n'est décrémenté.
 
 export type FocusSessionState = {
   /** Date de début du cycle en cours (null si pas de session active). */
@@ -18,103 +26,199 @@ export type FocusSessionState = {
   plannedSeconds: number | null;
   /** Phase courante : FOCUS, SHORT_BREAK ou LONG_BREAK. */
   phase: FocusPhase | null;
-  /** True si la session est marquée comme complétée. */
+  /** True si le dernier cycle est allé au bout. */
   completed: boolean;
-  /** ID de la session backend (pour enregistrement actualSeconds). */
+  /** ID de la session backend (pour enregistrer actualSeconds). */
   backendSessionId: string | null;
-  /** Reset complet de la session. */
-  reset: () => void;
-  /** Démarrer / reprendre une session. */
-  start: (options: { plannedSeconds: number; phase?: FocusPhase; taskId?: string }) => void;
-  /** Marquer la session comme complétée et enregistrer actualSeconds. */
+  /** Tâche liée au cycle courant (RF-40). */
+  taskId: string | null;
+  /** Cycles de concentration terminés, base du rythme 4 cycles → pause longue. */
+  focusCyclesCompleted: number;
+  /** Dernière phase terminée : détermine la phase proposée ensuite. */
+  lastCompletedPhase: FocusPhase | null;
+  /** Durées configurées par l'utilisateur. */
+  durations: FocusDurations;
+  /** Identifiant de la notification locale de fin, pour pouvoir l'annuler. */
+  notificationId: string | null;
+  /** Démarre un cycle ; la durée vient des préférences. */
+  start: (options?: { readonly phase?: FocusPhase; readonly taskId?: string | null }) => void;
+  /** Termine le cycle en cours et enregistre le temps réel. */
   complete: (actualSeconds?: number) => void;
-  /** Passer à la pause courte suivante. */
+  /** Interrompt le cycle en cours : enregistré `completed: false`. */
+  abandon: () => void;
+  /** Démarre la phase suivante (pause courte/longue ou concentration). */
   nextPhase: () => void;
-  /** Récupérer le temps écoulé en secondes. */
-  elapsedSeconds: () => number;
+  /** Revient à zéro : cycle interrompu, compteur et tâche effacés. */
+  reset: () => void;
+  /** Clôture le cycle si son échéance est atteinte, sans dépendre d'un écran. */
+  settleExpiredCycle: () => void;
+  /** Met à jour les durées (bornées entre 1 et 240 minutes). */
+  setDurations: (input: Partial<FocusDurations>) => void;
 };
+
+type IdleState = Pick<
+  FocusSessionState,
+  | "startedAt"
+  | "plannedSeconds"
+  | "phase"
+  | "completed"
+  | "backendSessionId"
+  | "notificationId"
+>;
+
+const IDLE: IdleState = {
+  startedAt: null,
+  plannedSeconds: null,
+  phase: null,
+  completed: false,
+  backendSessionId: null,
+  notificationId: null,
+};
+
+function elapsedBetween(startedAt: number): number {
+  return Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+}
+
+// Le backend reste la trace durable des cycles : une clôture ne doit jamais
+// empêcher l'interface de répondre (même choix que le reste du store).
+function closeSession(
+  sessionId: string,
+  actualSeconds: number,
+  completed: boolean,
+): void {
+  focusSessionRepository
+    .update(sessionId, {
+      actualSeconds,
+      completed,
+      endedAt: new Date().toISOString(),
+    })
+    .catch(() => undefined);
+}
+
+function cancelScheduledNotification(identifier: string | null): void {
+  if (identifier === null) return;
+  void focusNotificationScheduler.cancel(identifier).catch(() => undefined);
+}
+
+/** Clôture comme interrompu le cycle encore ouvert, s'il y en a un. */
+function interruptOpenSession(state: FocusSessionState): void {
+  if (state.backendSessionId !== null && state.startedAt !== null) {
+    closeSession(state.backendSessionId, elapsedBetween(state.startedAt), false);
+  }
+  cancelScheduledNotification(state.notificationId);
+}
 
 export const useFocusSessionStore = create<FocusSessionState>()(
   persist(
     (set, get) => ({
-      startedAt: null,
-      plannedSeconds: null,
-      phase: null,
-      completed: false,
-      backendSessionId: null,
-
-      reset: () => {
-        set({
-          startedAt: null,
-          plannedSeconds: null,
-          phase: null,
-          completed: false,
-          backendSessionId: null,
-        });
-      },
+      ...IDLE,
+      taskId: null,
+      focusCyclesCompleted: 0,
+      lastCompletedPhase: null,
+      durations: DEFAULT_FOCUS_DURATIONS,
 
       start: (options) => {
-        const { plannedSeconds, phase = "FOCUS", taskId } = options;
-        set({
-          startedAt: Date.now(),
-          plannedSeconds,
-          phase,
-          completed: false,
-          backendSessionId: null,
-        });
+        const current = get();
+        const phase = options?.phase ?? "FOCUS";
+        // Un cycle encore ouvert est clôturé comme interrompu avant d'en ouvrir
+        // un nouveau : jamais de session serveur laissée ouverte (RF-40).
+        interruptOpenSession(current);
 
-        // Crée la session backend de manière asynchrone
+        const plannedSeconds = durationForPhase(phase, current.durations);
+        const taskId = options?.taskId === undefined ? current.taskId : options.taskId;
+
+        set({ ...IDLE, startedAt: Date.now(), plannedSeconds, phase, taskId });
+
         focusSessionRepository
-          .create({ plannedSeconds, phase, taskId })
+          .create({
+            plannedSeconds,
+            phase,
+            ...(taskId === null ? {} : { taskId }),
+          })
           .then((session) => {
             set({ backendSessionId: session.id });
           })
-          .catch(() => {
-            // Silently ignore backend errors; session remains local
-          });
+          .catch(() => undefined);
+
+        focusNotificationScheduler
+          .schedule({ phase, plannedSeconds })
+          .then((identifier) => {
+            if (get().startedAt !== null) {
+              set({ notificationId: identifier });
+            }
+          })
+          .catch(() => undefined);
       },
 
       complete: (actualSeconds) => {
-        const startedAt = get().startedAt;
-        const elapsed = actualSeconds ??
-          (startedAt !== null
-            ? Math.round((Date.now() - startedAt) / 1000)
-            : 0);
-        const sessionId = get().backendSessionId;
+        const current = get();
+        // Fin automatique et clic peuvent arriver dans le même rendu : un seul
+        // des deux doit clôturer le cycle.
+        if (current.startedAt === null || current.phase === null) return;
 
-        // Enregistre actualSeconds côté backend
-        if (sessionId !== null) {
-          focusSessionRepository
-            .update(sessionId, { actualSeconds: elapsed, completed: true, endedAt: new Date().toISOString() })
-            .catch(() => {
-              // Silently ignore backend errors
-            });
+        if (current.backendSessionId !== null) {
+          closeSession(
+            current.backendSessionId,
+            actualSeconds ?? elapsedBetween(current.startedAt),
+            true,
+          );
         }
+        cancelScheduledNotification(current.notificationId);
 
         set({
-          startedAt: null,
-          plannedSeconds: null,
-          phase: null,
+          ...IDLE,
           completed: true,
-          backendSessionId: null,
+          lastCompletedPhase: current.phase,
+          focusCyclesCompleted:
+            current.phase === "FOCUS"
+              ? current.focusCyclesCompleted + 1
+              : current.focusCyclesCompleted,
         });
       },
 
-      nextPhase: () => {
-        const phase = get().phase;
-        if (phase === "FOCUS") {
-          set({ phase: "SHORT_BREAK" });
-        } else if (phase === "SHORT_BREAK") {
-          set({ phase: "FOCUS" });
-        }
-        // Note: Long break would be triggered after N focus cycles,
-        // managed at a higher level (e.g. component).
+      abandon: () => {
+        const current = get();
+        if (current.startedAt === null) return;
+        interruptOpenSession(current);
+        set({ ...IDLE, lastCompletedPhase: null });
       },
 
-      elapsedSeconds: () => {
-        const startedAt = get().startedAt;
-        if (startedAt === null) return 0;
-        return Math.round((Date.now() - startedAt) / 1000);
+      nextPhase: () => {
+        const { lastCompletedPhase, focusCyclesCompleted } = get();
+        get().start({ phase: nextPhaseAfter(lastCompletedPhase, focusCyclesCompleted) });
+      },
+
+      settleExpiredCycle: () => {
+        const { startedAt, plannedSeconds } = get();
+        if (plannedSeconds === null || !hasCycleElapsed(startedAt, plannedSeconds, Date.now())) {
+          return;
+        }
+        // La durée planifiée est le temps réellement concentré : le cycle a été
+        // jusqu'à son échéance, quel que soit le moment où on le constate.
+        get().complete(plannedSeconds);
+      },
+
+      reset: () => {
+        interruptOpenSession(get());
+        set({
+          ...IDLE,
+          lastCompletedPhase: null,
+          taskId: null,
+          focusCyclesCompleted: 0,
+        });
+      },
+
+      setDurations: (input) => {
+        const current = get().durations;
+        set({
+          durations: {
+            focusSeconds: clampDuration(input.focusSeconds ?? current.focusSeconds),
+            shortBreakSeconds: clampDuration(
+              input.shortBreakSeconds ?? current.shortBreakSeconds,
+            ),
+            longBreakSeconds: clampDuration(input.longBreakSeconds ?? current.longBreakSeconds),
+          },
+        });
       },
     }),
     {
@@ -126,6 +230,11 @@ export const useFocusSessionStore = create<FocusSessionState>()(
         phase: state.phase,
         completed: state.completed,
         backendSessionId: state.backendSessionId,
+        taskId: state.taskId,
+        focusCyclesCompleted: state.focusCyclesCompleted,
+        lastCompletedPhase: state.lastCompletedPhase,
+        durations: state.durations,
+        notificationId: state.notificationId,
       }),
     },
   ),

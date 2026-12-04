@@ -1,6 +1,6 @@
 # --- Freebuff ---
-.freebuff
-.agents
+freebuff
+agents
 # --- Dépendances ---
 node_modules/
 .pnpm-store/

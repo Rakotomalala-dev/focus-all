@@ -1,0 +1,15 @@
+{
+  "name": "@focus/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Focus — coque desktop Tauri v2 (V1.1)",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:debug": "tauri build --debug"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

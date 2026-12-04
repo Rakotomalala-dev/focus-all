@@ -1,6 +1,6 @@
 import { MAX_TASK_TITLE_LENGTH, taskTitleSchema } from "@focus/contracts";
 import { AppText, useFocusTheme } from "@focus/ui";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
@@ -10,6 +10,8 @@ export type TaskComposerProps = {
   readonly isSubmitting: boolean;
   readonly onTextChange?: (text: string) => void;
   readonly preview?: readonly string[];
+  /** RF-36 : le raccourci `c` place le curseur dans ce champ. */
+  readonly inputRef?: Ref<TextInput>;
 };
 
 type ComposerForm = {
@@ -18,7 +20,13 @@ type ComposerForm = {
 
 type ValidationKey = "tasks.composer.missingTitle" | "tasks.composer.titleTooLong";
 
-export function TaskComposer({ onCreate, isSubmitting, onTextChange, preview }: TaskComposerProps) {
+export function TaskComposer({
+  onCreate,
+  isSubmitting,
+  onTextChange,
+  preview,
+  inputRef,
+}: TaskComposerProps) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const [validationKey, setValidationKey] = useState<ValidationKey | null>(null);
@@ -54,6 +62,7 @@ export function TaskComposer({ onCreate, isSubmitting, onTextChange, preview }: 
           name="text"
           render={({ field: { onBlur, onChange, value } }) => (
             <TextInput
+              ref={inputRef}
               accessibilityLabel={t("tasks.composer.label")}
               placeholder={t("tasks.composer.placeholder")}
               placeholderTextColor={theme.colors.text.muted}

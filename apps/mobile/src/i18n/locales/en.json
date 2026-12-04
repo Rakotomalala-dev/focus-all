@@ -175,14 +175,110 @@
   },
   "focus": {
     "pomodoro": "Pomodoro",
+    "hint": "Work in focus cycles, then take a breather in between.",
     "focus": "Focus",
     "break": "Break",
+    "longBreak": "Long break",
     "ready": "Ready",
     "done": "Done",
     "start": "Start",
     "complete": "Complete",
-    "restart": "Restart",
-    "next": "Next"
+    "abandon": "Abandon",
+    "restart": "Reset",
+    "remaining": "Time remaining: {{time}}",
+    "cycleDone": "Cycle complete",
+    "cycleProgress": "Cycle {{current}}/4",
+    "startBreak": "Start the break",
+    "startFocus": "Next focus cycle",
+    "chooseTask": "Choose a task",
+    "select": "Focus on \"{{title}}\"",
+    "loading": "Loading tasks…",
+    "error": "Tasks could not be loaded.",
+    "retry": "Retry",
+    "noTasks": {
+      "title": "No task to focus on",
+      "body": "Create a task to start a focus cycle."
+    },
+    "durations": {
+      "title": "Durations",
+      "focus": "Focus (min)",
+      "short": "Short break (min)",
+      "long": "Long break (min)",
+      "save": "Save durations",
+      "saved": "Durations saved.",
+      "invalid": "Each duration must be between 1 and 240 minutes."
+    },
+    "notificationChannel": "Focus",
+    "notificationTitle": "Focus",
+    "notificationFocusBody": "Focus cycle complete: time for a break.",
+    "notificationBreakBody": "Break over: back to focus."
+  },
+  "time": {
+    "title": "Time tracking",
+    "hint": "Pick a task, then start the timer.",
+    "loading": "Loading the timer…",
+    "error": "Time tracking could not be loaded.",
+    "retry": "Retry",
+    "empty": {
+      "title": "No task to track",
+      "body": "Create a task to record time against it."
+    },
+    "chooseTask": "Choose a task",
+    "select": "Track time for \"{{title}}\"",
+    "active": "Timer running",
+    "unknownTask": "Running task",
+    "elapsed": "Elapsed time: {{time}}",
+    "start": "Start",
+    "starting": "Starting…",
+    "stop": "Stop",
+    "stopping": "Stopping…"
+  },
+  "stats": {
+    "title": "Statistics",
+    "hint": "Completed tasks, breakdowns and time for the selected period.",
+    "loading": "Loading statistics…",
+    "error": {
+      "title": "Statistics could not be loaded",
+      "retry": "Retry"
+    },
+    "empty": {
+      "title": "No data yet",
+      "body": "Create a task or start a timer to see your statistics."
+    },
+    "tasks": "Tasks",
+    "total": "Total",
+    "completed": "Completed",
+    "todos": "To do",
+    "active": "In progress",
+    "overdue": "Overdue",
+    "period": "Activity",
+    "range": {
+      "7": "7 days",
+      "30": "30 days"
+    },
+    "completedPeriod": "Tasks completed",
+    "createdPeriod": "Tasks created",
+    "timeTracked": "Time tracked",
+    "focusTime": "Focus time",
+    "byProject": "By project",
+    "byPriority": "By priority",
+    "inbox": "Inbox",
+    "deadlines": "Deadlines met",
+    "deadlinesValue": "{{onTime}} of {{total}}",
+    "deadlinesRate": "{{rate}}%",
+    "deadlinesEmpty": "No completed task has a due date.",
+    "estimateVsReal": "Estimated vs actual",
+    "estimated": "Estimated",
+    "real": "Actual",
+    "noEstimate": "No estimate on the tracked tasks.",
+    "daily": "Activity per day",
+    "periodRange": "{{from}} → {{to}}",
+    "dayValue_one": "{{count}} completed",
+    "dayValue_other": "{{count}} completed",
+    "noData": "—",
+    "duration": "{{hours}} h {{minutes}} min",
+    "durationMinutes": "{{minutes}} min",
+    "durationSeconds": "{{seconds}} s"
   },
   "offline": {
     "title": "Offline data",
@@ -394,6 +490,12 @@
     "trash": {
       "open": "Trash"
     },
+    "focus": {
+      "title": "Focus and time",
+      "pomodoro": "Open Pomodoro mode",
+      "time": "Track my time",
+      "stats": "View statistics"
+    },
     "inbox": {
       "emptyHint": "Move all Inbox tasks to:",
       "empty": "Empty Inbox"
@@ -487,7 +589,8 @@
       "today": "Today",
       "upcoming": "Upcoming",
       "calendar": "Calendar",
-      "kanban": "Kanban"
+      "kanban": "Kanban",
+      "eisenhower": "Matrix"
     },
     "error": {
       "retry": "Try again"
@@ -561,6 +664,35 @@
         "title": "Calendar could not be loaded"
       }
     },
+    "eisenhower": {
+    "title": "Eisenhower matrix",
+    "hint": "Urgent: due within 48 h. Important: high or urgent priority.",
+    "loading": "Loading the matrix…",
+    "error": {
+      "title": "The matrix could not be loaded"
+    },
+    "empty": {
+      "title": "Nothing to sort",
+      "body": "Create a task to see it appear in a quadrant."
+    },
+    "quadrant": {
+      "DO": "Do now",
+      "SCHEDULE": "Schedule",
+      "DELEGATE": "Delegate",
+      "ELIMINATE": "Eliminate"
+    },
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "move": "Change the quadrant of \"{{title}}\"",
+    "moveShort": "Change quadrant",
+    "target": "Move to {{quadrant}}",
+    "confirmBody": "Priority: {{priority}} · Due: {{due}}",
+    "noDue": "none",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "moveError": "The move could not be saved.",
+    "open": "Open \"{{title}}\""
+  },
     "kanban": {
       "title": "Kanban",
       "hint": "Pick a project to show its board.",
@@ -587,11 +719,37 @@
       }
     }
   },
+  "shortcuts": {
+    "open": "Show keyboard shortcuts",
+    "title": "Keyboard shortcuts",
+    "subtitle": "Open this sheet with ? and close it with Esc.",
+    "close": "Close shortcuts",
+    "groups": {
+      "list": "In the task list",
+      "actions": "Actions",
+      "views": "Switch view"
+    },
+    "items": {
+      "next": "Select the next task",
+      "previous": "Select the previous task",
+      "open": "Open the selected task",
+      "complete": "Complete or reopen the selected task",
+      "create": "Jump to task creation",
+      "search": "Jump to search",
+      "close": "Close the sheet or clear the selection",
+      "help": "Show this sheet"
+    },
+    "keys": {
+      "enter": "Enter",
+      "escape": "Esc"
+    }
+  },
   "web": {
     "nav": {
       "plan": "Plan",
       "organize": "Organize",
-      "account": "Account"
+      "account": "Account",
+      "focus": "Focus"
     },
     "shell": {
       "subtitle": "Workspace",

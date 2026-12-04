@@ -448,6 +448,32 @@ export function SettingsScreen() {
           <OfflineDataSection />
         </Card>
 
+        {/* La barre d'onglets n'a que cinq entrées : le Pomodoro, le suivi du
+            temps et les statistiques restent joignables depuis les réglages. */}
+        <Section title={t("settings.focus.title")}>
+          <Action
+            label={t("settings.focus.pomodoro")}
+            pending={false}
+            onPress={() => {
+              router.push("/focus");
+            }}
+          />
+          <Action
+            label={t("settings.focus.time")}
+            pending={false}
+            onPress={() => {
+              router.push("/time");
+            }}
+          />
+          <Action
+            label={t("settings.focus.stats")}
+            pending={false}
+            onPress={() => {
+              router.push("/stats");
+            }}
+          />
+        </Section>
+
         {/* La barre d'onglets n'a que cinq entrées : la Corbeille reste donc
             joignable depuis les réglages, sur mobile comme sur le web. */}
         <Section title={t("trash.title")}>

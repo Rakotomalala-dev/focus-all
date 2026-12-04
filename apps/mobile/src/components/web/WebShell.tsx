@@ -1,6 +1,6 @@
 import { AppText, useFocusTheme } from "@focus/ui";
 import { usePathname, useRouter, type Href } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,19 +8,24 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarDays,
+  ChartColumn,
+  Clock,
   Columns3,
   FolderKanban,
+  LayoutGrid,
   ListTodo,
   LogOut,
   Settings2,
   Sparkles,
   Tags,
+  Timer,
   Trash2,
 } from "lucide-react-native";
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { useLogout, useSession } from "../../features/auth";
 import { ConnectionBanner } from "../../features/offline";
+import { ShortcutSheet, useKeyboardShortcuts, VIEW_SHORTCUTS } from "../../features/shortcuts";
 
 type NavItem = {
   readonly href: Href;
@@ -41,6 +46,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/views/upcoming", labelKey: "views.nav.upcoming", icon: CalendarClock },
       { href: "/views/calendar", labelKey: "views.nav.calendar", icon: CalendarDays },
       { href: "/views/kanban", labelKey: "views.nav.kanban", icon: Columns3 },
+      { href: "/views/eisenhower", labelKey: "views.nav.eisenhower", icon: LayoutGrid },
     ],
   },
   {
@@ -50,6 +56,14 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/projects", labelKey: "projects.title", icon: FolderKanban },
       { href: "/tags", labelKey: "tags.title", icon: Tags },
       { href: "/trash", labelKey: "trash.title", icon: Trash2 },
+    ],
+  },
+  {
+    titleKey: "web.nav.focus",
+    items: [
+      { href: "/focus", labelKey: "focus.pomodoro", icon: Timer },
+      { href: "/time", labelKey: "time.title", icon: Clock },
+      { href: "/stats", labelKey: "stats.title", icon: ChartColumn },
     ],
   },
   {
@@ -392,7 +406,13 @@ function CompactHeader({ pathname }: { readonly pathname: string }) {
 // TOPBAR
 // -----------------------------------------------------------------------------
 
-function Topbar({ pathname }: { readonly pathname: string }) {
+function Topbar({
+  pathname,
+  onOpenShortcuts,
+}: {
+  readonly pathname: string;
+  readonly onOpenShortcuts: () => void;
+}) {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -477,6 +497,25 @@ function Topbar({ pathname }: { readonly pathname: string }) {
 
       {width < 640 ? <View style={{ flex: 1 }} /> : null}
 
+      {/* RF-36 : la feuille reste découvrable à la souris, en plus de `?`. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("shortcuts.open")}
+        onPress={onOpenShortcuts}
+        style={({ hovered, pressed }) => ({
+          minWidth: 38,
+          minHeight: 38,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: theme.radii.sm,
+          borderWidth: theme.border.width,
+          borderColor: theme.colors.border,
+          backgroundColor: hovered || pressed ? theme.colors.bg.surfaceAlt : theme.colors.bg.canvas,
+        })}
+      >
+        <AppText style={{ fontSize: 13, fontWeight: "700" }}>?</AppText>
+      </Pressable>
+
       <ConnectionBanner />
 
       {width < 720 ? null : (
@@ -520,7 +559,33 @@ export type WebShellProps = {
 export function WebShell({ children }: WebShellProps) {
   const theme = useFocusTheme();
   const pathname = usePathname();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
+  // RF-36 : les vues numérotées et la feuille d'aide vivent dans le shell,
+  // donc restent disponibles quel que soit l'écran ; `j`/`k`/`x` appartiennent
+  // à la liste des tâches, seule à savoir ce qui est sélectionné.
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useKeyboardShortcuts((command) => {
+    switch (command.kind) {
+      case "help":
+        setHelpOpen(true);
+        return;
+      case "close":
+        setHelpOpen(false);
+        return;
+      case "view": {
+        const target = VIEW_SHORTCUTS[command.index];
+        if (target === undefined) {
+          return;
+        }
+        router.push(target.href);
+        return;
+      }
+      default:
+        return;
+    }
+  });
 
   const compact = width < 1024;
 
@@ -539,7 +604,7 @@ export function WebShell({ children }: WebShellProps) {
       <View style={{ flex: 1, minWidth: 0 }}>
         {compact ? <CompactHeader pathname={pathname} /> : null}
 
-        <Topbar pathname={pathname} />
+        <Topbar onOpenShortcuts={() => setHelpOpen(true)} pathname={pathname} />
 
         <View
           style={{
@@ -551,6 +616,8 @@ export function WebShell({ children }: WebShellProps) {
           {children}
         </View>
       </View>
+
+      <ShortcutSheet onClose={() => setHelpOpen(false)} visible={helpOpen} />
     </View>
   );
 }

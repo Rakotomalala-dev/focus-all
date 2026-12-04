@@ -175,25 +175,110 @@
   },
   "focus": {
     "pomodoro": "Pomodoro",
+    "hint": "Concentrez-vous par cycles, puis respirez entre deux.",
     "focus": "Concentration",
     "break": "Pause",
+    "longBreak": "Pause longue",
     "ready": "Prêt",
     "done": "Terminé",
     "start": "Démarrer",
     "complete": "Terminer",
+    "abandon": "Abandonner",
     "restart": "Réinitialiser",
-    "next": "Suivant"
+    "remaining": "Temps restant : {{time}}",
+    "cycleDone": "Cycle terminé",
+    "cycleProgress": "Cycle {{current}}/4",
+    "startBreak": "Démarrer la pause",
+    "startFocus": "Concentration suivante",
+    "chooseTask": "Choisissez une tâche",
+    "select": "Concentrer sur « {{title}} »",
+    "loading": "Chargement des tâches…",
+    "error": "Les tâches n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "noTasks": {
+      "title": "Aucune tâche à concentrer",
+      "body": "Créez une tâche pour lancer un cycle de concentration."
+    },
+    "durations": {
+      "title": "Durées",
+      "focus": "Concentration (min)",
+      "short": "Pause courte (min)",
+      "long": "Pause longue (min)",
+      "save": "Enregistrer les durées",
+      "saved": "Durées enregistrées.",
+      "invalid": "Chaque durée doit être comprise entre 1 et 240 minutes."
+    },
+    "notificationChannel": "Concentration",
+    "notificationTitle": "Focus",
+    "notificationFocusBody": "Concentration terminée : place à la pause.",
+    "notificationBreakBody": "Pause terminée : reprenez la concentration."
   },
-  "focus": {
-    "pomodoro": "Pomodoro",
-    "focus": "Concentration",
-    "break": "Pause",
-    "ready": "Prêt",
-    "done": "Terminé",
+  "time": {
+    "title": "Suivi du temps",
+    "hint": "Choisissez une tâche, puis lancez le chronomètre.",
+    "loading": "Chargement du chronomètre…",
+    "error": "Le suivi du temps n'a pas pu être chargé.",
+    "retry": "Réessayer",
+    "empty": {
+      "title": "Aucune tâche à chronométrer",
+      "body": "Créez une tâche pour enregistrer du temps dessus."
+    },
+    "chooseTask": "Choisissez une tâche",
+    "select": "Chronométrer « {{title}} »",
+    "active": "Chronomètre en cours",
+    "unknownTask": "Tâche en cours",
+    "elapsed": "Temps écoulé : {{time}}",
     "start": "Démarrer",
-    "complete": "Terminer",
-    "restart": "Réinitialiser",
-    "next": "Suivant"
+    "starting": "Démarrage…",
+    "stop": "Arrêter",
+    "stopping": "Arrêt…"
+  },
+  "stats": {
+    "title": "Statistiques",
+    "hint": "Tâches accomplies, répartitions et temps sur la période choisie.",
+    "loading": "Chargement des statistiques…",
+    "error": {
+      "title": "Impossible de charger les statistiques",
+      "retry": "Réessayer"
+    },
+    "empty": {
+      "title": "Pas encore de données",
+      "body": "Créez une tâche ou lancez un chronomètre pour voir vos statistiques."
+    },
+    "tasks": "Tâches",
+    "total": "Total",
+    "completed": "Terminées",
+    "todos": "À faire",
+    "active": "En cours",
+    "overdue": "En retard",
+    "period": "Activité",
+    "range": {
+      "7": "7 jours",
+      "30": "30 jours"
+    },
+    "completedPeriod": "Tâches terminées",
+    "createdPeriod": "Tâches créées",
+    "timeTracked": "Temps suivi",
+    "focusTime": "Temps de concentration",
+    "byProject": "Répartition par projet",
+    "byPriority": "Répartition par priorité",
+    "inbox": "Inbox",
+    "deadlines": "Respect des échéances",
+    "deadlinesValue": "{{onTime}} sur {{total}}",
+    "deadlinesRate": "{{rate}} %",
+    "deadlinesEmpty": "Aucune tâche terminée avec échéance.",
+    "estimateVsReal": "Temps estimé vs réel",
+    "estimated": "Estimé",
+    "real": "Réel",
+    "noEstimate": "Aucune estimation sur les tâches suivies.",
+    "daily": "Activité par jour",
+    "periodRange": "{{from}} → {{to}}",
+    "dayValue_one": "{{count}} terminée",
+    "dayValue_other": "{{count}} terminées",
+    "noData": "—",
+    "duration": "{{hours}} h {{minutes}} min",
+    "durationMinutes": "{{minutes}} min",
+    "durationSeconds": "{{seconds}} s"
   },
   "offline": {
     "title": "Données hors ligne",
@@ -404,6 +489,12 @@
     "trash": {
       "open": "Corbeille"
     },
+    "focus": {
+      "title": "Concentration et temps",
+      "pomodoro": "Ouvrir le mode Pomodoro",
+      "time": "Suivre mon temps",
+      "stats": "Voir les statistiques"
+    },
     "inbox": {
       "emptyHint": "Déplacer toutes les tâches de l'Inbox vers :",
       "empty": "Vider l'Inbox"
@@ -498,7 +589,8 @@
       "today": "Aujourd'hui",
       "upcoming": "Prochain",
       "calendar": "Calendrier",
-      "kanban": "Kanban"
+      "kanban": "Kanban",
+      "eisenhower": "Matrice"
     },
     "error": {
       "retry": "Réessayer"
@@ -572,6 +664,35 @@
         "title": "Impossible de charger le calendrier"
       }
     },
+    "eisenhower": {
+    "title": "Matrice d'Eisenhower",
+    "hint": "Urgent : échéance sous 48 h. Important : priorité haute ou urgente.",
+    "loading": "Chargement de la matrice…",
+    "error": {
+      "title": "Impossible de charger la matrice"
+    },
+    "empty": {
+      "title": "Rien à classer",
+      "body": "Créez une tâche pour la voir apparaître dans un quadrant."
+    },
+    "quadrant": {
+      "DO": "À faire maintenant",
+      "SCHEDULE": "À planifier",
+      "DELEGATE": "À déléguer",
+      "ELIMINATE": "À éliminer"
+    },
+    "count_one": "{{count}} tâche",
+    "count_other": "{{count}} tâches",
+    "move": "Changer le quadrant de « {{title}} »",
+    "moveShort": "Changer de quadrant",
+    "target": "Déplacer vers {{quadrant}}",
+    "confirmBody": "Priorité : {{priority}} · Échéance : {{due}}",
+    "noDue": "aucune",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "moveError": "Le déplacement n'a pas pu être enregistré.",
+    "open": "Ouvrir « {{title}} »"
+  },
     "kanban": {
       "title": "Kanban",
       "hint": "Choisissez un projet pour afficher son tableau.",
@@ -598,11 +719,37 @@
       }
     }
   },
+  "shortcuts": {
+    "open": "Afficher les raccourcis clavier",
+    "title": "Raccourcis clavier",
+    "subtitle": "La feuille s'ouvre avec la touche ? et se ferme avec Échap.",
+    "close": "Fermer les raccourcis",
+    "groups": {
+      "list": "Dans la liste des tâches",
+      "actions": "Actions",
+      "views": "Changer de vue"
+    },
+    "items": {
+      "next": "Sélectionner la tâche suivante",
+      "previous": "Sélectionner la tâche précédente",
+      "open": "Ouvrir la tâche sélectionnée",
+      "complete": "Terminer ou rouvrir la tâche sélectionnée",
+      "create": "Aller à la création d'une tâche",
+      "search": "Aller à la recherche",
+      "close": "Fermer la feuille ou désélectionner",
+      "help": "Afficher cette feuille"
+    },
+    "keys": {
+      "enter": "Entrée",
+      "escape": "Échap"
+    }
+  },
   "web": {
     "nav": {
       "plan": "Planifier",
       "organize": "Organiser",
-      "account": "Compte"
+      "account": "Compte",
+      "focus": "Concentration"
     },
     "shell": {
       "subtitle": "Espace de travail",

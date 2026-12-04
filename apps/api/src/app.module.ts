@@ -5,6 +5,7 @@ import { ProblemDetailsFilter } from "./common/problem-details.filter";
 import { DatabaseModule } from "./database/database.module";
 import { ExportsModule } from "./modules/exports/exports.module";
 import { FocusSessionsModule } from "./modules/focus-sessions/focus-sessions.module";
+import { TimeTrackingModule } from "./modules/time-tracking/time-tracking.module";
 import { TelemetryModule } from "./modules/telemetry/telemetry.module";
 import { AuthGuard } from "./modules/auth/auth.guard";
 import { AuthModule } from "./modules/auth/auth.module";
@@ -23,6 +24,7 @@ import { ViewsModule } from "./modules/views/views.module";
     AuthModule,
     ExportsModule,
     FocusSessionsModule,
+    TimeTrackingModule,
     TelemetryModule,
     HealthModule,
     ProjectsModule,

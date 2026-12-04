@@ -10,7 +10,7 @@ import {
 } from "@focus/contracts";
 import { AppText, Card, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import {
@@ -39,7 +39,9 @@ import { parseQuickTask } from "../utils/parse-quick-task";
 import { DraggableTaskRow } from "./DraggableTaskRow";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
+import { useKeyboardShortcuts } from "../../shortcuts";
 import { moveItem } from "../utils/reorder";
+import { nextSelectionIndex } from "../utils/selection";
 
 const SORTS: readonly TaskSort[] = ["MANUAL", "DUE_DATE", "PRIORITY", "CREATED_AT", "TITLE"];
 const DUE_FILTERS: readonly DueFilter[] = ["OVERDUE", "TODAY", "NEXT_7_DAYS", "NONE"];
@@ -72,6 +74,11 @@ export function TasksScreen() {
   const [composerText, setComposerText] = useState("");
   const [reorderMode, setReorderMode] = useState(false);
   const [inboxProjectId, setInboxProjectId] = useState<string | null>(null);
+  // RF-36 : la sélection au clavier vit dans l'écran. `j`/`k` la déplacent,
+  // `x` et Entrée agissent dessus, Échap la retire sans toucher aux filtres.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const searchRef = useRef<TextInput>(null);
+  const composerRef = useRef<TextInput>(null);
 
   const query = useMemo<TaskListQuery>(
     () => ({
@@ -94,6 +101,66 @@ export function TasksScreen() {
   const setStatus = useSetTaskStatus();
   const reorder = useReorderTasks();
   const emptyInbox = useEmptyInbox();
+
+  const listItems = tasksQuery.data?.items ?? [];
+  const selectedIndex =
+    selectedId === null ? -1 : listItems.findIndex((item) => item.id === selectedId);
+
+  function toggleTaskStatus(task: Task): void {
+    setStatus.mutate({ task, status: task.status === "DONE" ? "TODO" : "DONE" });
+  }
+
+  useKeyboardShortcuts((command) => {
+    switch (command.kind) {
+      case "move": {
+        const index = nextSelectionIndex(listItems.length, selectedIndex, command.delta);
+        const next = listItems[index];
+        setSelectedId(next === undefined ? null : next.id);
+        return;
+      }
+      case "open": {
+        const target = listItems[selectedIndex];
+        if (target === undefined) {
+          return;
+        }
+        router.push({ pathname: "/tasks/[id]", params: { id: target.id } });
+        return;
+      }
+      case "complete": {
+        const target = listItems[selectedIndex];
+        if (target !== undefined) {
+          toggleTaskStatus(target);
+        }
+        return;
+      }
+      case "create":
+        composerRef.current?.focus();
+        return;
+      case "search":
+        searchRef.current?.focus();
+        return;
+      case "close":
+        setSelectedId(null);
+        searchRef.current?.blur();
+        composerRef.current?.blur();
+        return;
+      default:
+        return;
+    }
+  });
+
+  // Une tâche terminée ou filtrée sort de la liste : la sélection la suit.
+  useEffect(() => {
+    if (selectedId === null || tasksQuery.data === undefined) {
+      return;
+    }
+
+    if (tasksQuery.data.items.some((item) => item.id === selectedId)) {
+      return;
+    }
+
+    setSelectedId(null);
+  }, [selectedId, tasksQuery.data]);
 
   const parsingEnabled = user?.quickAddParsingEnabled ?? true;
   const quick = useMemo(
@@ -227,14 +294,22 @@ export function TasksScreen() {
           {items.map((item, index) => (
             <View
               key={item.id}
-              style={
+              style={[
                 index === 0
-                  ? undefined
+                  ? null
                   : {
                       borderTopWidth: theme.border.width,
                       borderTopColor: theme.colors.border,
+                    },
+                item.id === selectedId
+                  ? {
+                      borderRadius: theme.radii.md,
+                      borderWidth: theme.border.width,
+                      borderColor: theme.colors.accent,
+                      backgroundColor: theme.colors.bg.surfaceAlt,
                     }
-              }
+                  : null,
+              ]}
             >
               <DraggableTaskRow
                 enabled={reorderMode}
@@ -247,12 +322,7 @@ export function TasksScreen() {
                   <View style={{ flex: 1 }}>
                     <TaskCard
                       task={item}
-                      onToggle={(task) => {
-                        setStatus.mutate({
-                          task,
-                          status: task.status === "DONE" ? "TODO" : "DONE",
-                        });
-                      }}
+                      onToggle={toggleTaskStatus}
                       onOpen={(task) => {
                         router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
                       }}
@@ -376,6 +446,7 @@ export function TasksScreen() {
         {/* Création : une zone dédiée, séparée de la recherche et des filtres. */}
         <DashboardCard style={{ gap: theme.spacing.sm }}>
           <TaskComposer
+            inputRef={composerRef}
             onCreate={handleCreate}
             isSubmitting={createTask.isPending}
             onTextChange={setComposerText}
@@ -409,6 +480,7 @@ export function TasksScreen() {
             >
               <Search size={18} color={theme.colors.text.muted} />
               <TextInput
+                ref={searchRef}
                 accessibilityLabel={t("tasks.filters.search")}
                 placeholder={t("tasks.filters.search")}
                 placeholderTextColor={theme.colors.text.muted}

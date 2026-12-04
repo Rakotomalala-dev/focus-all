@@ -1,0 +1,52 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Focus",
+  "version": "0.1.0",
+  "identifier": "com.focus.app",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @focus/mobile dev",
+    "devUrl": "http://localhost:8081",
+    "beforeBuildCommand": "pnpm --filter @focus/mobile build:web",
+    "frontendDist": "../../mobile/dist",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Focus",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' http://localhost:4000 https: ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [],
+      "pubkey": ""
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Gestion de tâches et de concentration",
+    "longDescription": "Focus réunit tâches, projets, vues planifiées, minuteur de concentration et suivi du temps, avec consultation et écriture hors ligne.",
+    "publisher": "Focus Team",
+    "copyright": "© 2026 Focus Team"
+  }
+}
