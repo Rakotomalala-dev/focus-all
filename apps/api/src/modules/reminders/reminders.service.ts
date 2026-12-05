@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import {
   MAX_TASK_REMINDERS,
   updateNotificationPreferencesSchema,
@@ -18,6 +18,7 @@ import { PUSH_SENDER, type PushSender } from "./expo-push.sender";
 import type { ReminderPlan, ReminderRepository } from "./reminder.repository";
 import { REMINDER_REPOSITORY } from "./reminder.repository";
 import { dueInstant, shiftOutOfQuietHours } from "./reminder-time";
+import { WEB_PUSH_SENDER, type WebPushSender } from "./web-push.sender";
 
 // RF-50 : construit les rappels effectifs d'une tâche (absolus + relatifs),
 // dédoublonnés par instant, puis décalés hors de la plage silencieuse.
@@ -64,6 +65,9 @@ export class RemindersService {
   constructor(
     @Inject(REMINDER_REPOSITORY) private readonly reminders: ReminderRepository,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
+    @Optional()
+    @Inject(WEB_PUSH_SENDER)
+    private readonly webPush?: WebPushSender,
   ) {}
 
   // Appelé après chaque création/mise à jour de tâche : la replanification est
@@ -104,8 +108,11 @@ export class RemindersService {
         .filter((device) => device.notificationsEnabled && device.pushToken !== null)
         .map((device) => device.pushToken)
         .filter((token): token is string => token !== null);
+      const subscriptions = await this.reminders.listWebPushSubscriptions(reminder.userId);
+      const webPush = this.webPush;
+      const canWebPush = webPush !== undefined && webPush.publicKey() !== null;
 
-      if (tokens.length === 0) {
+      if (tokens.length === 0 && !(canWebPush && subscriptions.length > 0)) {
         continue;
       }
 
@@ -114,16 +121,27 @@ export class RemindersService {
       const title = reminder.postponed
         ? `${postponedLabel} · ${reminder.taskTitle}`
         : reminder.taskTitle;
+      const body =
+        reminder.locale === "en" ? "A task is due soon." : "Une tâche arrive à échéance.";
 
       try {
-        await this.push.send(
-          tokens.map((token) => ({
-            to: token,
+        if (tokens.length > 0) {
+          await this.push.send(
+            tokens.map((token) => ({
+              to: token,
+              title,
+              body,
+              data: { taskId: reminder.taskId },
+            })),
+          );
+        }
+        if (canWebPush && subscriptions.length > 0 && webPush !== undefined) {
+          await webPush.send(subscriptions, {
             title,
-            body: reminder.locale === "en" ? "A task is due soon." : "Une tâche arrive à échéance.",
+            body,
             data: { taskId: reminder.taskId },
-          })),
-        );
+          });
+        }
         delivered += 1;
       } catch (error) {
         // Un push en échec n'est pas rejoué indéfiniment : le rappel local de
@@ -132,6 +150,10 @@ export class RemindersService {
       }
     }
     return delivered;
+  }
+
+  webPushPublicKey(): string | null {
+    return this.webPush?.publicKey() ?? null;
   }
 
   async getPreferences(auth: AuthContext): Promise<NotificationPreferences> {

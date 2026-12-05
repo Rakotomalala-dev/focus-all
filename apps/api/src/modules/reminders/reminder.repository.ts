@@ -7,6 +7,7 @@ import type {
   ReminderStatus,
   UpdateDevice,
   UpdateNotificationPreferences,
+  WebPushSubscription,
 } from "@focus/contracts";
 import { uuidV7 } from "../../common/uuid-v7";
 
@@ -45,6 +46,7 @@ export interface ReminderRepository {
     patch: UpdateNotificationPreferences,
   ): Promise<NotificationPreferences>;
   listDevices(userId: string): Promise<readonly Device[]>;
+  listWebPushSubscriptions(userId: string): Promise<readonly WebPushSubscription[]>;
   upsertDevice(userId: string, input: RegisterDevice): Promise<Device>;
   updateDevice(userId: string, id: string, patch: UpdateDevice): Promise<Device | undefined>;
   removeDevice(userId: string, id: string): Promise<boolean>;
@@ -79,6 +81,7 @@ const MAX_CLAIM = 100;
 export class InMemoryReminderRepository implements ReminderRepository {
   private readonly deliveries = new Map<string, StoredDelivery & { taskTitle: string }>();
   private readonly devices = new Map<string, Device & { userId: string }>();
+  private readonly webPushByDevice = new Map<string, WebPushSubscription>();
   private readonly preferencesByUser = new Map<string, NotificationPreferences>();
   private contextUser: UserNotificationContext = {
     timezone: "Europe/Paris",
@@ -123,18 +126,30 @@ export class InMemoryReminderRepository implements ReminderRepository {
       .map(({ userId: _owner, ...device }) => device);
   }
 
+  async listWebPushSubscriptions(userId: string): Promise<readonly WebPushSubscription[]> {
+    return [...this.devices.values()]
+      .filter((device) => device.userId === userId && device.notificationsEnabled)
+      .map((device) => this.webPushByDevice.get(device.id))
+      .filter((subscription): subscription is WebPushSubscription => subscription !== undefined);
+  }
+
   async upsertDevice(userId: string, input: RegisterDevice): Promise<Device> {
     const existing = [...this.devices.values()].find(
       (device) =>
         device.userId === userId &&
         ((input.deviceId !== undefined && device.id === input.deviceId) ||
-          (input.pushToken !== undefined && device.pushToken === input.pushToken)),
+          (input.pushToken !== undefined && device.pushToken === input.pushToken) ||
+          (input.webPushSubscription !== undefined &&
+            this.webPushByDevice.get(device.id)?.endpoint === input.webPushSubscription.endpoint)),
     );
     const now = new Date().toISOString();
     const device: Device & { userId: string } = {
       id: existing?.id ?? input.deviceId ?? uuidV7(),
       userId,
       platform: input.platform,
+      webPushEndpoint: input.webPushSubscription?.endpoint ?? existing?.webPushEndpoint ?? null,
+      webPushP256dh: input.webPushSubscription?.keys.p256dh ?? existing?.webPushP256dh ?? null,
+      webPushAuth: input.webPushSubscription?.keys.auth ?? existing?.webPushAuth ?? null,
       pushToken: input.pushToken ?? existing?.pushToken ?? null,
       deviceName: input.deviceName ?? existing?.deviceName ?? null,
       notificationsEnabled: input.notificationsEnabled,
@@ -142,6 +157,9 @@ export class InMemoryReminderRepository implements ReminderRepository {
       createdAt: existing?.createdAt ?? now,
     };
     this.devices.set(device.id, device);
+    if (input.webPushSubscription !== undefined) {
+      this.webPushByDevice.set(device.id, input.webPushSubscription);
+    }
     const { userId: _owner, ...publicDevice } = device;
     return publicDevice;
   }
@@ -163,6 +181,11 @@ export class InMemoryReminderRepository implements ReminderRepository {
       lastSeenAt: new Date().toISOString(),
     };
     this.devices.set(id, next);
+    if (patch.webPushSubscription === null) {
+      this.webPushByDevice.delete(id);
+    } else if (patch.webPushSubscription !== undefined) {
+      this.webPushByDevice.set(id, patch.webPushSubscription);
+    }
     const { userId: _owner, ...publicDevice } = next;
     return publicDevice;
   }
@@ -173,6 +196,7 @@ export class InMemoryReminderRepository implements ReminderRepository {
       return false;
     }
     this.devices.delete(id);
+    this.webPushByDevice.delete(id);
     return true;
   }
 

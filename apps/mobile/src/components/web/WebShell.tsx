@@ -505,17 +505,11 @@ function Topbar({
         onPress={onOpenShortcuts}
         style={({ hovered, pressed }) => ({
           flexDirection: "row",
-          alignItems: "center",
-          gap: theme.spacing.sm,
-          justifyContent: "center",
-          // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
-          // d'imposer sa largeur de texte à toute la barre.
-          flexShrink: 1,
-          minWidth: 0,
-          minHeight: 44,
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          borderRadius: theme.radii.sm,
+            alignItems: "center",
+            gap: theme.spacing.sm,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            borderRadius: 10,
           backgroundColor: hovered || pressed ? theme.colors.bg.surfaceAlt : theme.colors.bg.canvas,
         })}
       >

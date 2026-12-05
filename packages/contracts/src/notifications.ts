@@ -26,6 +26,9 @@ export const deviceSchema = z.object({
   id: uuidSchema,
   platform: devicePlatformSchema,
   pushToken: z.string().min(1).max(255).nullable(),
+  webPushEndpoint: z.string().url().max(2048).nullable(),
+  webPushP256dh: z.string().max(200).nullable(),
+  webPushAuth: z.string().max(100).nullable(),
   deviceName: z.string().max(80).nullable(),
   notificationsEnabled: z.boolean(),
   lastSeenAt: isoDateTimeSchema,
@@ -40,12 +43,31 @@ export const deviceListResponseSchema = z.object({
 
 export type DeviceListResponse = z.output<typeof deviceListResponseSchema>;
 
+// Abonnement Web Push tel que fourni par `PushManager.subscribe`. Les clés
+// restent opaques côté contrat ; le serveur les transmet à `web-push`.
+export const webPushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(2_048),
+  keys: z.object({
+    p256dh: z.string().min(1).max(200),
+    auth: z.string().min(1).max(100),
+  }),
+});
+
+export type WebPushSubscription = z.output<typeof webPushSubscriptionSchema>;
+
+export const webPushPublicKeySchema = z.object({
+  publicKey: z.string().min(1).nullable(),
+});
+
+export type WebPushPublicKey = z.output<typeof webPushPublicKeySchema>;
+
 export const registerDeviceSchema = z.object({
   // Le client réutilise son identifiant local pour ne pas accumuler une ligne
   // par démarrage ; absent, le serveur en crée un.
   deviceId: uuidSchema.optional(),
   platform: devicePlatformSchema,
   pushToken: z.string().trim().min(1).max(255).optional(),
+  webPushSubscription: webPushSubscriptionSchema.optional(),
   deviceName: z.string().trim().min(1).max(80).optional(),
   notificationsEnabled: z.boolean().default(true),
 });
@@ -55,8 +77,10 @@ export type RegisterDevice = z.output<typeof registerDeviceSchema>;
 
 export const updateDeviceSchema = z.object({
   notificationsEnabled: z.boolean().optional(),
-  // `null` retire le jeton (déconnexion, permission refusée).
+  // `null` retire le jeton ou l'abonnement Web Push (déconnexion, permission
+  // refusée, changement de compte dans le même navigateur).
   pushToken: z.string().trim().min(1).max(255).nullable().optional(),
+  webPushSubscription: webPushSubscriptionSchema.nullable().optional(),
 });
 
 export type UpdateDevice = z.output<typeof updateDeviceSchema>;

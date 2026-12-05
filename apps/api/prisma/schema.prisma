@@ -367,6 +367,11 @@ model Device {
   userId               String         @db.Uuid
   platform             DevicePlatform
   pushToken            String?        @unique @db.VarChar(255)
+  // Abonnement Web Push (RF-51) : endpoint + clés fournis par le navigateur.
+  // Aucune clé n'est renvoyée dans la réponse publique `Device`.
+  webPushEndpoint      String?        @db.VarChar(2048)
+  webPushP256dh        String?        @db.VarChar(200)
+  webPushAuth          String?        @db.VarChar(100)
   deviceName           String?        @db.VarChar(80)
   notificationsEnabled Boolean        @default(true)
   lastSeenAt           DateTime       @default(now()) @db.Timestamptz(3)
@@ -376,6 +381,7 @@ model Device {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([webPushEndpoint])
 }
 
 // RF-71 : file persistante des exports de compte. Le worker réclame une ligne

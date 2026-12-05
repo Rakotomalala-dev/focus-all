@@ -6,6 +6,7 @@ import { REMINDER_REPOSITORY } from "./reminder.repository";
 import { RemindersController } from "./reminders.controller";
 import { RemindersService } from "./reminders.service";
 import { RemindersWorker } from "./reminders.worker";
+import { VapidWebPushSender, WEB_PUSH_SENDER } from "./web-push.sender";
 
 @Module({
   imports: [AppConfigModule],
@@ -15,6 +16,7 @@ import { RemindersWorker } from "./reminders.worker";
     RemindersWorker,
     { provide: REMINDER_REPOSITORY, useClass: PrismaReminderRepository },
     { provide: PUSH_SENDER, useClass: ExpoPushSender },
+    { provide: WEB_PUSH_SENDER, useClass: VapidWebPushSender },
   ],
   // Les tâches replanifient leurs rappels après chaque écriture (RF-50).
   exports: [RemindersService, PUSH_SENDER],

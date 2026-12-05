@@ -7,6 +7,7 @@ import type {
   ReminderStatus,
   UpdateDevice,
   UpdateNotificationPreferences,
+  WebPushSubscription,
 } from "@focus/contracts";
 import { DEFAULT_PREFERENCES, type ReminderRepository } from "./reminder.repository";
 import type {
@@ -22,6 +23,9 @@ type DeviceRow = {
   readonly id: string;
   readonly platform: DevicePlatform;
   readonly pushToken: string | null;
+  readonly webPushEndpoint: string | null;
+  readonly webPushP256dh: string | null;
+  readonly webPushAuth: string | null;
   readonly deviceName: string | null;
   readonly notificationsEnabled: boolean;
   readonly lastSeenAt: Date;
@@ -33,6 +37,9 @@ function toDevice(row: DeviceRow): Device {
     id: row.id,
     platform: row.platform,
     pushToken: row.pushToken,
+    webPushEndpoint: row.webPushEndpoint,
+    webPushP256dh: row.webPushP256dh,
+    webPushAuth: row.webPushAuth,
     deviceName: row.deviceName,
     notificationsEnabled: row.notificationsEnabled,
     lastSeenAt: row.lastSeenAt.toISOString(),
@@ -168,6 +175,9 @@ export class PrismaReminderRepository implements ReminderRepository {
         id: true,
         platform: true,
         pushToken: true,
+        webPushEndpoint: true,
+        webPushP256dh: true,
+        webPushAuth: true,
         deviceName: true,
         notificationsEnabled: true,
         lastSeenAt: true,
@@ -175,6 +185,23 @@ export class PrismaReminderRepository implements ReminderRepository {
       },
     });
     return rows.map(toDevice);
+  }
+
+  async listWebPushSubscriptions(userId: string): Promise<readonly WebPushSubscription[]> {
+    const rows = await this.prisma.device.findMany({
+      where: { userId, notificationsEnabled: true, webPushEndpoint: { not: null } },
+      select: { webPushEndpoint: true, webPushP256dh: true, webPushAuth: true },
+    });
+    return rows.flatMap((row) =>
+      row.webPushEndpoint === null || row.webPushP256dh === null || row.webPushAuth === null
+        ? []
+        : [
+            {
+              endpoint: row.webPushEndpoint,
+              keys: { p256dh: row.webPushP256dh, auth: row.webPushAuth },
+            },
+          ],
+    );
   }
 
   async upsertDevice(userId: string, input: RegisterDevice): Promise<Device> {
@@ -193,6 +220,13 @@ export class PrismaReminderRepository implements ReminderRepository {
       deviceName: input.deviceName ?? existing?.deviceName ?? null,
       notificationsEnabled: input.notificationsEnabled,
       lastSeenAt: now,
+      ...(input.webPushSubscription === undefined
+        ? {}
+        : {
+            webPushEndpoint: input.webPushSubscription.endpoint,
+            webPushP256dh: input.webPushSubscription.keys.p256dh,
+            webPushAuth: input.webPushSubscription.keys.auth,
+          }),
     };
 
     const row =
@@ -203,6 +237,9 @@ export class PrismaReminderRepository implements ReminderRepository {
               id: true,
               platform: true,
               pushToken: true,
+              webPushEndpoint: true,
+              webPushP256dh: true,
+              webPushAuth: true,
               deviceName: true,
               notificationsEnabled: true,
               lastSeenAt: true,
@@ -216,6 +253,9 @@ export class PrismaReminderRepository implements ReminderRepository {
               id: true,
               platform: true,
               pushToken: true,
+              webPushEndpoint: true,
+              webPushP256dh: true,
+              webPushAuth: true,
               deviceName: true,
               notificationsEnabled: true,
               lastSeenAt: true,
@@ -244,12 +284,24 @@ export class PrismaReminderRepository implements ReminderRepository {
           ? {}
           : { notificationsEnabled: patch.notificationsEnabled }),
         ...(patch.pushToken === undefined ? {} : { pushToken: patch.pushToken }),
+        ...(patch.webPushSubscription === undefined
+          ? {}
+          : patch.webPushSubscription === null
+            ? { webPushEndpoint: null, webPushP256dh: null, webPushAuth: null }
+            : {
+                webPushEndpoint: patch.webPushSubscription.endpoint,
+                webPushP256dh: patch.webPushSubscription.keys.p256dh,
+                webPushAuth: patch.webPushSubscription.keys.auth,
+              }),
         lastSeenAt: new Date(),
       },
       select: {
         id: true,
         platform: true,
         pushToken: true,
+        webPushEndpoint: true,
+        webPushP256dh: true,
+        webPushAuth: true,
         deviceName: true,
         notificationsEnabled: true,
         lastSeenAt: true,

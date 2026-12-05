@@ -196,3 +196,50 @@ export async function cancelLocalNotification(identifier: string | null): Promis
     timers.delete(id);
   }
 }
+
+// --- Web Push subscription (RF-51 V1.1) ---
+
+import type { WebPushSubscription } from "@focus/contracts";
+
+function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const normalized = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(normalized);
+  const output = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let index = 0; index < raw.length; index += 1) {
+    output[index] = raw.charCodeAt(index);
+  }
+  return output;
+}
+
+export async function subscribeWebPush(
+  publicKey: string,
+): Promise<WebPushSubscription | null> {
+  const registration = await ensureServiceWorker();
+  if (registration === null) {
+    return null;
+  }
+  try {
+    const existing = await registration.pushManager.getSubscription();
+    const subscription =
+      existing ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      }));
+    const json = subscription.toJSON();
+    const endpoint = json.endpoint;
+    const p256dh = json.keys?.p256dh;
+    const auth = json.keys?.auth;
+    if (
+      typeof endpoint !== "string" ||
+      typeof p256dh !== "string" ||
+      typeof auth !== "string"
+    ) {
+      return null;
+    }
+    return { endpoint, keys: { p256dh, auth } };
+  } catch {
+    return null;
+  }
+}

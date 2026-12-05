@@ -3,6 +3,7 @@ import type {
   Device,
   DeviceListResponse,
   NotificationPreferences,
+  WebPushPublicKey,
 } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
@@ -24,6 +25,11 @@ export class RemindersController {
     @Body() body: unknown,
   ): Promise<NotificationPreferences> {
     return this.reminders.updatePreferences(auth, body);
+  }
+
+  @Get("web-push/public-key")
+  webPushPublicKey(): WebPushPublicKey {
+    return { publicKey: this.reminders.webPushPublicKey() };
   }
 
   @Get("devices")

@@ -64,6 +64,11 @@ export const envSchema = z.object({
   // Jeton Expo optionnel pour l'envoi de push (RF-51). Sans jeton, l'API
   // appelle le service public Expo sans authentification (suffisant en dev).
   EXPO_ACCESS_TOKEN: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  // Web Push (RF-51) : sans les deux clés, le canal est simplement inactif et
+  // l'API continue de servir les notifications locales/Expo.
+  VAPID_PUBLIC_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  VAPID_PRIVATE_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  VAPID_SUBJECT: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
   // Base des liens envoyés par e-mail (web/PWA).
   APP_PUBLIC_URL: z.preprocess(
     emptyAsUndefined,
