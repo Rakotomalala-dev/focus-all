@@ -63,6 +63,22 @@
       "off": "Désactivé"
     },
     "telemetryHint": "Désactivée par défaut. Aucun identifiant de compte n'est envoyé, et vous pouvez la couper à tout moment.",
+    "focus": {
+      "title": "Concentration et temps",
+      "pomodoro": "Ouvrir le mode Pomodoro",
+      "time": "Suivre mon temps",
+      "stats": "Voir les statistiques"
+    },
+    "desktop": {
+      "title": "Application de bureau",
+      "autostart": "Lancer Focus à la connexion",
+      "autostartHint": "Disponible uniquement dans l'application desktop.",
+      "test": "Envoyer une notification de test",
+      "testTitle": "Focus",
+      "testBody": "Les notifications natives du bureau fonctionnent.",
+      "testSent": "Notification de test envoyée.",
+      "error": "Le réglage du bureau n'a pas pu être appliqué."
+    },
     "fields": {
       "displayName": "Nom affiché",
       "avatarUrl": "URL de l'avatar",
@@ -169,7 +185,8 @@
       "enable": "Recevoir les notifications sur cet appareil",
       "empty": "Cet appareil n'est pas encore enregistré pour les notifications.",
       "activate": "Activer les notifications",
-      "web": "Les notifications ne sont disponibles que sur Android au MVP.",
+      "web": "Sur le Web et le bureau, la notification est locale : elle s'affiche tant que l'application est ouverte.",
+      "permissionDenied": "Autorisez les notifications dans votre navigateur ou votre système pour les recevoir.",
       "error": "L'appareil n'a pas pu être enregistré."
     }
   },
@@ -488,12 +505,6 @@
     },
     "trash": {
       "open": "Corbeille"
-    },
-    "focus": {
-      "title": "Concentration et temps",
-      "pomodoro": "Ouvrir le mode Pomodoro",
-      "time": "Suivre mon temps",
-      "stats": "Voir les statistiques"
     },
     "inbox": {
       "emptyHint": "Déplacer toutes les tâches de l'Inbox vers :",

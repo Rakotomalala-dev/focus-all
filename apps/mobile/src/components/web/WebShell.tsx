@@ -12,6 +12,7 @@ import {
   Clock,
   Columns3,
   FolderKanban,
+  Keyboard,
   LayoutGrid,
   ListTodo,
   LogOut,
@@ -503,17 +504,23 @@ function Topbar({
         accessibilityLabel={t("shortcuts.open")}
         onPress={onOpenShortcuts}
         style={({ hovered, pressed }) => ({
-          minWidth: 38,
-          minHeight: 38,
+          flexDirection: "row",
           alignItems: "center",
+          gap: theme.spacing.sm,
           justifyContent: "center",
+          // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
+          // d'imposer sa largeur de texte à toute la barre.
+          flexShrink: 1,
+          minWidth: 0,
+          minHeight: 44,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
           borderRadius: theme.radii.sm,
-          borderWidth: theme.border.width,
-          borderColor: theme.colors.border,
           backgroundColor: hovered || pressed ? theme.colors.bg.surfaceAlt : theme.colors.bg.canvas,
         })}
       >
-        <AppText style={{ fontSize: 13, fontWeight: "700" }}>?</AppText>
+        <Keyboard size={16} color={theme.colors.accent} strokeWidth={1.9} />
+        <AppText tone="muted">{t("shortcuts.title")}</AppText>
       </Pressable>
 
       <ConnectionBanner />

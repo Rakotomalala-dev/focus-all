@@ -63,6 +63,22 @@
       "off": "Off"
     },
     "telemetryHint": "Off by default. No account identifier is sent, and you can turn it off at any time.",
+    "focus": {
+      "title": "Focus and time",
+      "pomodoro": "Open Pomodoro mode",
+      "time": "Track my time",
+      "stats": "View statistics"
+    },
+    "desktop": {
+      "title": "Desktop application",
+      "autostart": "Launch Focus at sign-in",
+      "autostartHint": "Available in the desktop application only.",
+      "test": "Send a test notification",
+      "testTitle": "Focus",
+      "testBody": "Desktop native notifications are working.",
+      "testSent": "Test notification sent.",
+      "error": "The desktop setting could not be applied."
+    },
     "fields": {
       "displayName": "Display name",
       "avatarUrl": "Avatar URL",
@@ -169,7 +185,8 @@
       "enable": "Receive notifications on this device",
       "empty": "This device is not registered for notifications yet.",
       "activate": "Enable notifications",
-      "web": "Notifications are only available on Android in the MVP.",
+      "web": "On Web and desktop, notifications are local: they appear while the application is open.",
+      "permissionDenied": "Allow notifications in your browser or system to receive them.",
       "error": "The device could not be registered."
     }
   },
@@ -489,12 +506,6 @@
     },
     "trash": {
       "open": "Trash"
-    },
-    "focus": {
-      "title": "Focus and time",
-      "pomodoro": "Open Pomodoro mode",
-      "time": "Track my time",
-      "stats": "View statistics"
     },
     "inbox": {
       "emptyHint": "Move all Inbox tasks to:",

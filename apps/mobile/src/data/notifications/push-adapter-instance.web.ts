@@ -1,10 +1,19 @@
+import {
+  getNotificationPermission,
+  prepareNotificationChannel,
+  requestNotificationPermission,
+} from "./local-notification";
 import type { PushAdapter } from "./push-registration";
 
-// Web Push hors M1 (RF-51) : aucune permission n'est demandée sur le Web, donc
-// aucun appareil web n'est enregistré et aucune notification locale n'est
-// planifiée. Le contrat d'API reste le même.
+// RF-51 — Web/Desktop : la permission vient du navigateur (Notification API)
+// ou du système via Tauri ; aucun jeton Expo Push n'existe sur ces plateformes,
+// l'appareil est tout de même enregistré pour piloter ses notifications.
 export const platformPushAdapter: PushAdapter = {
-  getPermission: async () => "denied",
-  requestPermission: async () => "denied",
+  getPermission: getNotificationPermission,
+
+  requestPermission: requestNotificationPermission,
+
+  prepare: prepareNotificationChannel,
+
   getExpoPushToken: async () => null,
 };

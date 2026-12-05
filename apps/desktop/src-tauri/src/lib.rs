@@ -15,9 +15,14 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(commands::NotificationJobs::default())
         .invoke_handler(tauri::generate_handler![
             commands::show_main_window,
             commands::send_notification,
+            commands::schedule_notification,
+            commands::cancel_scheduled_notification,
+            commands::is_autostart_enabled,
+            commands::set_autostart,
             commands::quit_app
         ])
         .setup(|app| {

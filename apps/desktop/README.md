@@ -2,7 +2,7 @@
 
 ## Statut
 
-**Coquille compilée et lancée en local** — vérifié le 2026-12-04 sur Windows : `cargo check` puis `tauri build --debug` sortent en `EXIT=0`, et `focus-desktop.exe` ouvre la fenêtre « Focus ». Restent hors périmètre : la signature des installateurs (certificats externes), la clé de mise à jour et le service Web Push / job serveur de rappel.
+**Coquille compilée et lancée en local** — vérifié le 2026-12-05 sur Windows : `cargo check` puis `tauri build --debug` sortent en `EXIT=0`, et `focus-desktop.exe` ouvre la fenêtre « Focus » (`Responding: True`). Notifications natives immédiates et planifiées, autostart pilotable depuis les Réglages, clé publique de mise à jour publiée. Restent hors périmètre : la signature des installateurs (certificats externes), l'endpoint de mise à jour et le Web Push serveur (application fermée).
 
 ## Prérequis
 
@@ -29,7 +29,7 @@ pnpm --filter @focus/mobile build:web
 pnpm --filter @focus/desktop build:debug
 ```
 
-`bundle.active` est activé : le build normal produit les installateurs non signés, `build:debug` permet de vérifier la compilation sans optimisations longues. Sur cette machine, `build:debug` produit `target/debug/focus-desktop.exe` (21 Mo), `bundle/msi/Focus_0.1.0_x64_en-US.msi` (7,5 Mo) et `bundle/nsis/Focus_0.1.0_x64-setup.exe` (4,8 Mo).
+`bundle.active` est activé : le build normal produit les installateurs non signés, `build:debug` permet de vérifier la compilation sans optimisations longues. Sur cette machine, `build:debug` (2026-12-05) produit `target/debug/focus-desktop.exe`, `bundle/msi/Focus_0.1.0_x64_en-US.msi` (7,82 Mio) et `bundle/nsis/Focus_0.1.0_x64-setup.exe` (4,81 Mio).
 
 `src-tauri/build.rs` (`tauri_build::build()`) est **obligatoire** : sans lui, `tauri::generate_context!` échoue sur `OUT_DIR env var is not set`.
 
@@ -50,26 +50,45 @@ apps/desktop/src-tauri/target/release/bundle/
 - `capabilities/default.json` : capacités explicites (fenêtre, autostart, notifications, raccourcis globaux, updater).
 - `icons/` : générés par `pnpm exec tauri icon src-tauri/app-icon.png` depuis la source `app-icon.png`.
 - `Cargo.toml` : plugins Tauri (`autostart`, `notification`, `global-shortcut`, `updater`).
-- `plugins.updater` : `endpoints: []` et `pubkey: ""` servent de valeurs neutres ; **le bloc est obligatoire**, sinon l'initialisation du plugin échoue au démarrage (`invalid type: null, expected struct Config`).
+- `plugins.updater` : **le bloc est obligatoire**, sinon l'initialisation du plugin échoue au démarrage (`invalid type: null, expected struct Config`). `pubkey` contient la clé publique générée par `tauri signer generate` ; `endpoints` reste vide tant que l'hébergement des mises à jour n'est pas choisi. La clé privée correspondante ne doit jamais être commitée : la conserver hors dépôt et l'injecter en CI via `TAURI_SIGNING_PRIVATE_KEY`.
 - Variables d'environnement (CI uniquement) :
-  - `TAURI_SIGNING_PRIVATE_KEY` : clé privée de signature des mises à jour
-  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : mot de passe de la clé
+  - `TAURI_SIGNING_PRIVATE_KEY` : contenu de la clé privée de signature des mises à jour (pas un chemin)
+  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : mot de passe de la clé (obligatoire, la clé générée est chiffrée)
   - `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` : signature macOS
+
+### Clé privée de l'updater
+
+La clé privée (`*.key`) reste **hors du dépôt**. `.gitignore` couvre déjà `*.key`, et aucun fichier de clé n'est suivi par Git. La copie locale actuelle est dans le dossier temporaire de l'utilisateur : la déplacer vers un emplacement durable avant de la stocker en CI.
+
+1. Déplacer la paire hors dépôt, par exemple sous `%USERPROFILE%\.tauri\focus-updater.key` (droits limités au compte utilisateur), en conservant le `.pub` à côté pour vérifier l'empreinte.
+2. Vérifier qu'aucun fichier de clé n'est suivi : `git ls-files | grep -Ei '\.(key|pem)$'` ne doit rien retourner.
+3. Stocker le **contenu** de la clé et son mot de passe comme secrets du dépôt, sans les afficher :
+
+   ```bash
+   gh secret set TAURI_SIGNING_PRIVATE_KEY < "$HOME/.tauri/focus-updater.key"
+   read -rsp "Mot de passe de la clé updater : " TAURI_KEY_PASSWORD
+   printf '%s' "$TAURI_KEY_PASSWORD" | gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+   unset TAURI_KEY_PASSWORD
+   ```
+
+4. Contrôler seulement les noms : `gh secret list | grep TAURI_SIGNING`.
+
+Le workflow desktop injecte ces deux secrets dans les builds Windows, macOS et Linux. Ne jamais les mettre dans `.env`, dans un log ou dans un argument de commande. Une rotation de clé exige une version intermédiaire signée avec l'ancienne clé, car les clients installés font confiance à la clé publique déjà embarquée.
 
 ## Capacités natives
 
 | Capacité | Implémentation | Statut |
 |---|---|---|
 | Tray (zone de notification) | `src/tray.rs` : icône du bundle, menu Afficher/Quitter, clic gauche | ✅ Fonctionnel |
-| Autostart (démarrage au login) | `tauri-plugin-autostart` (`MacosLauncher::LaunchAgent`) | ✅ Configuré |
-| Notifications natives | commande `send_notification` via `NotificationExt` | ✅ Fonctionnel |
+| Autostart (démarrage au login) | `tauri-plugin-autostart` (`MacosLauncher::LaunchAgent`) + commandes `is_autostart_enabled` / `set_autostart`, interrupteur dans Réglages | ✅ Pilotable |
+| Notifications natives | `send_notification` (immédiat) et `schedule_notification` / `cancel_scheduled_notification` via `NotificationExt` | ✅ Fonctionnel |
 | Raccourcis globaux | `CmdOrCtrl+Shift+F` → fenêtre au premier plan | ✅ Enregistré au démarrage |
-| Mises à jour OTA | `tauri-plugin-updater` enregistré, aucun endpoint tant que la clé n'est pas fournie | ⏳ En attente de la clé |
+| Mises à jour OTA | `tauri-plugin-updater` enregistré, clé publique publiée, endpoint encore vide | ⏳ En attente de l'hébergement |
 | Fermeture vers le tray | `on_window_event` cache la fenêtre, « Quitter » termine le processus | ✅ Fonctionnel |
 
 ## Prochaines étapes
 
 1. Obtenir les certificats de code signing (Windows EV, macOS Developer ID).
-2. Générer la paire de clés de mise à jour (`tauri signer generate`), publier la clé publique dans `plugins.updater.pubkey` et garder la privée en secret CI.
-3. Configurer les secrets CI (`.github/workflows/desktop.yml`).
+2. Choisir l'hébergement des mises à jour et renseigner `plugins.updater.endpoints`.
+3. Configurer les secrets CI (`.github/workflows/desktop.yml`), dont la clé privée de mise à jour.
 4. Signer et notariser les installateurs, tester sur VM propre (Windows 10/11, macOS 13+, Ubuntu 22.04+).

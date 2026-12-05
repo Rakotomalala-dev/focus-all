@@ -37,6 +37,7 @@ function setup(options: {
     getExpoPushToken: vi.fn(async () =>
       options.token === undefined ? "ExponentPushToken[abc]" : options.token,
     ),
+    prepare: vi.fn(async () => undefined),
   };
   const api = {
     registerDevice: vi.fn(async () => DEVICE),
@@ -78,6 +79,14 @@ describe("pushRegistration", () => {
     );
   });
 
+  it("prépare le canal local quand la permission est déjà accordée", async () => {
+    const { registration, push } = setup({ permission: "granted" });
+
+    await registration.register();
+
+    expect(push.prepare).toHaveBeenCalledTimes(1);
+  });
+
   it("demande la permission quand elle n'a pas encore été décidée", async () => {
     const { registration, api, push } = setup({
       permission: "undetermined",
@@ -95,6 +104,7 @@ describe("pushRegistration", () => {
 
     expect(await registration.register()).toBeNull();
     expect(push.requestPermission).not.toHaveBeenCalled();
+    expect(push.prepare).not.toHaveBeenCalled();
     expect(api.registerDevice).not.toHaveBeenCalled();
     expect(current()).toBeNull();
   });

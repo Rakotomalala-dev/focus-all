@@ -92,13 +92,16 @@ export function NotificationsSection() {
       {preferences.status === "success" && storedDevice.data === null ? (
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="muted">{t("notifications.device.empty")}</AppText>
-          {Platform.OS === "web" ? null : (
-            <SectionAction
-              label={t("notifications.device.activate")}
-              onPress={() => register.mutate()}
-              pending={register.isPending}
-            />
-          )}
+          <SectionAction
+            label={t("notifications.device.activate")}
+            onPress={() => register.mutate()}
+            pending={register.isPending}
+          />
+          {register.isSuccess && register.data === null ? (
+            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+              {t("notifications.device.permissionDenied")}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
 

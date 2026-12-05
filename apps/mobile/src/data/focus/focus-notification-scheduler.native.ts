@@ -2,6 +2,7 @@ import type * as ExpoNotifications from "expo-notifications";
 import { Platform } from "react-native";
 import type { FocusNotificationScheduler } from "./focus-notification-scheduler";
 import i18n from "../../i18n";
+import { focusNotificationBodyKey } from "./focus-notification-content";
 
 // RF-40 — la notification de fin de cycle est locale : elle doit partir même
 // si l'application est en arrière-plan ou tuée. `expo-notifications` est chargé
@@ -46,9 +47,7 @@ export const focusNotificationScheduler: FocusNotificationScheduler = {
       return await notifications.scheduleNotificationAsync({
         content: {
           title: i18n.t("focus.notificationTitle"),
-          body: i18n.t(
-            phase === "FOCUS" ? "focus.notificationFocusBody" : "focus.notificationBreakBody",
-          ),
+          body: i18n.t(focusNotificationBodyKey(phase)),
           data: { kind: "focus" },
         },
         trigger: {

@@ -11,7 +11,7 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       PORT: 4000,
       API_PREFIX: "/api/v1",
-      CORS_ORIGINS: ["http://localhost:8081"],
+      CORS_ORIGINS: ["http://localhost:8081", "http://tauri.localhost", "tauri://localhost"],
       JWT_ACCESS_SECRET: SECRET,
       JWT_ACCESS_TTL: "15m",
       JWT_REFRESH_TTL: "30d",
@@ -23,6 +23,24 @@ describe("loadEnv", () => {
       MAIL_FROM: "Focus <no-reply@focus.local>",
       APP_PUBLIC_URL: "http://localhost:8081",
     });
+  });
+
+  it("autorise les origines locales de la webview Tauri en plus du web", () => {
+    const env = loadEnv({ JWT_ACCESS_SECRET: SECRET });
+
+    expect(env.CORS_ORIGINS).toEqual(
+      expect.arrayContaining(["http://tauri.localhost", "tauri://localhost"]),
+    );
+  });
+
+  it("ajoute toujours les origines Tauri même si CORS_ORIGINS les omet", () => {
+    const env = loadEnv({ JWT_ACCESS_SECRET: SECRET, CORS_ORIGINS: "http://a.test" });
+
+    expect(env.CORS_ORIGINS).toEqual([
+      "http://a.test",
+      "http://tauri.localhost",
+      "tauri://localhost",
+    ]);
   });
 
   it("lit le port et le préfixe fournis", () => {
@@ -63,6 +81,11 @@ describe("loadEnv", () => {
       CORS_ORIGINS: " http://a.test , http://b.test ,, ",
     });
 
-    expect(env.CORS_ORIGINS).toEqual(["http://a.test", "http://b.test"]);
+    expect(env.CORS_ORIGINS).toEqual([
+      "http://a.test",
+      "http://b.test",
+      "http://tauri.localhost",
+      "tauri://localhost",
+    ]);
   });
 });

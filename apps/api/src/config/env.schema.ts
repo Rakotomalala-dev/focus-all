@@ -15,18 +15,27 @@ const portSchema = z.preprocess(
 );
 
 // CORS : liste explicite séparée par des virgules, jamais une origine
-// permissive par défaut (doc 03 §4.2).
+// permissive par défaut (doc 03 §4.2). Les origines locales de la webview
+// Tauri sont toujours ajoutées : un `.env` qui ne liste que le web ne doit pas
+// casser le client desktop. Windows sert la webview depuis
+// `http://tauri.localhost`, macOS/Linux depuis `tauri://localhost`.
+const DESKTOP_WEBVIEW_ORIGINS: readonly string[] = [
+  "http://tauri.localhost",
+  "tauri://localhost",
+];
+
 const corsOriginsSchema = z.preprocess(
   emptyAsUndefined,
   z
     .string()
     .default("http://localhost:8081")
-    .transform((value) =>
-      value
+    .transform((value) => {
+      const origins = value
         .split(",")
         .map((origin) => origin.trim())
-        .filter((origin) => origin.length > 0),
-    ),
+        .filter((origin) => origin.length > 0);
+      return [...new Set([...origins, ...DESKTOP_WEBVIEW_ORIGINS])];
+    }),
 );
 
 export const envSchema = z.object({

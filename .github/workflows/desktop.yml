@@ -1,7 +1,8 @@
 name: Desktop (Tauri v2)
 
 # Build signed installers for Windows/macOS/Linux.
-# Requires: Rust toolchain (stable), Tauri CLI v2, code signing certificates.
+# Requires: Rust toolchain (stable), Tauri CLI v2, code signing certificates and
+# the updater secrets (TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD).
 # This workflow is DISABLED by default (workflow_dispatch only) until the
 # toolchain and certificates are provisioned (see docs/03-DOCUMENTATION-TECHNIQUE.md §1.1).
 
@@ -60,28 +61,6 @@ jobs:
       - name: Set up Tauri CLI
         run: cargo install tauri-cli --version "^2.0" --locked
 
-      - name: Configure code signing (Windows)
-        if: matrix.os == 'windows'
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          # Windows code signing via SignTool + EV certificate
-          # The certificate must be installed on the runner via Azure Key Vault or
-          # a pre-provisioned self-hosted runner.
-          echo "Windows signing configured via environment variables"
-
-      - name: Configure code signing (macOS)
-        if: matrix.os == 'macos'
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: |
-          # macOS code signing via codesign + notarization
-          # See: https://tauri.app/distribute/sign-macos/
-          echo "macOS signing configured via environment variables"
-
       - name: Build Tauri (Windows)
         if: matrix.os == 'windows'
         env:
@@ -101,6 +80,9 @@ jobs:
 
       - name: Build Tauri (Linux)
         if: matrix.os == 'linux'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm --filter @focus/desktop build
 
       - name: Upload artifacts (Windows)

@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { NotificationsSection } from "../../notifications";
+import { DesktopSettings } from "./DesktopSettings";
 import { ConflictSection, OfflineDataSection } from "../../offline";
 import { useDeleteAccount, useSession } from "../../auth/api/use-auth";
 import { appErrorMessageKey } from "../../../data/http/app-error";
@@ -435,6 +436,8 @@ export function SettingsScreen() {
               ))
             : null}
         </Section>
+
+        <DesktopSettings />
 
         <Card>
           <NotificationsSection />

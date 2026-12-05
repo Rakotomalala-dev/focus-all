@@ -11,6 +11,8 @@ export type PushAdapter = {
   readonly getPermission: () => Promise<PushPermission>;
   readonly requestPermission: () => Promise<PushPermission>;
   readonly getExpoPushToken: () => Promise<string | null>;
+  /** Prépare le canal local (service worker Web) après accord de permission. */
+  readonly prepare?: () => Promise<void>;
 };
 
 export type PushRegistrationDeps = {
@@ -39,6 +41,9 @@ export function createPushRegistration(deps: PushRegistrationDeps): PushRegistra
     if (permission !== "granted") {
       return null;
     }
+    // L'activation est le moment où le canal local doit être prêt, y compris
+    // quand la permission était déjà accordée avant l'ouverture de l'écran.
+    await deps.push.prepare?.();
 
     const token = await deps.push.getExpoPushToken();
     const stored = await deps.store.read();

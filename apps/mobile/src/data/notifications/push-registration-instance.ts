@@ -1,5 +1,6 @@
 import type { DevicePlatform } from "@focus/contracts";
 import { Platform } from "react-native";
+import { isTauriRuntime } from "../desktop/desktop-bridge";
 import { deviceStore } from "./device-storage";
 import { notificationsApi } from "./notification-api";
 import { platformPushAdapter } from "./push-adapter-instance";
@@ -25,5 +26,5 @@ export const pushRegistration = createPushRegistration({
   api: notificationsApi,
   store: deviceStore,
   push: platformPushAdapter,
-  platform: devicePlatformOf(Platform.OS),
+  platform: isTauriRuntime() ? "DESKTOP" : devicePlatformOf(Platform.OS),
 });

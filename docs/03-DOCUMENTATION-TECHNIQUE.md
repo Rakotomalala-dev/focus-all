@@ -467,7 +467,7 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `JWT_AUDIENCE` | non | `focus-clients` | claim `aud` |
 | `ARGON2_MEMORY_KIB` | non | `19456` | coût mémoire Argon2id |
 | `ARGON2_TIME_COST` | non | `2` | itérations |
-| `CORS_ORIGINS` | oui | `http://localhost:8081` | liste séparée par virgules |
+| `CORS_ORIGINS` | oui | `http://localhost:8081,http://tauri.localhost,tauri://localhost` | liste séparée par des virgules (web Expo + webview Tauri Windows/macOS/Linux) |
 | `RATE_LIMIT_PER_MINUTE` | non | `120` | quota par utilisateur |
 | `S3_ENDPOINT` | non | `http://localhost:9000` | stockage objet |
 | `S3_REGION` | non | `us-east-1` | région (MinIO l'ignore) |
@@ -490,7 +490,7 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 - une valeur invalide empêche le boot (fail-fast, R4) ; le message cite la variable et la règle, **jamais sa valeur** (S-5/S-12) ;
 - `PORT` vide retombe sur `4000`, mais un `PORT` non numérique échoue (jamais de port arbitraire) ;
 - `API_PREFIX` doit commencer par `/` et est réellement appliqué (`src/config/http.ts`, partagé par `main.ts` et les tests d'intégration) ; la valeur par défaut `/api/v1` est celle des chemins d'`openapi.json` — la changer impose de régénérer le contrat ;
-- `CORS_ORIGINS` est découpé en liste et nettoyé des entrées vides ; aucune origine permissive n'est ajoutée par défaut.
+- `CORS_ORIGINS` est découpé en liste et nettoyé des entrées vides ; les origines locales de la webview Tauri (`http://tauri.localhost` sur Windows, `tauri://localhost` sur macOS/Linux) sont **toujours ajoutées**, même si la variable ne les liste pas. Un `.env` limité au web Expo ne casse donc pas le client desktop.
 
 Les autres lignes du tableau restent la cible : elles seront ajoutées au schéma avec le module qui les consomme (Redis, stockage, e-mail, observabilité), et deviendront obligatoires à ce moment-là. `APP_ORIGIN` et `REDIS_URL` ne sont donc pas encore validés par le schéma.
 
@@ -873,7 +873,9 @@ Le service worker (Workbox) met en cache le shell applicatif uniquement ; les do
 
 Configuration de `src-tauri/tauri.conf.json` : `build.devUrl` = `http://localhost:8081`, `build.frontendDist` = `../../mobile/dist` (export `web.output: "static"`), `bundle` actif (icônes `icons/`, catégorie, description), `app.security.csp` sans code distant (`script-src 'self' 'unsafe-inline'`, `connect-src` limité à l'API, `ws:` et `wss:`). Les capacités sont explicites dans `src-tauri/capabilities/default.json` : `core:default`, fenêtre (show/hide/set-focus), `autostart:default`, `notification:default`, `global-shortcut` (register/unregister/is-registered) et `updater:default`. Les icônes sont générées par `pnpm exec tauri icon src-tauri/app-icon.png`.
 
-Côté Rust (`src-tauri/src/`) : le tray (`tray.rs`) utilise l'icône du bundle sans `unwrap()`, un menu Afficher/Quitter et le clic gauche ; la fermeture de fenêtre la range dans le tray (`on_window_event`) ; `CmdOrCtrl+Shift+F` ramène la fenêtre au premier plan (`tauri-plugin-global-shortcut`) ; `commands.rs` enregistre `show_main_window`, `send_notification` (notification native réelle via `NotificationExt`) et `quit_app`. Restent hors périmètre : la signature des installateurs (certificats Windows EV et macOS Developer ID), la paire de clés de l'updater (`plugins.updater.pubkey` et endpoint) et le service Web Push / job serveur de rappel.
+Côté Rust (`src-tauri/src/`) : le tray (`tray.rs`) utilise l'icône du bundle sans `unwrap()`, un menu Afficher/Quitter et le clic gauche ; la fermeture de fenêtre la range dans le tray (`on_window_event`) ; `CmdOrCtrl+Shift+F` ramène la fenêtre au premier plan (`tauri-plugin-global-shortcut`) ; `commands.rs` enregistre `show_main_window`, `send_notification` (notification native immédiate via `NotificationExt`), `schedule_notification` / `cancel_scheduled_notification` (minuteur Rust qui survit au masquage dans le tray), `is_autostart_enabled` / `set_autostart` (interrupteur des Réglages) et `quit_app`. La clé publique de l'updater est publiée dans `plugins.updater.pubkey` ; restent hors périmètre la signature des installateurs (certificats Windows EV et macOS Developer ID), l'endpoint de mise à jour et le Web Push serveur (application fermée).
+
+Côté notifications Web/Desktop (RF-50/RF-51) : `apps/mobile/public/sw.js` fournit un service worker minimal (affichage, clic qui ramène la fenêtre, gestion `push` prête pour un futur serveur) ; `data/notifications/local-notification.ts` demande la permission navigateur, prépare le service worker à l'activation (même si la permission est déjà accordée) et planifie les rappels ainsi que la fin de cycle Pomodoro. Dans Tauri, les mêmes appels passent par les commandes natives. Le Web Push serveur reste à implémenter (clés VAPID, abonnement durable et job de rappel).
 
 ### 7.4 Raccourcis clavier (RF-36)
 
