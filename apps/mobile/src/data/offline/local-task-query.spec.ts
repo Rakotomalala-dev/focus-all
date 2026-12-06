@@ -11,6 +11,7 @@ function buildTask(id: string, overrides: Partial<Task> = {}): Task {
     status: "TODO",
     completedAt: null,
     pinned: false,
+    sectionId: null,
     sortOrder: "a0",
     version: 1,
     createdAt: "2026-11-25T09:00:00Z",
@@ -23,12 +24,14 @@ const OVERDUE = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e01", {
   title: "En retard",
   dueDate: "2026-11-27",
   priority: "HIGH",
+  sectionId: null,
   sortOrder: "a0",
 });
 const TODAY_TASK = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e02", {
   title: "Réunion d'équipe",
   dueDate: TODAY,
   priority: "URGENT",
+  sectionId: null,
   sortOrder: "b0",
   tagIds: ["018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e11"],
 });
@@ -36,6 +39,7 @@ const FUTURE = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e03", {
   title: "Comptabilité",
   dueDate: "2026-12-03",
   priority: "NONE",
+  sectionId: null,
   sortOrder: "c0",
   projectId: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e12",
   tagIds: [
@@ -45,6 +49,7 @@ const FUTURE = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e03", {
 });
 const NO_DATE = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e04", {
   title: "Lire",
+  sectionId: null,
   sortOrder: "d0",
 });
 const DONE = buildTask("018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e05", {

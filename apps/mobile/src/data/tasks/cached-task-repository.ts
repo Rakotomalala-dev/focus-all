@@ -50,6 +50,7 @@ export function createCachedTaskRepository(
     const task = taskSchema.parse({
       ...parsed,
       id: newId(),
+      sectionId: parsed.sectionId ?? null,
       status: "TODO",
       completedAt: null,
       pinned: false,

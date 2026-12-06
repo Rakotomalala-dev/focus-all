@@ -1,10 +1,18 @@
 name: Desktop (Tauri v2)
 
-# Build signed installers for Windows/macOS/Linux.
-# Requires: Rust toolchain (stable), Tauri CLI v2, code signing certificates and
-# the updater secrets (TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD).
-# This workflow is DISABLED by default (workflow_dispatch only) until the
-# toolchain and certificates are provisioned (see docs/03-DOCUMENTATION-TECHNIQUE.md §1.1).
+# Builds the Windows/macOS/Linux installers with code signing when the
+# certificates are provisioned, and always produces the bundles otherwise.
+#
+# Secrets (see docs/03-DOCUMENTATION-TECHNIQUE.md §4.4 and apps/desktop/README.md) :
+#   Windows  : WINDOWS_CERTIFICATE_BASE64, WINDOWS_CERTIFICATE_PASSWORD
+#   macOS    : APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#              APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID
+#   Linux    : LINUX_GPG_PRIVATE_KEY, LINUX_GPG_KEY_ID
+#   Updater  : TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+#
+# Without certificates the workflow still builds the bundles (unsigned) so the
+# pipeline can be exercised; the signing steps are skipped and the job summary
+# stays explicit about what was produced.
 
 on:
   workflow_dispatch:
@@ -36,6 +44,12 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ github.event.inputs.os == 'all' && fromJson('["windows", "macos", "linux"]') || github.event.inputs.os == 'windows' && fromJson('["windows"]') || github.event.inputs.os == 'macos' && fromJson('["macos"]') || github.event.inputs.os == 'linux' && fromJson('["linux"]') || fromJson('["windows", "macos", "linux"]') }}
+    env:
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 != '' && secrets.WINDOWS_CERTIFICATE_PASSWORD != '' }}
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
+      HAS_APPLE_NOTARY: ${{ secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+      HAS_LINUX_GPG: ${{ secrets.LINUX_GPG_PRIVATE_KEY != '' && secrets.LINUX_GPG_KEY_ID != '' }}
+      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,36 +75,137 @@ jobs:
       - name: Set up Tauri CLI
         run: cargo install tauri-cli --version "^2.0" --locked
 
+      - name: Install Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libssl-dev
+
+      # ---------------------------------------------------------------- Windows
+      - name: Import Windows signing certificate
+        if: matrix.os == 'windows' && env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'focus-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          $secure = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\My -Password $secure
+          "FOCUS_WINDOWS_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Remove-Item $pfx
+
+      - name: Write Tauri build config (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $config = @{ bundle = @{ createUpdaterArtifacts = ($env:HAS_UPDATER_KEY -eq 'true') } }
+          if ($env:HAS_WINDOWS_CERT -eq 'true') {
+            $config.bundle.windows = @{
+              certificateThumbprint = $env:FOCUS_WINDOWS_THUMBPRINT
+              digestAlgorithm       = 'sha256'
+              timestampUrl          = 'http://timestamp.digicert.com'
+            }
+          }
+          $config | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$env:RUNNER_TEMP\focus-tauri.json"
+          Get-Content "$env:RUNNER_TEMP\focus-tauri.json"
+
       - name: Build Tauri (Windows)
         if: matrix.os == 'windows'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm --filter @focus/desktop build
+        run: pnpm --filter @focus/desktop build -- --config "$RUNNER_TEMP/focus-tauri.json"
+
+      # ------------------------------------------------------------------ macOS
+      - name: Import Apple signing certificate
+        if: matrix.os == 'macos' && env.HAS_APPLE_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/focus-signing.keychain-db"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p actions "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" \
+            -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/certificate.p12"
+
+      - name: Write Tauri build config (macOS/Linux)
+        if: matrix.os != 'windows'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const config = { bundle: { createUpdaterArtifacts: process.env.HAS_UPDATER_KEY === "true" } };
+            if (process.env.HAS_APPLE_CERT === "true") {
+              config.bundle.macOS = { signingIdentity: process.env.APPLE_SIGNING_IDENTITY };
+            }
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/focus-tauri.json`, JSON.stringify(config));
+          '
+          cat "$RUNNER_TEMP/focus-tauri.json"
 
       - name: Build Tauri (macOS)
         if: matrix.os == 'macos'
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm --filter @focus/desktop build
+        run: pnpm --filter @focus/desktop build -- --config "$RUNNER_TEMP/focus-tauri.json"
 
+      - name: Notarize and staple (macOS)
+        if: matrix.os == 'macos' && env.HAS_APPLE_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          shopt -s nullglob
+          for dmg in apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg; do
+            xcrun notarytool submit "$dmg" \
+              --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple "$dmg"
+          done
+
+      # ------------------------------------------------------------------ Linux
       - name: Build Tauri (Linux)
         if: matrix.os == 'linux'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm --filter @focus/desktop build
+        run: pnpm --filter @focus/desktop build -- --config "$RUNNER_TEMP/focus-tauri.json"
 
+      - name: Sign Linux artifacts (GPG)
+        if: matrix.os == 'linux' && env.HAS_LINUX_GPG == 'true'
+        env:
+          LINUX_GPG_PRIVATE_KEY: ${{ secrets.LINUX_GPG_PRIVATE_KEY }}
+          LINUX_GPG_KEY_ID: ${{ secrets.LINUX_GPG_KEY_ID }}
+        run: |
+          printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
+          shopt -s nullglob
+          for file in apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage \
+                      apps/desktop/src-tauri/target/release/bundle/deb/*.deb; do
+            gpg --batch --yes --armor --detach-sign \
+              --local-user "$LINUX_GPG_KEY_ID" "$file"
+          done
+
+      # ------------------------------------------------------------- Artefacts
       - name: Upload artifacts (Windows)
         if: matrix.os == 'windows'
         uses: actions/upload-artifact@v4
         with:
           name: focus-desktop-windows
-          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.sig
+            apps/desktop/src-tauri/target/release/bundle/msi/*.msi
+            apps/desktop/src-tauri/target/release/bundle/msi/*.sig
           if-no-files-found: error
 
       - name: Upload artifacts (macOS)
@@ -98,7 +213,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: focus-desktop-macos
-          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.sig
           if-no-files-found: error
 
       - name: Upload artifacts (Linux)
@@ -108,5 +225,19 @@ jobs:
           name: focus-desktop-linux
           path: |
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/deb/*.asc
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.asc
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.sig
           if-no-files-found: error
+
+      - name: Signing summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.os }}"
+            echo "- Windows Authenticode : ${{ env.HAS_WINDOWS_CERT }}"
+            echo "- macOS Developer ID : ${{ env.HAS_APPLE_CERT }} (notarisation : ${{ env.HAS_APPLE_NOTARY }})"
+            echo "- Linux GPG : ${{ env.HAS_LINUX_GPG }}"
+            echo "- Artefacts updater signés : ${{ env.HAS_UPDATER_KEY }}"
+          } >> "$GITHUB_STEP_SUMMARY"

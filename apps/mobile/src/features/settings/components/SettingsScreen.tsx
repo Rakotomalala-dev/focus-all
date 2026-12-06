@@ -171,13 +171,18 @@ export function SettingsScreen() {
     }
   }
 
-  async function downloadExport(path: string): Promise<void> {
-    const absolute = resolveApiUrl(path);
+  async function downloadExport(path: string, format: "json" | "csv"): Promise<void> {
+    // Même lien signé pour les deux formats : le serveur projette le payload
+    // déjà préparé, aucun second export n'est lancé.
+    const target = new URL(resolveApiUrl(path));
+    if (format === "csv") {
+      target.searchParams.set("format", "csv");
+    }
     if (Platform.OS === "web") {
-      window.location.assign(absolute);
+      window.location.assign(target.toString());
       return;
     }
-    await Linking.openURL(absolute);
+    await Linking.openURL(target.toString());
   }
 
   return (
@@ -501,13 +506,22 @@ export function SettingsScreen() {
             <AppText tone="muted">{t("settings.danger.exportPreparing")}</AppText>
           ) : null}
           {exportJob.data?.status === "READY" && exportJob.data.downloadUrl !== null ? (
-            <Action
-              label={t("settings.danger.downloadExport")}
-              pending={false}
-              onPress={() => {
-                void downloadExport(exportJob.data?.downloadUrl ?? "");
-              }}
-            />
+            <>
+              <Action
+                label={t("settings.danger.downloadExport")}
+                pending={false}
+                onPress={() => {
+                  void downloadExport(exportJob.data?.downloadUrl ?? "", "json");
+                }}
+              />
+              <Action
+                label={t("settings.danger.downloadExportCsv")}
+                pending={false}
+                onPress={() => {
+                  void downloadExport(exportJob.data?.downloadUrl ?? "", "csv");
+                }}
+              />
+            </>
           ) : null}
           {exportJob.data?.status === "EXPIRED" ? (
             <AppText tone="muted">{t("settings.danger.exportExpired")}</AppText>

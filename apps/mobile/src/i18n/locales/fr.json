@@ -148,6 +148,7 @@
       "export": "Exporter mes données",
       "exportPreparing": "Export en préparation. Le lien sera valable 24 h.",
       "downloadExport": "Télécharger l'export (24 h)",
+      "downloadExportCsv": "Télécharger l'export CSV (24 h)",
       "exportExpired": "Ce lien a expiré. Relancez un export.",
       "exportFailed": "L'export n'a pas pu être préparé.",
       "exportError": "Export impossible pour le moment.",
@@ -393,6 +394,17 @@
       "submit": "Créer",
       "invalid": "Le nom doit contenir entre 1 et 80 caractères."
     },
+    "sections": {
+      "title": "Sections",
+      "hint": "Regroupez les tâches du projet (« À faire », « En attente client »).",
+      "empty": "Aucune section pour l'instant.",
+      "add": "Ajouter une section",
+      "name": "Nom de la section",
+      "rename": "Renommer la section",
+      "save": "Enregistrer le nom",
+      "remove": "Supprimer la section",
+      "confirmRemove": "Confirmer"
+    },
     "detail": {
       "title": "Modifier le projet",
       "save": "Enregistrer",
@@ -431,6 +443,21 @@
   },
   "tasks": {
     "title": "Mes tâches",
+    "selection": {
+      "start": "Sélectionner",
+      "stop": "Annuler la sélection",
+      "count_one": "{{count}} tâche sélectionnée",
+      "count_other": "{{count}} tâches sélectionnées",
+      "toggle": "Sélectionner la tâche « {{title}} »",
+      "complete": "Compléter",
+      "priority": "Priorité",
+      "move": "Déplacer",
+      "inbox": "Inbox",
+      "delete": "Supprimer",
+      "clear": "Tout désélectionner",
+      "error": "L'action groupée a échoué.",
+      "empty": "Sélectionnez au moins une tâche."
+    },
     "count_one": "{{count}} tâche",
     "count_other": "{{count}} tâches",
     "loading": "Chargement des tâches…",
@@ -534,8 +561,10 @@
         "estimate": "Estimation (minutes)",
         "tags": "Tags",
         "reminders": "Rappels",
-        "reminderOffsets": "Rappels relatifs à l'échéance"
+        "reminderOffsets": "Rappels relatifs à l'échéance",
+        "section": "Section"
       },
+      "sectionNone": "Aucune section",
       "inbox": "Inbox",
       "richTextHint": "Markdown limité : **gras**, *italique*, - listes, - [ ] cases, [lien](url).",
       "markdown": {

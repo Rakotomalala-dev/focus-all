@@ -11,16 +11,29 @@ export type TaskCardProps = {
   readonly onOpen?: (task: Task) => void;
   readonly onLongPress?: (task: Task) => void;
   readonly isPending: boolean;
+  // RF-30 : en mode sélection, la case de gauche sélectionne la tâche au lieu
+  // de la cocher, et le corps de la ligne sélectionne au lieu d'ouvrir.
+  readonly isSelected?: boolean | undefined;
+  readonly onSelect?: ((task: Task) => void) | undefined;
 };
 
 // Ligne de tâche partagée par Mes tâches et Prochain. Elle ne porte plus sa
 // propre carte : le parent pose la feuille, les filets et les marges, sinon
 // chaque ligne redevenait une carte dans une carte. La priorité et le statut
 // restent écrits en clair, jamais portés par la seule couleur (doc 04 §11.3).
-export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: TaskCardProps) {
+export function TaskCard({
+  task,
+  onToggle,
+  onOpen,
+  onLongPress,
+  isPending,
+  isSelected,
+  onSelect,
+}: TaskCardProps) {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const isDone = task.status === "DONE";
+  const selectable = onSelect !== undefined;
   const overdue =
     task.dueDate !== undefined && !isDone && task.dueDate < new Date().toISOString().slice(0, 10);
 
@@ -44,14 +57,20 @@ export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: Tas
     >
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: isDone, disabled: isPending }}
-        accessibilityLabel={
-          isDone
-            ? t("tasks.card.reopen", { title: task.title })
-            : t("tasks.card.markDone", { title: task.title })
+        accessibilityState={
+          selectable
+            ? { checked: isSelected === true }
+            : { checked: isDone, disabled: isPending }
         }
-        disabled={isPending}
-        onPress={() => onToggle(task)}
+        accessibilityLabel={
+          selectable
+            ? t("tasks.selection.toggle", { title: task.title })
+            : isDone
+              ? t("tasks.card.reopen", { title: task.title })
+              : t("tasks.card.markDone", { title: task.title })
+        }
+        disabled={!selectable && isPending}
+        onPress={() => (selectable ? onSelect(task) : onToggle(task))}
         style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
       >
         <View
@@ -62,20 +81,41 @@ export function TaskCard({ task, onToggle, onOpen, onLongPress, isPending }: Tas
             borderWidth: 1.5,
             alignItems: "center",
             justifyContent: "center",
-            borderColor: isDone ? theme.colors.state.success : theme.colors.border,
-            backgroundColor: isDone ? theme.colors.state.success : "transparent",
+            borderColor: isSelected === true
+              ? theme.colors.accent
+              : isDone
+                ? theme.colors.state.success
+                : theme.colors.border,
+            backgroundColor:
+              isSelected === true
+                ? theme.colors.accent
+                : isDone
+                  ? theme.colors.state.success
+                  : "transparent",
           }}
         >
-          {isDone ? <Check size={12} color={theme.colors.text.onAccent} strokeWidth={2.4} /> : null}
+          {isSelected === true || isDone ? (
+            <Check size={12} color={theme.colors.text.onAccent} strokeWidth={2.4} />
+          ) : null}
         </View>
       </Pressable>
 
       <Pressable
-        accessibilityRole={onOpen === undefined ? undefined : "button"}
+        accessibilityRole={onOpen === undefined && !selectable ? undefined : "button"}
         accessibilityLabel={
-          onOpen === undefined ? undefined : t("tasks.card.open", { title: task.title })
+          selectable
+            ? t("tasks.selection.toggle", { title: task.title })
+            : onOpen === undefined
+              ? undefined
+              : t("tasks.card.open", { title: task.title })
         }
-        onPress={onOpen === undefined ? undefined : () => onOpen(task)}
+        onPress={
+          selectable
+            ? () => onSelect(task)
+            : onOpen === undefined
+              ? undefined
+              : () => onOpen(task)
+        }
         onLongPress={onLongPress === undefined ? undefined : () => onLongPress(task)}
         style={({ pressed }) => ({
           flex: 1,

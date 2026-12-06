@@ -127,7 +127,7 @@ export function UpcomingScreen() {
   }
 
   return (
-    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
+    <Screen>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
           <AppText

@@ -16,6 +16,41 @@ export type Mailer = {
   readonly sendAccountDeleted: (input: { readonly to: string }) => Promise<void>;
 };
 
+type SmtpTransportOptions =
+  | string
+  | {
+      readonly host: string;
+      readonly port: number;
+      readonly secure: boolean;
+      readonly auth?: { readonly user: string; readonly pass: string };
+    };
+
+// Priorité à `SMTP_URL` (forme historique) puis au quadruplet hôte/port/
+// identifiants déjà présent dans les `.env` de développement. Le port 465 ouvre
+// une session TLS implicite ; les autres ports démarrent en clair et montent en
+// STARTTLS si le serveur l'annonce. Une paire identifiant/mot de passe
+// incomplète ne produit pas d'authentification, plutôt qu'un demi-secret.
+export function smtpTransportOptions(
+  env: Pick<Env, "SMTP_URL" | "SMTP_HOST" | "SMTP_PORT" | "SMTP_USER" | "SMTP_PASSWORD">,
+): SmtpTransportOptions | null {
+  if (env.SMTP_URL !== undefined) {
+    return env.SMTP_URL;
+  }
+  if (env.SMTP_HOST === undefined) {
+    return null;
+  }
+  const auth =
+    env.SMTP_USER === undefined || env.SMTP_PASSWORD === undefined
+      ? undefined
+      : { user: env.SMTP_USER, pass: env.SMTP_PASSWORD };
+  return {
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_PORT === 465,
+    ...(auth === undefined ? {} : { auth }),
+  };
+}
+
 function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
   if (local === undefined || domain === undefined) {
@@ -32,14 +67,17 @@ export class SmtpMailer implements Mailer {
 
   constructor(@Inject(APP_ENV) env: Env) {
     this.from = env.MAIL_FROM;
-    this.transport = env.SMTP_URL === undefined ? null : nodemailer.createTransport(env.SMTP_URL);
+    const options = smtpTransportOptions(env);
+    this.transport = options === null ? null : nodemailer.createTransport(options);
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {
     if (this.transport === null) {
       // Aucun jeton ni lien n'est journalisé : seule l'absence de configuration
       // est signalée (S-5).
-      this.logger.warn(`SMTP_URL absent : e-mail « ${subject} » non envoyé à ${maskEmail(to)}`);
+      this.logger.warn(
+        `SMTP non configuré (SMTP_URL ou SMTP_HOST) : e-mail « ${subject} » non envoyé à ${maskEmail(to)}`,
+      );
       return;
     }
 

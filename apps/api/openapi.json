@@ -2397,6 +2397,17 @@
             "type": "string",
             "format": "uuid"
           },
+          "sectionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "parentId": {
             "type": "string",
             "format": "uuid"
@@ -2516,6 +2527,7 @@
         },
         "required": [
           "title",
+          "sectionId",
           "id",
           "status",
           "completedAt",
@@ -2542,6 +2554,17 @@
           "projectId": {
             "type": "string",
             "format": "uuid"
+          },
+          "sectionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "parentId": {
             "type": "string",
@@ -2642,6 +2665,17 @@
             ]
           },
           "projectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sectionId": {
             "anyOf": [
               {
                 "type": "string",
@@ -2802,6 +2836,17 @@
                   "type": "string",
                   "format": "uuid"
                 },
+                "sectionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "parentId": {
                   "type": "string",
                   "format": "uuid"
@@ -2921,6 +2966,7 @@
               },
               "required": [
                 "title",
+                "sectionId",
                 "id",
                 "status",
                 "completedAt",
@@ -2991,6 +3037,17 @@
               "projectId": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "sectionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "parentId": {
                 "type": "string",
@@ -3111,6 +3168,7 @@
             },
             "required": [
               "title",
+              "sectionId",
               "id",
               "status",
               "completedAt",
@@ -3195,6 +3253,17 @@
                     "projectId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "sectionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "parentId": {
                       "type": "string",
@@ -3315,6 +3384,7 @@
                   },
                   "required": [
                     "title",
+                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -3430,6 +3500,17 @@
                           "projectId": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "sectionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "parentId": {
                             "type": "string",
@@ -3550,6 +3631,7 @@
                         },
                         "required": [
                           "title",
+                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -3669,6 +3751,17 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "sectionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "parentId": {
                       "type": "string",
                       "format": "uuid"
@@ -3788,6 +3881,7 @@
                   },
                   "required": [
                     "title",
+                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -3901,6 +3995,17 @@
                           "projectId": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "sectionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "parentId": {
                             "type": "string",
@@ -4021,6 +4126,7 @@
                         },
                         "required": [
                           "title",
+                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -4130,6 +4236,17 @@
                     "projectId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "sectionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "parentId": {
                       "type": "string",
@@ -4250,6 +4367,7 @@
                   },
                   "required": [
                     "title",
+                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -4371,6 +4489,17 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "sectionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "parentId": {
                             "type": "string",
                             "format": "uuid"
@@ -4490,6 +4619,7 @@
                         },
                         "required": [
                           "title",
+                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -4601,6 +4731,17 @@
                     "projectId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "sectionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "parentId": {
                       "type": "string",
@@ -4721,6 +4862,7 @@
                   },
                   "required": [
                     "title",
+                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -4829,6 +4971,17 @@
                           "projectId": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "sectionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "parentId": {
                             "type": "string",
@@ -4949,6 +5102,7 @@
                         },
                         "required": [
                           "title",
+                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -5128,6 +5282,17 @@
                   "type": "string",
                   "format": "uuid"
                 },
+                "sectionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "parentId": {
                   "type": "string",
                   "format": "uuid"
@@ -5247,6 +5412,7 @@
               },
               "required": [
                 "title",
+                "sectionId",
                 "id",
                 "status",
                 "completedAt",
@@ -6791,6 +6957,17 @@
                           "type": "string",
                           "format": "uuid"
                         },
+                        "sectionId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "parentId": {
                           "type": "string",
                           "format": "uuid"
@@ -6910,6 +7087,7 @@
                       },
                       "required": [
                         "title",
+                        "sectionId",
                         "id",
                         "status",
                         "completedAt",
@@ -7108,6 +7286,17 @@
                   "type": "string",
                   "format": "uuid"
                 },
+                "sectionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "parentId": {
                   "type": "string",
                   "format": "uuid"
@@ -7227,6 +7416,7 @@
               },
               "required": [
                 "title",
+                "sectionId",
                 "id",
                 "status",
                 "completedAt",

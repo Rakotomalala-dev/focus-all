@@ -38,11 +38,17 @@ export class ExportController {
   async download(
     @Param("id") id: string,
     @Query("token") token: string | undefined,
+    @Query("format") format: string | undefined,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<AccountExport> {
-    const payload = await this.exports.download(id, token);
-    reply.header("content-disposition", `attachment; filename="focus-export-${id}.json"`);
+  ): Promise<AccountExport | string> {
+    const result = await this.exports.download(id, token, format);
     reply.header("cache-control", "private, no-store");
-    return payload;
+    if (result.format === "csv") {
+      reply.header("content-disposition", `attachment; filename="focus-export-${id}.csv"`);
+      reply.type("text/csv; charset=utf-8");
+      return result.csv;
+    }
+    reply.header("content-disposition", `attachment; filename="focus-export-${id}.json"`);
+    return result.payload;
   }
 }

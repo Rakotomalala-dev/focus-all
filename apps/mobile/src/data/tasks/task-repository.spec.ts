@@ -14,6 +14,7 @@ const TASK: Task = {
   status: "TODO",
   completedAt: null,
   pinned: false,
+  sectionId: null,
   sortOrder: "a0",
   version: 3,
   createdAt: "2026-11-25T09:00:00Z",

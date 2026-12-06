@@ -16,6 +16,7 @@ function buildTask(overrides: Partial<Task> = {}): Task {
     status: "TODO",
     completedAt: null,
     pinned: false,
+    sectionId: null,
     sortOrder: "a0",
     version: 1,
     createdAt: "2026-11-25T09:00:00Z",

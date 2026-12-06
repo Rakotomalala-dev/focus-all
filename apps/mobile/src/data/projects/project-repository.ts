@@ -2,9 +2,13 @@ import {
   projectDraftSchema,
   projectListResponseSchema,
   projectSchema,
+  projectSectionDraftSchema,
+  projectSectionListResponseSchema,
+  projectSectionSchema,
   projectUpdateSchema,
   type Project,
   type ProjectDraftInput,
+  type ProjectSection,
   type ProjectUpdate,
 } from "@focus/contracts";
 import type { HttpClient } from "../http/client";
@@ -20,6 +24,11 @@ export type ProjectRepository = {
   readonly remove: (project: Project) => Promise<void>;
   readonly reorder: (ids: readonly string[]) => Promise<readonly Project[]>;
   readonly restore: (id: string) => Promise<Project>;
+  // RF-13 : sections du projet.
+  readonly listSections: (projectId: string) => Promise<readonly ProjectSection[]>;
+  readonly createSection: (projectId: string, name: string) => Promise<ProjectSection>;
+  readonly renameSection: (projectId: string, sectionId: string, name: string) => Promise<ProjectSection>;
+  readonly removeSection: (projectId: string, sectionId: string) => Promise<void>;
 };
 
 // 204 sans corps : le schéma vide évite un second chemin non validé.
@@ -56,5 +65,30 @@ export function createProjectRepository(http: HttpClient): ProjectRepository {
       }),
 
     restore: (id) => http.post(`${PROJECTS_PATH}/${id}/restore`, undefined, projectSchema),
+
+    listSections: async (projectId) => {
+      const response = await http.get(
+        `${PROJECTS_PATH}/${projectId}/sections`,
+        projectSectionListResponseSchema,
+      );
+      return response.items;
+    },
+
+    createSection: (projectId, name) =>
+      http.post(
+        `${PROJECTS_PATH}/${projectId}/sections`,
+        projectSectionDraftSchema.parse({ name }),
+        projectSectionSchema,
+      ),
+
+    renameSection: (projectId, sectionId, name) =>
+      http.patch(
+        `${PROJECTS_PATH}/${projectId}/sections/${sectionId}`,
+        projectSectionDraftSchema.parse({ name }),
+        projectSectionSchema,
+      ),
+
+    removeSection: (projectId, sectionId) =>
+      http.delete(`${PROJECTS_PATH}/${projectId}/sections/${sectionId}`, NO_CONTENT),
   };
 }

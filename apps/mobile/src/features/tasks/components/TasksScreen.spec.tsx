@@ -36,6 +36,7 @@ vi.mock("../api/use-tasks", () => ({
     isPending: false,
   }),
   useReorderTasks: () => ({ mutate: vi.fn(), isPending: false }),
+  useBulkTasks: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useEmptyInbox: () => ({ mutate: vi.fn(), isPending: false }),
   useEnsureTags: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -60,6 +61,7 @@ const TASK: Task = {
   status: "TODO",
   completedAt: null,
   pinned: false,
+  sectionId: null,
   sortOrder: "a0",
   version: 1,
   createdAt: "2026-11-25T09:00:00Z",

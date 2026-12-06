@@ -25,6 +25,7 @@ const SERVER_TASK: Task = {
   status: "TODO",
   completedAt: null,
   pinned: false,
+  sectionId: null,
   sortOrder: "1",
   version: 4,
   createdAt: "2026-11-25T09:00:00.000Z",

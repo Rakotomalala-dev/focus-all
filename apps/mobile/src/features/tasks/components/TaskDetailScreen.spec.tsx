@@ -21,6 +21,7 @@ vi.mock("expo-router", () => ({
 
 vi.mock("../../projects/api/use-projects", () => ({
   useProjects: () => ({ status: "success", data: [] }),
+  useProjectSections: () => ({ status: "success", data: [] }),
 }));
 
 vi.mock("../../tags/api/use-tags", () => ({
@@ -57,6 +58,7 @@ const TASK: Task = {
   status: "TODO",
   completedAt: null,
   pinned: false,
+  sectionId: null,
   sortOrder: "a0",
   version: 3,
   createdAt: "2026-11-25T09:00:00Z",
@@ -111,6 +113,7 @@ describe("TaskDetailScreen", () => {
             status: "TODO",
             priority: "URGENT",
             projectId: null,
+            sectionId: null,
             dueDate: null,
             dueTime: null,
             startDate: null,

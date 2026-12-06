@@ -71,6 +71,23 @@ describe("RF-71 — export asynchrone et lien 24 h", () => {
     const payload = accountExportSchema.parse(downloaded.body);
     expect(payload.tasks).toHaveLength(1);
 
+    // Même lien signé, projection CSV : le corps reste du texte brut.
+    const csv = await api.request(`${readyJob.downloadUrl ?? ""}&format=csv`);
+    expect(csv.status).toBe(200);
+    expect(csv.contentType).toContain("text/csv");
+    expect(csv.headers.get("content-disposition")).toContain("focus-export-");
+    expect(csv.headers.get("content-disposition")).toContain(".csv");
+    expect(typeof csv.body).toBe("string");
+    if (typeof csv.body === "string") {
+      expect(csv.body.split("\r\n")[0]).toBe(
+        "type,id,createdAt,updatedAt,name,email,status,priority,dueDate,completedAt,projectId,parentId,description",
+      );
+      expect(csv.body).toContain("Tâche exportée");
+    }
+
+    const invalidFormat = await api.request(`${readyJob.downloadUrl ?? ""}&format=xml`);
+    expect(invalidFormat.status).toBe(400);
+
     const forged = await api.request(
       `/api/v1/me/export/${job.id}/download?token=${"x".repeat(40)}`,
     );

@@ -50,6 +50,8 @@ export const taskDraftSchema = z.object({
   title: taskTitleSchema,
   description: optionalDescription,
   projectId: uuidSchema.optional(),
+  // RF-13 : section du projet ; validée par le service (même projet).
+  sectionId: uuidSchema.nullable().optional(),
   parentId: uuidSchema.optional(),
   dueDate: isoDateSchema.optional(),
   dueTime: hhmmSchema.optional(),
@@ -76,6 +78,8 @@ export type TaskDraft = z.output<typeof taskDraftSchema>;
 // ni utile au client ni exposable, donc il n'apparaît pas dans le contrat.
 export const taskSchema = taskDraftSchema.extend({
   id: uuidSchema,
+  // Toujours présente en lecture, `null` quand la tâche n'est dans aucune section.
+  sectionId: uuidSchema.nullable(),
   status: taskStatusSchema,
   completedAt: isoDateTimeSchema.nullable(),
   // RF-31 : une tâche épinglée apparaît dans Aujourd'hui même sans échéance.
@@ -134,6 +138,7 @@ export const taskUpdateSchema = z.object({
   description: z.string().max(MAX_TASK_DESCRIPTION_LENGTH).nullable().optional(),
   // `null` replace la tâche dans l'Inbox ; omis, le projet ne change pas.
   projectId: uuidSchema.nullable().optional(),
+  sectionId: uuidSchema.nullable().optional(),
   parentId: uuidSchema.nullable().optional(),
   dueDate: isoDateSchema.nullable().optional(),
   dueTime: hhmmSchema.nullable().optional(),
@@ -190,3 +195,31 @@ export const taskListResponseSchema = z.object({
 });
 
 export type TaskListResponse = z.output<typeof taskListResponseSchema>;
+
+// RF-30 : actions groupées sur une sélection. Le lot est borné à 100 tâches pour
+// garder une requête courte et un retour immédiat côté interface.
+export const MAX_BULK_TASKS = 100;
+
+export const TASK_BULK_ACTIONS = ["COMPLETE", "STATUS", "PRIORITY", "MOVE", "DELETE"] as const;
+export const taskBulkActionSchema = z.enum(TASK_BULK_ACTIONS);
+export type TaskBulkAction = z.infer<typeof taskBulkActionSchema>;
+
+const bulkIds = z.array(uuidSchema).min(1).max(MAX_BULK_TASKS);
+
+// Union discriminée : chaque action porte exactement la valeur qu'elle attend,
+// donc une priorité oubliée est rejetée avant d'atteindre le service.
+export const taskBulkSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("COMPLETE"), ids: bulkIds }),
+  z.object({ action: z.literal("STATUS"), ids: bulkIds, status: taskStatusSchema }),
+  z.object({ action: z.literal("PRIORITY"), ids: bulkIds, priority: taskPrioritySchema }),
+  z.object({ action: z.literal("MOVE"), ids: bulkIds, projectId: uuidSchema.nullable() }),
+  z.object({ action: z.literal("DELETE"), ids: bulkIds }),
+]);
+
+export type TaskBulk = z.output<typeof taskBulkSchema>;
+
+export const taskBulkResultSchema = z.object({
+  updated: z.number().int().nonnegative(),
+});
+
+export type TaskBulkResult = z.output<typeof taskBulkResultSchema>;

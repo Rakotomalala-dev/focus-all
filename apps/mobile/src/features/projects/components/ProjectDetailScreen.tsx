@@ -12,7 +12,15 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import type { ProjectPatchInput } from "../../../data/projects/project-repository";
-import { useDeleteProject, useProjects, useUpdateProject } from "../api/use-projects";
+import {
+  useCreateProjectSection,
+  useDeleteProject,
+  useDeleteProjectSection,
+  useProjectSections,
+  useProjects,
+  useRenameProjectSection,
+  useUpdateProject,
+} from "../api/use-projects";
 
 type ProjectForm = {
   readonly name: string;
@@ -112,6 +120,15 @@ function ProjectEditForm({
   const deleteProject = useDeleteProject();
   const [validationKey, setValidationKey] = useState<"projects.errors.name" | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  // RF-13 : sections du projet, gérées sur place (création, renommage, retrait).
+  const sectionsQuery = useProjectSections(project.id);
+  const sections = sectionsQuery.status === "success" ? sectionsQuery.data : [];
+  const createSection = useCreateProjectSection(project.id);
+  const renameSection = useRenameProjectSection(project.id);
+  const deleteSection = useDeleteProjectSection(project.id);
+  const [newSection, setNewSection] = useState("");
+  const [sectionNames, setSectionNames] = useState<Record<string, string>>({});
+  const [confirmingSectionId, setConfirmingSectionId] = useState<string | null>(null);
 
   const { control, handleSubmit } = useForm<ProjectForm>({
     defaultValues: {
@@ -303,6 +320,121 @@ function ProjectEditForm({
               </View>
             )}
           />
+        </View>
+
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText tone="title">{t("projects.sections.title")}</AppText>
+          <AppText tone="muted">{t("projects.sections.hint")}</AppText>
+
+          {sections.length === 0 ? (
+            <AppText tone="muted">{t("projects.sections.empty")}</AppText>
+          ) : null}
+
+          {sections.map((section) => (
+            <View key={section.id} style={{ gap: theme.spacing.xs }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+                <TextInput
+                  accessibilityLabel={t("projects.sections.rename")}
+                  value={sectionNames[section.id] ?? section.name}
+                  onChangeText={(value) =>
+                    setSectionNames((current) => ({ ...current, [section.id]: value }))
+                  }
+                  maxLength={60}
+                  editable={!renameSection.isPending}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: 44,
+                    paddingHorizontal: theme.spacing.md,
+                    borderRadius: theme.radii.md,
+                    borderWidth: theme.border.width,
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.bg.surfaceAlt,
+                    color: theme.colors.text.primary,
+                  }}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("projects.sections.save")}
+                  disabled={renameSection.isPending}
+                  onPress={() =>
+                    renameSection.mutate({
+                      section,
+                      name: sectionNames[section.id] ?? section.name,
+                    })
+                  }
+                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.xs }}
+                >
+                  <AppText tone="muted">{t("projects.sections.save")}</AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("projects.sections.remove")}
+                  disabled={deleteSection.isPending}
+                  onPress={() => setConfirmingSectionId(section.id)}
+                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.xs }}
+                >
+                  <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+                    {confirmingSectionId === section.id
+                      ? t("projects.sections.confirmRemove")
+                      : t("projects.sections.remove")}
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+          ))}
+
+          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+            <TextInput
+              accessibilityLabel={t("projects.sections.name")}
+              placeholder={t("projects.sections.name")}
+              placeholderTextColor={theme.colors.text.muted}
+              value={newSection}
+              onChangeText={setNewSection}
+              maxLength={60}
+              editable={!createSection.isPending}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radii.md,
+                borderWidth: theme.border.width,
+                borderColor: theme.colors.border,
+                backgroundColor: theme.colors.bg.surfaceAlt,
+                color: theme.colors.text.primary,
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("projects.sections.add")}
+              disabled={createSection.isPending}
+              onPress={() => {
+                const name = newSection.trim();
+                if (name.length === 0) {
+                  return;
+                }
+                createSection.mutate(name, { onSuccess: () => setNewSection("") });
+              }}
+              style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.xs }}
+            >
+              <AppText tone="muted">{t("projects.sections.add")}</AppText>
+            </Pressable>
+          </View>
+
+          {createSection.isError || renameSection.isError || deleteSection.isError ? (
+            <AppText
+              accessibilityLiveRegion="polite"
+              tone="muted"
+              style={{ color: theme.colors.state.danger }}
+            >
+              {t(
+                appErrorMessageKey(
+                  createSection.error ?? renameSection.error ?? deleteSection.error,
+                ),
+              )}
+            </AppText>
+          ) : null}
         </View>
 
         {messageKey === null ? null : (

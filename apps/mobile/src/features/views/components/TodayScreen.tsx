@@ -3,7 +3,7 @@ import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
 import { useSetViewTaskStatus, useToday, useTogglePin } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
@@ -29,7 +29,6 @@ export function TodayScreen() {
   const setStatus = useSetViewTaskStatus();
   const togglePin = useTogglePin();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const isWeb = Platform.OS === "web";
   const viewDate =
     todayQuery.status === "success" ? todayQuery.data.date : new Date().toISOString().slice(0, 10);
 
@@ -317,7 +316,7 @@ export function TodayScreen() {
   }
 
   return (
-    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
+    <Screen>
       <View
         style={{
           flex: 1,

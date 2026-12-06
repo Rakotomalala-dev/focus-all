@@ -189,6 +189,7 @@ model Workspace {
   projects    Project[]
   tasks       Task[]
   tags        Tag[]
+  projectSections ProjectSection[]
   syncChanges SyncChange[]
   reminderDeliveries ReminderDelivery[]
 
@@ -224,15 +225,37 @@ model Project {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   tasks     Task[]
+  sections  ProjectSection[]
 
   @@index([workspaceId, archivedAt])
   @@index([workspaceId, deletedAt])
+}
+
+// RF-13 : sous-groupes nommés d'un projet (« À faire », « En attente client »).
+// Facultatifs : une tâche sans section reste visible telle quelle. Supprimer une
+// section ne supprime aucune tâche, leur `sectionId` repasse à null.
+model ProjectSection {
+  id          String   @id @db.Uuid
+  workspaceId String   @db.Uuid
+  projectId   String   @db.Uuid
+  name        String   @db.VarChar(60)
+  sortOrder   Decimal  @default(1) @db.Decimal(30, 15)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@index([workspaceId, projectId, sortOrder])
 }
 
 model Task {
   id              String         @id @db.Uuid
   workspaceId     String         @db.Uuid
   projectId       String?        @db.Uuid
+  // RF-13 : section du projet, nullable ; `SetNull` à la suppression de la section.
+  sectionId       String?        @db.Uuid
   parentId        String?        @db.Uuid
   title           String         @db.VarChar(200)
   description     String?        @db.Text
@@ -272,6 +295,7 @@ model Task {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  section   ProjectSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   parent    Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
   subtasks  Task[]    @relation("Subtasks")
   reminderDeliveries ReminderDelivery[]
@@ -281,6 +305,7 @@ model Task {
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, projectId, status, sortOrder])
   @@index([workspaceId, projectId, status, boardOrder])
+  @@index([workspaceId, projectId, sectionId, sortOrder])
   @@index([workspaceId, dueDate])
 }
 

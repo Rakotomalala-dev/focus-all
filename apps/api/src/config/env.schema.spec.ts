@@ -20,9 +20,28 @@ describe("loadEnv", () => {
       ARGON2_MEMORY_KIB: 19_456,
       ARGON2_TIME_COST: 2,
       SMTP_URL: undefined,
+      SMTP_HOST: undefined,
+      SMTP_PORT: 587,
+      SMTP_USER: undefined,
+      SMTP_PASSWORD: undefined,
       MAIL_FROM: "Focus <no-reply@focus.local>",
       APP_PUBLIC_URL: "http://localhost:8081",
     });
+  });
+
+  it("lit le quadruplet SMTP hôte/port/identifiants", () => {
+    const env = loadEnv({
+      JWT_ACCESS_SECRET: SECRET,
+      SMTP_HOST: "smtp.exemple.test",
+      SMTP_PORT: "2525",
+      SMTP_USER: "focus",
+      SMTP_PASSWORD: "secret-smtp",
+    });
+
+    expect(env.SMTP_HOST).toBe("smtp.exemple.test");
+    expect(env.SMTP_PORT).toBe(2525);
+    expect(env.SMTP_USER).toBe("focus");
+    expect(env.SMTP_PASSWORD).toBe("secret-smtp");
   });
 
   it("autorise les origines locales de la webview Tauri en plus du web", () => {

@@ -13,7 +13,12 @@ import {
   Res,
 } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
-import type { Project, ProjectListResponse } from "@focus/contracts";
+import type {
+  Project,
+  ProjectListResponse,
+  ProjectSection,
+  ProjectSectionListResponse,
+} from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { ProjectsService } from "./projects.service";
@@ -53,6 +58,48 @@ export class ProjectsController {
     const project = await this.projects.findById(auth, id);
     publishVersion(reply, project);
     return project;
+  }
+
+  // RF-13 : sous-ressource des sections, toujours scopée par projet.
+  @Get(":id/sections")
+  listSections(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+  ): Promise<ProjectSectionListResponse> {
+    return this.projects.listSections(auth, id);
+  }
+
+  @Post(":id/sections")
+  async createSection(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<ProjectSection> {
+    const section = await this.projects.createSection(auth, id, body);
+    reply.header("location", `/api/v1/projects/${section.projectId}/sections/${section.id}`);
+    return section;
+  }
+
+  @Patch(":id/sections/:sectionId")
+  @HttpCode(200)
+  updateSection(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Param("sectionId") sectionId: string,
+    @Body() body: unknown,
+  ): Promise<ProjectSection> {
+    return this.projects.updateSection(auth, id, sectionId, body);
+  }
+
+  @Delete(":id/sections/:sectionId")
+  @HttpCode(204)
+  async removeSection(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Param("sectionId") sectionId: string,
+  ): Promise<void> {
+    await this.projects.removeSection(auth, id, sectionId);
   }
 
   // Déclaré avant `:id` pour que `order` ne soit pas interprété comme un UUID.

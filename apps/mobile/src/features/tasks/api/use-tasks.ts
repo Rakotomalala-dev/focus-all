@@ -1,5 +1,6 @@
 import type {
   Task,
+  TaskBulk,
   TaskDraftInput,
   TaskListQuery,
   TaskStatus,
@@ -102,6 +103,24 @@ export function useReorderTasks() {
     mutationFn: (ids: readonly string[]) => taskRepository.reorder(ids),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
+  });
+}
+
+// RF-30 : une action groupée invalide les mêmes listes qu'une mutation
+// unitaire ; les rappels locaux des tâches complétées ou supprimées sont
+// annulés côté appareil, comme le fait le serveur de son côté.
+export function useBulkTasks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (command: TaskBulk) => taskRepository.bulk(command),
+    onSuccess: async (_result, command) => {
+      await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      if (command.action === "COMPLETE" || command.action === "DELETE") {
+        for (const id of command.ids) {
+          await cancelLocalReminders(id);
+        }
+      }
     },
   });
 }

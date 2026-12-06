@@ -16,6 +16,7 @@ function buildTasks(): readonly Task[] {
     status: index % 7 === 0 ? "DONE" : "TODO",
     completedAt: null,
     pinned: false,
+    sectionId: null,
     sortOrder: String(index).padStart(6, "0"),
     version: 1,
     createdAt: "2026-11-25T09:00:00.000Z",

@@ -21,6 +21,7 @@ function task(id: string, sortOrder: string): StoredTask {
     title: `tâche ${id.slice(-1)}`,
     priority: "NONE",
     status: "TODO",
+    sectionId: null,
     sortOrder,
     version: 0,
     completedAt: null,

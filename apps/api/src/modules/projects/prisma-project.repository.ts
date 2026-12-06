@@ -1,15 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import type { Project, ProjectDraft } from "@focus/contracts";
+import type { Project, ProjectDraft, ProjectSection } from "@focus/contracts";
 import { uuidV7 } from "../../common/uuid-v7";
 import { PrismaService } from "../../database/prisma.service";
 import { toTask, toTaskPayload } from "../tasks/task.mapper";
-import { toProject, toProjectPayload } from "./project.mapper";
+import { toProject, toProjectPayload, toProjectSection } from "./project.mapper";
 import type {
   ProjectCreateResult,
   ProjectMutationResult,
   ProjectPatch,
   ProjectRepository,
+  ProjectSectionMutationResult,
 } from "./project.repository";
 
 function isUniqueViolation(error: unknown): boolean {
@@ -340,5 +341,69 @@ export class PrismaProjectRepository implements ProjectRepository {
       }
       return projects;
     });
+  }
+
+  // RF-13 : les sections sont scopées par projet et par workspace. Aucune
+  // écriture de `SyncChange` : le protocole de sync ne transporte que tâches et
+  // projets au MVP ; les sections restent des métadonnées en ligne.
+  async listSections(projectId: string, workspaceId: string): Promise<readonly ProjectSection[]> {
+    const rows = await this.prisma.projectSection.findMany({
+      where: { projectId, workspaceId },
+      orderBy: { sortOrder: "asc" },
+    });
+    return rows.map(toProjectSection);
+  }
+
+  async findSection(sectionId: string, workspaceId: string): Promise<ProjectSection | undefined> {
+    const row = await this.prisma.projectSection.findFirst({
+      where: { id: sectionId, workspaceId },
+    });
+    return row === null ? undefined : toProjectSection(row);
+  }
+
+  async createSection(
+    projectId: string,
+    name: string,
+    workspaceId: string,
+  ): Promise<ProjectSection> {
+    const max = await this.prisma.projectSection.aggregate({
+      where: { projectId, workspaceId },
+      _max: { sortOrder: true },
+    });
+    const sortOrder = max._max.sortOrder?.plus(1) ?? new Prisma.Decimal(1);
+    const row = await this.prisma.projectSection.create({
+      data: { id: uuidV7(), workspaceId, projectId, name, sortOrder },
+    });
+    return toProjectSection(row);
+  }
+
+  async updateSection(
+    sectionId: string,
+    projectId: string,
+    workspaceId: string,
+    name: string,
+  ): Promise<ProjectSectionMutationResult> {
+    const updated = await this.prisma.projectSection.updateMany({
+      where: { id: sectionId, projectId, workspaceId },
+      data: { name },
+    });
+    if (updated.count === 0) {
+      return { status: "not_found" };
+    }
+    const row = await this.prisma.projectSection.findUniqueOrThrow({ where: { id: sectionId } });
+    return { status: "ok", section: toProjectSection(row) };
+  }
+
+  // `Task.sectionId` est en `ON DELETE SET NULL` : supprimer une section ne
+  // supprime aucune tâche, elle les renvoie dans la liste non sectionnée.
+  async removeSection(
+    sectionId: string,
+    projectId: string,
+    workspaceId: string,
+  ): Promise<boolean> {
+    const deleted = await this.prisma.projectSection.deleteMany({
+      where: { id: sectionId, projectId, workspaceId },
+    });
+    return deleted.count > 0;
   }
 }

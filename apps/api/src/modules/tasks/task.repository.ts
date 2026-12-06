@@ -67,6 +67,7 @@ export type TaskPatch = {
   readonly title?: string;
   readonly description?: string | null;
   readonly projectId?: string | null;
+  readonly sectionId?: string | null;
   readonly parentId?: string | null;
   readonly dueDate?: string | null;
   readonly dueTime?: string | null;
@@ -277,6 +278,7 @@ export class InMemoryTaskRepository implements TaskRepository {
       reminders: [...draft.reminders],
       reminderOffsets: [...draft.reminderOffsets],
       recurrenceMode: draft.recurrenceMode,
+      sectionId: draft.sectionId ?? null,
       ...(draft.description === undefined ? {} : { description: draft.description }),
       ...(draft.projectId === undefined ? {} : { projectId: draft.projectId }),
       ...(draft.parentId === undefined ? {} : { parentId: draft.parentId }),
@@ -337,6 +339,7 @@ export class InMemoryTaskRepository implements TaskRepository {
     const next: StoredTask = {
       id: existing.id,
       workspaceId: existing.workspaceId,
+      sectionId: optional(patch.sectionId, existing.sectionId) ?? null,
       title: patch.title ?? existing.title,
       priority: patch.priority ?? existing.priority,
       status: patch.status ?? existing.status,

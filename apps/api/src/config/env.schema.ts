@@ -56,10 +56,19 @@ export const envSchema = z.object({
   // n'affaiblisse pas silencieusement le hachage.
   ARGON2_MEMORY_KIB: z.coerce.number().int().min(8 * 1024).default(19_456),
   ARGON2_TIME_COST: z.coerce.number().int().min(1).max(10).default(2),
-  // Livraison des e-mails de sécurité (RF-02/RF-06). Sans `SMTP_URL`, le
-  // service journalise un avertissement et n'envoie rien : jamais de jeton en
-  // clair dans les logs (S-5).
+  // Livraison des e-mails de sécurité (RF-02/RF-06). Deux formes acceptées :
+  // une URL complète (`SMTP_URL`, prioritaire) ou le quadruplet hôte/port/
+  // identifiants. Sans aucune configuration, le service journalise un
+  // avertissement et n'envoie rien : jamais de jeton en clair dans les logs.
   SMTP_URL: z.preprocess(emptyAsUndefined, z.string().url().optional()),
+  SMTP_HOST: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  // 587 = soumission avec STARTTLS, 465 = TLS implicite (voir `mailer.ts`).
+  SMTP_PORT: z.preprocess(
+    emptyAsUndefined,
+    z.coerce.number().int().min(1).max(65_535).default(587),
+  ),
+  SMTP_USER: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  SMTP_PASSWORD: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
   MAIL_FROM: z.string().min(1).default("Focus <no-reply@focus.local>"),
   // Jeton Expo optionnel pour l'envoi de push (RF-51). Sans jeton, l'API
   // appelle le service public Expo sans authentification (suffisant en dev).

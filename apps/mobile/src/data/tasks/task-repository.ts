@@ -1,4 +1,6 @@
 import {
+  taskBulkResultSchema,
+  taskBulkSchema,
   taskDraftSchema,
   taskListQuerySchema,
   taskListResponseSchema,
@@ -6,6 +8,8 @@ import {
   taskUpdateSchema,
   trashResponseSchema,
   type Task,
+  type TaskBulk,
+  type TaskBulkResult,
   type TaskDraftInput,
   type TaskListQuery,
   type TaskListResponse,
@@ -30,6 +34,8 @@ export type TaskRepository = {
   readonly remove: (task: Task) => Promise<void>;
   readonly restore: (id: string) => Promise<Task>;
   readonly reorder: (ids: readonly string[]) => Promise<readonly Task[]>;
+  // RF-30 : une seule requête pour un lot borné.
+  readonly bulk: (command: TaskBulk) => Promise<TaskBulkResult>;
   readonly emptyInbox: (projectId: string) => Promise<{ moved: number }>;
   readonly trash: () => Promise<TrashResponse>;
 };
@@ -84,6 +90,9 @@ export function createTaskRepository(http: HttpClient): TaskRepository {
           return value.map((item) => taskSchema.parse(item));
         },
       }),
+
+    bulk: (command) =>
+      http.post(`${TASKS_PATH}/bulk`, taskBulkSchema.parse(command), taskBulkResultSchema),
 
     emptyInbox: (projectId) =>
       http.post(`${TASKS_PATH}/inbox/empty`, { projectId }, MOVED_SCHEMA),

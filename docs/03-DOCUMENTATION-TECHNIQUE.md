@@ -474,7 +474,10 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `S3_BUCKET` | non | `focus-dev` | bucket pièces jointes |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | non | `minio`/`minio123` | identifiants (MinIO local) |
 | `S3_FORCE_PATH_STYLE` | non | `true` | requis par MinIO |
-| `SMTP_URL` | non | `smtp://localhost:1025` | MailHog en dev ; absent ⇒ e-mails non envoyés |
+| `SMTP_URL` | non | `smtp://localhost:1025` | Forme URL complète, prioritaire ; MailHog en dev ; absent avec `SMTP_HOST` ⇒ e-mails non envoyés |
+| `SMTP_HOST` | non | `localhost` | Forme hôte/port/identifiants (MailHog 1025 en dev) ; `SMTP_PORT` défaut `587`, `465` ⇒ TLS implicite |
+| `SMTP_PORT` | non | `1025` | Port de soumission ; `587` avec STARTTLS, `465` en TLS implicite |
+| `SMTP_USER` / `SMTP_PASSWORD` | non | vide | Authentification ; une paire incomplète n'active aucune authentification |
 | `MAIL_FROM` | non | `Focus <no-reply@focus.local>` | expéditeur des e-mails transactionnels |
 | `APP_PUBLIC_URL` | non | `http://localhost:8081` | base des liens de réinitialisation |
 | `MAIL_FROM` | non | `Focus <no-reply@focus.local>` | expéditeur |
@@ -485,7 +488,7 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `SYNC_RETENTION_DAYS` | non | `90` | rétention du journal de sync |
 | `FEATURE_FLAGS` | non | — | `eisenhower=false,pomodoro=false` (V1.x) |
 
-**Sous-ensemble validé au démarrage (état réel).** `apps/api/src/config/env.schema.ts` valide, via Zod, les seules variables que l'API lit aujourd'hui : `NODE_ENV`, `PORT`, `API_PREFIX`, `CORS_ORIGINS`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, `SMTP_URL`, `MAIL_FROM`, `APP_PUBLIC_URL`. `DATABASE_URL` est lue directement par Prisma (client et CLI) et n'est pas dupliquée dans le schéma. Le chargement a lieu une fois, à la création de l'application (`AppConfigModule`) :
+**Sous-ensemble validé au démarrage (état réel).** `apps/api/src/config/env.schema.ts` valide, via Zod, les seules variables que l'API lit aujourd'hui : `NODE_ENV`, `PORT`, `API_PREFIX`, `CORS_ORIGINS`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, `SMTP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `APP_PUBLIC_URL`. `DATABASE_URL` est lue directement par Prisma (client et CLI) et n'est pas dupliquée dans le schéma. Le chargement a lieu une fois, à la création de l'application (`AppConfigModule`) :
 
 - une valeur invalide empêche le boot (fail-fast, R4) ; le message cite la variable et la règle, **jamais sa valeur** (S-5/S-12) ;
 - `PORT` vide retombe sur `4000`, mais un `PORT` non numérique échoue (jamais de port arbitraire) ;
@@ -511,6 +514,13 @@ Les autres lignes du tableau restent la cible : elles seront ajoutées au schém
 |---|---|
 | `TAURI_SIGNING_PRIVATE_KEY` | signature des mises à jour (CI uniquement, secret) |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | mot de passe de la clé |
+| `WINDOWS_CERTIFICATE_BASE64` | certificat PFX Authenticode encodé base64 (CI uniquement, secret) |
+| `WINDOWS_CERTIFICATE_PASSWORD` | mot de passe du PFX Windows |
+| `APPLE_CERTIFICATE` | certificat Developer ID `.p12` encodé base64 (CI uniquement, secret) |
+| `APPLE_CERTIFICATE_PASSWORD` | mot de passe du `.p12` |
+| `APPLE_SIGNING_IDENTITY` | identité de signature macOS (`Developer ID Application: …`) |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | identifiants `notarytool` (mot de passe d'application, jamais le mot de passe du compte) |
+| `LINUX_GPG_PRIVATE_KEY`, `LINUX_GPG_KEY_ID` | clé GPG et identifiant de la clé pour la signature détachée des `.deb`/`.AppImage` |
 | `FOCUS_WEB_URL` | URL du bundle chargé par la WebView (`http://localhost:8081` en dev) |
 
 ### 4.5 Environnements
@@ -653,11 +663,11 @@ sequenceDiagram
 
 **Verrouillage (RF-01).** `LoginAttempt` compte les échecs par e-mail normalisé, y compris pour un compte inexistant. Les paliers sont 1, 5 puis 15 minutes ; la réponse est `429` avec `retryAfterSeconds` et le code `auth.too_many_attempts`. Une connexion réussie efface le compteur. Le verrouillage est persistant, donc partagé entre instances.
 
-**Réinitialisation (RF-02).** `POST /auth/password-reset/request` répond toujours `202`, même pour un e-mail inconnu. Le jeton est 32 octets aléatoires, seul son SHA-256 est stocké, sa durée de vie est de 30 minutes et il est à usage unique. La confirmation révoque toutes les sessions. Le port `MAILER` isole SMTP (`SMTP_URL`, `MAIL_FROM`, lien basé sur `APP_PUBLIC_URL`) ; les tests injectent une boîte mémoire et aucun jeton n'est journalisé.
+**Réinitialisation (RF-02).** `POST /auth/password-reset/request` répond toujours `202`, même pour un e-mail inconnu. Le jeton est 32 octets aléatoires, seul son SHA-256 est stocké, sa durée de vie est de 30 minutes et il est à usage unique. La confirmation révoque toutes les sessions. Le port `MAILER` isole SMTP (`SMTP_URL` ou `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`, `MAIL_FROM`, lien basé sur `APP_PUBLIC_URL`) ; les tests injectent une boîte mémoire et aucun jeton n'est journalisé.
 
 **Profil, préférences et suppression (RF-03/04/06/70).** À l'inscription, le mobile envoie le fuseau détecté par `Intl.DateTimeFormat().resolvedOptions().timeZone` (`detectTimezone()`) ; une valeur absente ou invalide laisse le défaut serveur. `PATCH /me` valide le fuseau IANA et met à jour nom, avatar, langue (`fr`/`en`), début de semaine, format d'heure et thème. `GET /auth/sessions` liste les sessions avec plateforme, appareil et dernière activité (`sid` du JWT identifie la session courante) ; `DELETE /auth/sessions/:id` reste scopé à l'utilisateur. `GET /auth/connections` regroupe l'historique par famille. `DELETE /me` exige le mot de passe et le littéral `DELETE`, révoque sessions et jetons, envoie un e-mail de confirmation et positionne `deletionRequestedAt`. `AccountPurgeWorker` purge les comptes dont `deletedAt` dépasse 30 jours au démarrage puis toutes les 24 h (cascade sur workspaces, tâches, projets, sessions et jetons) ; `pnpm --filter @focus/api db:purge` reste disponible pour un ordonnanceur externe. Couverture : `AuthScreen.spec.ts`, `timezone.spec.ts`, `account-purge.service.spec.ts` et `account.http.spec.ts`.
 
-**Export asynchrone (RF-71).** `POST /me/export` crée un `ExportJob` `PENDING` et répond `202`. `ExportWorker` réclame la ligne de façon atomique, construit le JSON complet (profil, espaces, projets, tâches, tags), le stocke en JSONB et passe le job `READY` avec une expiration à 24 h ; un push Expo est envoyé aux appareils actifs, sans conditionner la disponibilité du fichier. `GET /me/export/:id` renvoie le statut et un lien signé (JWT d'audience `focus-export`, 24 h) ; `GET /me/export/:id/download` accepte ce lien sans session, en `Content-Disposition: attachment`. Un job d'un autre compte reste invisible (`404`) et un jeton falsifié est refusé (`403`). Couverture : `export.service.spec.ts` et `exports.http.spec.ts` (job, téléchargement, expiration, cloisonnement).
+**Export asynchrone (RF-71).** `POST /me/export` crée un `ExportJob` `PENDING` et répond `202`. `ExportWorker` réclame la ligne de façon atomique, construit le JSON complet (profil, espaces, projets, tâches, tags), le stocke en JSONB et passe le job `READY` avec une expiration à 24 h ; un push Expo est envoyé aux appareils actifs, sans conditionner la disponibilité du fichier. `GET /me/export/:id` renvoie le statut et un lien signé (JWT d'audience `focus-export`, 24 h) ; `GET /me/export/:id/download` accepte ce lien sans session, en `Content-Disposition: attachment`. Un job d'un autre compte reste invisible (`404`) et un jeton falsifié est refusé (`403`). Le téléchargement accepte aussi `&format=csv` : le même lien signé renvoie la projection CSV du payload déjà préparé (`account-export-csv.ts`, une ligne par entité, colonne `type`, échappement RFC 4180 et neutralisation des formules de tableur). Couverture : `export.service.spec.ts`, `account-export-csv.spec.ts` et `exports.http.spec.ts` (job, téléchargement JSON et CSV, expiration, cloisonnement).
 
 **Télémétrie opt-in (RF-72).** `User.telemetryEnabled` vaut `false` par défaut et s'expose dans `GET /me` / `PATCH /me`. `POST /telemetry/events` n'accepte qu'une liste fermée d'événements et des propriétés scalaires courtes ; sans consentement, la réponse reste `204` mais aucune ligne n'est écrite. `TelemetryEvent` ne contient ni `userId`, ni `workspaceId`, ni IP : l'anonymat est structurel. Le mobile n'émet `app_open` que si le réglage est activé, et un échec réseau est silencieux. Couverture : `telemetry.service.spec.ts`, `telemetry.spec.ts` et `exports.http.spec.ts`.
 
@@ -1021,9 +1031,9 @@ Le worker utilise la même image avec `CMD ["node", "dist/worker.js"]`.
 |---|---|---|
 | Android | EAS Build (`eas build -p android --profile production`) | `versionCode` incrémenté, keystore géré par EAS, test interne avant déploiement |
 | OTA | EAS Update (canaux `preview`, `production`) | uniquement du JS/assets ; jamais de changement natif |
-| Windows | Tauri + signature Authenticode | certificat à renouveler, smart screen |
-| macOS | Tauri + notarisation Apple | identité développeur, `notarytool` |
-| Linux | AppImage + `.deb` | test sur Ubuntu 22.04 et Fedora récent |
+| Windows | Tauri + signature Authenticode | certificat à renouveler, smart screen ; `.github/workflows/desktop.yml` importe le PFX et passe `certificateThumbprint`/`timestampUrl` à `tauri build --config` |
+| macOS | Tauri + notarisation Apple | identité développeur, `notarytool` : le workflow importe le `.p12` dans un keychain temporaire, signe avec l'identité Developer ID, puis notarise et staple chaque `.dmg` |
+| Linux | AppImage + `.deb` | test sur Ubuntu 22.04 et Fedora récent ; signature GPG détachée (`.asc`) produite par le workflow |
 
 ---
 

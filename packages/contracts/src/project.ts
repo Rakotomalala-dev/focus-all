@@ -70,3 +70,42 @@ export const projectListResponseSchema = z.object({
 });
 
 export type ProjectListResponse = z.output<typeof projectListResponseSchema>;
+
+// RF-13 : sous-groupes nommés à l'intérieur d'un projet. Ils restent facultatifs
+// (un projet sans section fonctionne comme avant) et ne créent pas de niveau
+// hiérarchique supplémentaire : une tâche appartient à une seule section.
+export const MAX_PROJECT_SECTION_NAME_LENGTH = 60;
+
+export const projectSectionNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_PROJECT_SECTION_NAME_LENGTH);
+
+export const projectSectionDraftSchema = z.object({
+  name: projectSectionNameSchema,
+});
+
+export type ProjectSectionDraft = z.output<typeof projectSectionDraftSchema>;
+
+// Le renommage est le seul champ modifiable : l'ordre suit la création.
+export const projectSectionUpdateSchema = projectSectionDraftSchema;
+
+export type ProjectSectionUpdate = z.output<typeof projectSectionUpdateSchema>;
+
+export const projectSectionSchema = z.object({
+  id: uuidSchema,
+  projectId: uuidSchema,
+  name: z.string().min(1).max(MAX_PROJECT_SECTION_NAME_LENGTH),
+  sortOrder: z.string().min(1),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+});
+
+export type ProjectSection = z.output<typeof projectSectionSchema>;
+
+export const projectSectionListResponseSchema = z.object({
+  items: z.array(projectSectionSchema),
+});
+
+export type ProjectSectionListResponse = z.output<typeof projectSectionListResponseSchema>;

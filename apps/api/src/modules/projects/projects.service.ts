@@ -2,11 +2,15 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import {
   projectOrderSchema,
   projectDraftSchema,
+  projectSectionDraftSchema,
+  projectSectionUpdateSchema,
   projectUpdateSchema,
   uuidSchema,
   versionQuerySchema,
   type Project,
   type ProjectListResponse,
+  type ProjectSection,
+  type ProjectSectionListResponse,
 } from "@focus/contracts";
 import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
@@ -159,6 +163,70 @@ export class ProjectsService {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
     return this.projects.reorder(parsed.data.ids, auth.workspaceId, auth.userId);
+  }
+
+  // ---------------------------------------------------------------------------
+  // RF-13 — sections de projet
+  // ---------------------------------------------------------------------------
+
+  async listSections(auth: AuthContext, rawProjectId: string): Promise<ProjectSectionListResponse> {
+    const projectId = this.parseId(rawProjectId);
+    await this.findById(auth, projectId);
+    const items = await this.projects.listSections(projectId, auth.workspaceId);
+    return { items: [...items] };
+  }
+
+  async createSection(
+    auth: AuthContext,
+    rawProjectId: string,
+    rawBody: unknown,
+  ): Promise<ProjectSection> {
+    const projectId = this.parseId(rawProjectId);
+    await this.findById(auth, projectId);
+    const parsed = projectSectionDraftSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+    return this.projects.createSection(projectId, parsed.data.name, auth.workspaceId);
+  }
+
+  async updateSection(
+    auth: AuthContext,
+    rawProjectId: string,
+    rawSectionId: string,
+    rawBody: unknown,
+  ): Promise<ProjectSection> {
+    const projectId = this.parseId(rawProjectId);
+    const sectionId = this.parseId(rawSectionId);
+    await this.findById(auth, projectId);
+    const parsed = projectSectionUpdateSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+    const result = await this.projects.updateSection(
+      sectionId,
+      projectId,
+      auth.workspaceId,
+      parsed.data.name,
+    );
+    if (result.status === "not_found") {
+      throw new DomainError("project.section_not_found");
+    }
+    return result.section;
+  }
+
+  async removeSection(
+    auth: AuthContext,
+    rawProjectId: string,
+    rawSectionId: string,
+  ): Promise<void> {
+    const projectId = this.parseId(rawProjectId);
+    const sectionId = this.parseId(rawSectionId);
+    await this.findById(auth, projectId);
+    const removed = await this.projects.removeSection(sectionId, projectId, auth.workspaceId);
+    if (!removed) {
+      throw new DomainError("project.section_not_found");
+    }
   }
 
   async restore(auth: AuthContext, rawId: string): Promise<Project> {

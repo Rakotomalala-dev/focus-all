@@ -2,7 +2,9 @@
 
 ## Statut
 
-**Coquille compilée et lancée en local** — vérifié le 2026-12-05 sur Windows : `cargo check` puis `tauri build --debug` sortent en `EXIT=0`, et `focus-desktop.exe` ouvre la fenêtre « Focus » (`Responding: True`). Notifications natives immédiates et planifiées, autostart pilotable depuis les Réglages, clé publique de mise à jour publiée. Restent hors périmètre : la signature des installateurs (certificats externes), l'endpoint de mise à jour et le Web Push serveur (application fermée).
+**Coquille compilée et lancée en local** — vérifié le 2026-12-05 sur Windows : `cargo check` puis `tauri build --debug` sortent en `EXIT=0`, et `focus-desktop.exe` ouvre la fenêtre « Focus » (`Responding: True`). Notifications natives immédiates et planifiées, autostart pilotable depuis les Réglages, clé publique de mise à jour publiée.
+
+La chaîne de signature des installateurs est en place (import du certificat Windows, identité Developer ID + notarisation macOS, signature GPG Linux, config Tauri transmise par `--config`), mais **aucun installateur signé n'a encore été produit** : les certificats Windows EV et macOS Developer ID n'existent pas sur cette machine et n'ont pas été provisionnés en CI. Tant qu'ils manquent, le workflow construit des bundles non signés et l'indique dans le résumé du job.
 
 ## Prérequis
 
@@ -86,9 +88,22 @@ Le workflow desktop injecte ces deux secrets dans les builds Windows, macOS et L
 | Mises à jour OTA | `tauri-plugin-updater` enregistré, clé publique publiée, endpoint encore vide | ⏳ En attente de l'hébergement |
 | Fermeture vers le tray | `on_window_event` cache la fenêtre, « Quitter » termine le processus | ✅ Fonctionnel |
 
+## Signature des installateurs
+
+Le workflow `.github/workflows/desktop.yml` importe les certificats, les transmet à `tauri build --config` et signe les sorties :
+
+| Plateforme | Signature | Secrets |
+|---|---|---|
+| Windows | Authenticode (`certificateThumbprint`, SHA-256, horodatage DigiCert) | `WINDOWS_CERTIFICATE_BASE64` (PFX en base64), `WINDOWS_CERTIFICATE_PASSWORD` |
+| macOS | Developer ID + runtime durci (`entitlements.plist`) + notarisation `notarytool` puis `stapler` | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` |
+| Linux | GPG détaché sur `.deb` et `.AppImage` (`.asc`) | `LINUX_GPG_PRIVATE_KEY`, `LINUX_GPG_KEY_ID` |
+| Mises à jour | Artefacts `.sig` du plugin updater | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` |
+
+Sans ces secrets, le workflow reste exécutable : les étapes de signature sont ignorées et le résumé du job affiche `false` pour chaque plateforme. Les valeurs ne doivent jamais être affichées, commitées ni passées en argument de commande.
+
 ## Prochaines étapes
 
-1. Obtenir les certificats de code signing (Windows EV, macOS Developer ID).
+1. Obtenir les certificats de code signing (Windows EV, macOS Developer ID) et les stocker en secrets du dépôt.
 2. Choisir l'hébergement des mises à jour et renseigner `plugins.updater.endpoints`.
 3. Configurer les secrets CI (`.github/workflows/desktop.yml`), dont la clé privée de mise à jour.
 4. Signer et notariser les installateurs, tester sur VM propre (Windows 10/11, macOS 13+, Ubuntu 22.04+).

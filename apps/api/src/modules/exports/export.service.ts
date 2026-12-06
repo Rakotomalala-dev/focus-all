@@ -13,6 +13,7 @@ import { DomainError } from "../../common/domain-error";
 import type { AuthContext } from "../auth/auth-context";
 import { AuthService } from "../auth/auth.service";
 import { PUSH_SENDER, type PushSender } from "../reminders/expo-push.sender";
+import { accountExportToCsv } from "./account-export-csv";
 import {
   EXPORT_STORE,
   newExportId,
@@ -23,6 +24,12 @@ import {
 export const EXPORT_LINK_TTL_MS = 24 * 60 * 60 * 1000;
 const EXPORT_AUDIENCE = "focus-export";
 const EXPORT_KIND = "account-export";
+
+// Le téléchargement sort soit le JSON complet, soit sa projection CSV ; le
+// contrôleur choisit l'en-tête à partir de `format`, jamais de l'URL brute.
+export type ExportDownload =
+  | { readonly format: "json"; readonly payload: AccountExport }
+  | { readonly format: "csv"; readonly csv: string };
 
 type ExportLinkPayload = {
   readonly sub: string;
@@ -95,9 +102,12 @@ export class ExportService {
     return 1;
   }
 
-  async download(id: string, token: string | undefined): Promise<AccountExport> {
-    const parsed = exportDownloadQuerySchema.safeParse({ token });
+  async download(id: string, token: string | undefined, format?: string): Promise<ExportDownload> {
+    const parsed = exportDownloadQuerySchema.safeParse({ token, format });
     if (!parsed.success) {
+      if (parsed.error.issues.some((issue) => issue.path[0] === "format")) {
+        throw new DomainError("request.invalid_field", { field: "format" });
+      }
       throw new DomainError("export.invalid_link");
     }
 
@@ -123,7 +133,10 @@ export class ExportService {
     if (job.status !== "READY" || job.payload === null) {
       throw new DomainError("export.not_ready");
     }
-    return accountExportSchema.parse(job.payload);
+    const exportPayload = accountExportSchema.parse(job.payload);
+    return parsed.data.format === "csv"
+      ? { format: "csv", csv: accountExportToCsv(exportPayload) }
+      : { format: "json", payload: exportPayload };
   }
 
   private async signedDownloadUrl(id: string, userId: string): Promise<string> {

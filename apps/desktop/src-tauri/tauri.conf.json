@@ -47,6 +47,19 @@
     "shortDescription": "Gestion de tâches et de concentration",
     "longDescription": "Focus réunit tâches, projets, vues planifiées, minuteur de concentration et suivi du temps, avec consultation et écriture hors ligne.",
     "publisher": "Focus Team",
-    "copyright": "© 2026 Focus Team"
+    "copyright": "© 2026 Focus Team",
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    },
+    "macOS": {
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist",
+      "minimumSystemVersion": "11.0"
+    }
   }
 }

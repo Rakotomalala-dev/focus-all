@@ -169,6 +169,7 @@ export class PrismaTaskRepository implements TaskRepository {
           recurrenceMode: draft.recurrenceMode,
           ...(draft.description === undefined ? {} : { description: draft.description }),
           ...(draft.projectId === undefined ? {} : { projectId: draft.projectId }),
+          ...(draft.sectionId === undefined ? {} : { sectionId: draft.sectionId }),
           ...(draft.parentId === undefined ? {} : { parentId: draft.parentId }),
           ...(draft.dueDate === undefined ? {} : { dueDate: toDateOnly(draft.dueDate) }),
           ...(draft.dueTime === undefined ? {} : { dueTime: draft.dueTime }),
@@ -233,6 +234,7 @@ export class PrismaTaskRepository implements TaskRepository {
           ...(patch.title === undefined ? {} : { title: patch.title }),
           ...(patch.description === undefined ? {} : { description: patch.description }),
           ...(patch.projectId === undefined ? {} : { projectId: patch.projectId }),
+          ...(patch.sectionId === undefined ? {} : { sectionId: patch.sectionId }),
           ...(patch.parentId === undefined ? {} : { parentId: patch.parentId }),
           ...(patch.dueDate === undefined
             ? {}

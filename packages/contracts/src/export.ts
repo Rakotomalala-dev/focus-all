@@ -41,6 +41,14 @@ export const accountExportSchema = z.object({
 
 export type AccountExport = z.output<typeof accountExportSchema>;
 
+// Le même lien signé sert les deux formats : le CSV est dérivé du payload JSON
+// déjà préparé, aucun second job ni stockage supplémentaire.
+export const EXPORT_DOWNLOAD_FORMATS = ["json", "csv"] as const;
+
+export const exportDownloadFormatSchema = z.enum(EXPORT_DOWNLOAD_FORMATS);
+export type ExportDownloadFormat = z.infer<typeof exportDownloadFormatSchema>;
+
 export const exportDownloadQuerySchema = z.object({
   token: z.string().min(20).max(4096),
+  format: exportDownloadFormatSchema.default("json"),
 });

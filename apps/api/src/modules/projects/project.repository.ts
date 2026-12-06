@@ -1,4 +1,4 @@
-import type { Project, ProjectDraft } from "@focus/contracts";
+import type { Project, ProjectDraft, ProjectSection } from "@focus/contracts";
 
 export type ProjectPatch = {
   readonly name?: string;
@@ -12,6 +12,12 @@ export type ProjectMutationResult =
   | { readonly status: "not_found" }
   | { readonly status: "conflict"; readonly currentVersion: number }
   | { readonly status: "name_taken" };
+
+// RF-13 : les sections appartiennent au projet et n'ont pas de version
+// optimiste — un renommage est idempotent et sans conflit métier.
+export type ProjectSectionMutationResult =
+  | { readonly status: "ok"; readonly section: ProjectSection }
+  | { readonly status: "not_found" };
 
 export type ProjectCreateResult =
   | { readonly status: "ok"; readonly project: Project }
@@ -50,6 +56,16 @@ export interface ProjectRepository {
     workspaceId: string,
     actorId: string | undefined,
   ): Promise<readonly Project[]>;
+  listSections(projectId: string, workspaceId: string): Promise<readonly ProjectSection[]>;
+  findSection(sectionId: string, workspaceId: string): Promise<ProjectSection | undefined>;
+  createSection(projectId: string, name: string, workspaceId: string): Promise<ProjectSection>;
+  updateSection(
+    sectionId: string,
+    projectId: string,
+    workspaceId: string,
+    name: string,
+  ): Promise<ProjectSectionMutationResult>;
+  removeSection(sectionId: string, projectId: string, workspaceId: string): Promise<boolean>;
 }
 
 export const PROJECT_REPOSITORY = "PROJECT_REPOSITORY";

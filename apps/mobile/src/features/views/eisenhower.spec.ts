@@ -18,6 +18,7 @@ function buildTask(overrides: Record<string, unknown> = {}): Task {
     reminderOffsets: [],
     recurrenceMode: "FIXED",
     pinned: false,
+    sectionId: null,
     sortOrder: "a",
     version: 0,
     createdAt: "2026-11-25T09:00:00.000Z",

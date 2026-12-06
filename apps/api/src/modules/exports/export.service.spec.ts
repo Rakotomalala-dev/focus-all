@@ -165,11 +165,55 @@ describe("ExportService (RF-71)", () => {
     const token = new URL(ready.downloadUrl ?? "", "http://localhost").searchParams.get(
       "token",
     );
-    const payload = await service.download(created.id, token ?? undefined);
+    const result = await service.download(created.id, token ?? undefined);
+    expect(result.format).toBe("json");
+    if (result.format !== "json") {
+      throw new Error("format JSON attendu");
+    }
+    const payload = result.payload;
     expect(payload.user.id).toBe(AUTH.userId);
     expect(payload.projects).toEqual([{ id: "project-1" }]);
     expect(payload.tasks).toEqual([{ id: "task-1" }]);
     expect(payload.tags).toEqual([]);
+  });
+
+  it("sert le même export en CSV à partir du payload déjà préparé", async () => {
+    const { service, store } = setup();
+    store.data = {
+      projects: [{ id: "project-1", name: "Focus" }],
+      tasks: [{ id: "task-1", title: "Tâche exportée", status: "TODO" }],
+      tags: [],
+    };
+    const created = await service.request(AUTH);
+    await service.processPending();
+    const ready = await service.status(AUTH, created.id);
+    const token = new URL(ready.downloadUrl ?? "", "http://localhost").searchParams.get(
+      "token",
+    );
+
+    const result = await service.download(created.id, token ?? undefined, "csv");
+
+    expect(result.format).toBe("csv");
+    if (result.format !== "csv") {
+      throw new Error("format CSV attendu");
+    }
+    expect(result.csv.split("\r\n")[0]).toContain("type,id,");
+    expect(result.csv).toContain("task-1");
+    expect(result.csv).toContain("Tâche exportée");
+  });
+
+  it("refuse un format de téléchargement inconnu sans consommer le jeton", async () => {
+    const { service } = setup();
+    const created = await service.request(AUTH);
+    await service.processPending();
+    const ready = await service.status(AUTH, created.id);
+    const token = new URL(ready.downloadUrl ?? "", "http://localhost").searchParams.get(
+      "token",
+    );
+
+    await expect(service.download(created.id, token ?? undefined, "xml")).rejects.toMatchObject({
+      messageKey: "request.invalid_field",
+    });
   });
 
   it("ne révèle pas le job d'un autre utilisateur", async () => {

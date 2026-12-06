@@ -13,7 +13,7 @@ import {
   Res,
 } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
-import type { Task, TaskListResponse, TrashResponse } from "@focus/contracts";
+import type { Task, TaskBulkResult, TaskListResponse, TrashResponse } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { TasksService } from "./tasks.service";
@@ -53,6 +53,14 @@ export class TasksController {
   @Get("trash")
   trash(@CurrentAuth() auth: AuthContext): Promise<TrashResponse> {
     return this.tasks.trash(auth);
+  }
+
+  // RF-30 : action groupée sur une sélection (compléter, statut, priorité,
+  // déplacer, supprimer). Déclarée avant `:id` comme les autres routes littérales.
+  @Post("bulk")
+  @HttpCode(200)
+  bulk(@CurrentAuth() auth: AuthContext, @Body() body: unknown): Promise<TaskBulkResult> {
+    return this.tasks.bulk(auth, body);
   }
 
   @Patch("order")

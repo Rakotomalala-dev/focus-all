@@ -3,12 +3,13 @@ import {
   TASK_STATUSES,
   type DueFilter,
   type Task,
+  type TaskBulk,
   type TaskListQuery,
   type TaskPriority,
   type TaskSort,
   type TaskStatus,
 } from "@focus/contracts";
-import { AppText, Card, useFocusTheme } from "@focus/ui";
+import { AppText, Card, CONTENT_MAX_WIDTH, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,7 @@ import { useSession } from "../../auth/api/use-auth";
 import { useProjects } from "../../projects/api/use-projects";
 import { useEnsureTags, useTags } from "../../tags/api/use-tags";
 import {
+  useBulkTasks,
   useCreateTask,
   useEmptyInbox,
   useReorderTasks,
@@ -77,6 +79,10 @@ export function TasksScreen() {
   // RF-36 : la sélection au clavier vit dans l'écran. `j`/`k` la déplacent,
   // `x` et Entrée agissent dessus, Échap la retire sans toucher aux filtres.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // RF-30 : sélection multiple pour les actions groupées.
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const bulk = useBulkTasks();
   const searchRef = useRef<TextInput>(null);
   const composerRef = useRef<TextInput>(null);
 
@@ -222,6 +228,27 @@ export function TasksScreen() {
     setComposerText("");
   }
 
+  function toggleSelection(task: Task): void {
+    setSelectedIds((current) =>
+      current.includes(task.id)
+        ? current.filter((id) => id !== task.id)
+        : [...current, task.id],
+    );
+  }
+
+  // RF-30 : une seule requête par action ; la sélection est vidée au succès.
+  function runBulk(command: TaskBulk): void {
+    if (command.ids.length === 0) {
+      return;
+    }
+    bulk.mutate(command, {
+      onSuccess: () => {
+        setSelectedIds([]);
+        setSelectionMode(false);
+      },
+    });
+  }
+
   function moveTo(from: number, to: number): void {
     const items = tasksQuery.data?.items ?? [];
     const ids = moveItem(items, from, to).map((item) => item.id);
@@ -328,6 +355,8 @@ export function TasksScreen() {
                       }}
                       onLongPress={() => setReorderMode(true)}
                       isPending={setStatus.isPending}
+                      isSelected={selectedIds.includes(item.id)}
+                      onSelect={selectionMode ? toggleSelection : undefined}
                     />
                   </View>
                   {reorderMode ? (
@@ -385,6 +414,9 @@ export function TasksScreen() {
       style={{ flex: 1 }}
       contentContainerStyle={{
         flexGrow: 1,
+        width: "100%",
+        maxWidth: CONTENT_MAX_WIDTH,
+        alignSelf: "center",
         padding: isWeb ? theme.spacing["2xl"] : theme.spacing.md,
         gap: theme.spacing.md,
         backgroundColor: theme.colors.bg.canvas,
@@ -418,6 +450,32 @@ export function TasksScreen() {
               {t("tasks.count", { count: tasksQuery.data?.items.length ?? 0 })}
             </AppText>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")
+            }
+            onPress={() => {
+              setSelectionMode((value) => !value);
+              setSelectedIds([]);
+            }}
+            style={{
+              minHeight: 44,
+              paddingHorizontal: theme.spacing.md,
+              justifyContent: "center",
+              borderRadius: theme.radii.pill,
+              borderWidth: theme.border.width,
+              borderColor: selectionMode ? theme.colors.accent : theme.colors.border,
+              backgroundColor: selectionMode
+                ? theme.colors.bg.surface
+                : theme.colors.bg.surfaceAlt,
+            }}
+          >
+            <AppText tone="muted" style={{ fontSize: 13 }}>
+              {selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")}
+            </AppText>
+          </Pressable>
         </View>
 
         {isWeb ? null : (
@@ -774,6 +832,77 @@ export function TasksScreen() {
             </DashboardCard>
           ) : null}
         </View>
+
+        {selectionMode ? (
+          <DashboardCard style={{ gap: theme.spacing.sm }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: theme.spacing.sm,
+              }}
+            >
+              <AppText tone="title">
+                {t("tasks.selection.count", { count: selectedIds.length })}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("tasks.selection.clear")}
+                onPress={() => setSelectedIds([])}
+                style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.sm }}
+              >
+                <AppText tone="muted">{t("tasks.selection.clear")}</AppText>
+              </Pressable>
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
+                <Chip
+                  label={t("tasks.selection.complete")}
+                  selected={false}
+                  onPress={() => runBulk({ action: "COMPLETE", ids: [...selectedIds] })}
+                />
+                {TASK_PRIORITIES.map((priority) => (
+                  <Chip
+                    key={priority}
+                    label={`${t("tasks.selection.priority")} · ${t(`tasks.priority.${priority}`)}`}
+                    selected={false}
+                    onPress={() =>
+                      runBulk({ action: "PRIORITY", priority, ids: [...selectedIds] })
+                    }
+                  />
+                ))}
+                {projects.map((project) => (
+                  <Chip
+                    key={project.id}
+                    label={`${t("tasks.selection.move")} · ${project.name}`}
+                    selected={false}
+                    onPress={() =>
+                      runBulk({ action: "MOVE", projectId: project.id, ids: [...selectedIds] })
+                    }
+                  />
+                ))}
+                <Chip
+                  label={`${t("tasks.selection.move")} · ${t("tasks.selection.inbox")}`}
+                  selected={false}
+                  onPress={() => runBulk({ action: "MOVE", projectId: null, ids: [...selectedIds] })}
+                />
+                <Chip
+                  label={t("tasks.selection.delete")}
+                  selected={false}
+                  onPress={() => runBulk({ action: "DELETE", ids: [...selectedIds] })}
+                />
+              </View>
+            </ScrollView>
+
+            {bulk.isError ? (
+              <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+                {t(appErrorMessageKey(bulk.error))}
+              </AppText>
+            ) : null}
+          </DashboardCard>
+        ) : null}
 
         {renderBody()}
       </View>

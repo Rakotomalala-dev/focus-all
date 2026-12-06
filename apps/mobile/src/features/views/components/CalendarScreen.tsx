@@ -310,7 +310,7 @@ export function CalendarScreen() {
   }
 
   return (
-    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
+    <Screen>
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         {renderHeader()}
         {renderBody()}

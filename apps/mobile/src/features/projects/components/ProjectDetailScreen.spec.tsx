@@ -21,6 +21,10 @@ vi.mock("../api/use-projects", () => ({
   useProjects: () => mocks.useProjects(),
   useUpdateProject: () => ({ ...mocks.updateResult, mutateAsync: mocks.updateMutateAsync }),
   useDeleteProject: () => ({ ...mocks.deleteResult, mutateAsync: mocks.deleteMutateAsync }),
+  useProjectSections: () => ({ status: "success", data: [] }),
+  useCreateProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useRenameProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useDeleteProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
 }));
 
 const PROJECT: Project = {

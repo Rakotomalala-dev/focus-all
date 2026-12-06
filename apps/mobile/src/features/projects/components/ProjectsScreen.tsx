@@ -228,7 +228,7 @@ export function ProjectsScreen() {
   }
 
   return (
-    <Screen style={isWeb ? { padding: theme.spacing["2xl"] } : undefined}>
+    <Screen>
       <View style={{ flex: 1, gap: theme.spacing.lg }}>
         <View style={{ gap: theme.spacing.xs }}>
           <AppText tone="display">{t("projects.title")}</AppText>

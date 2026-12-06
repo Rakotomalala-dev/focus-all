@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import {
   MAX_SUBTASKS,
   inboxEmptySchema,
+  taskBulkSchema,
   taskDraftSchema,
   taskListQuerySchema,
   taskOrderSchema,
@@ -10,8 +11,10 @@ import {
   versionQuerySchema,
   type RecurrenceMode,
   type Task,
+  type TaskBulkResult,
   type TaskDraft,
   type TaskListResponse,
+  type TaskUpdate,
   type TrashResponse,
 } from "@focus/contracts";
 import { DomainError } from "../../common/domain-error";
@@ -154,6 +157,15 @@ export class TasksService {
       }
       if (project.archivedAt !== null) {
         throw new DomainError("task.project_archived");
+      }
+    }
+
+    // RF-13 : une section n'existe que dans son projet ; hors projet, ou dans
+    // un autre projet, la demande est rejetée plutôt que silencieusement ignorée.
+    if (draft.sectionId !== undefined && draft.sectionId !== null) {
+      const section = await this.projects.findSection(draft.sectionId, auth.workspaceId);
+      if (section === undefined || section.projectId !== projectId) {
+        throw new DomainError("task.section_invalid");
       }
     }
 
@@ -313,6 +325,7 @@ export class TasksService {
       ...(fields.title === undefined ? {} : { title: fields.title }),
       ...(fields.description === undefined ? {} : { description: fields.description }),
       ...(fields.projectId === undefined ? {} : { projectId: fields.projectId }),
+      ...(fields.sectionId === undefined ? {} : { sectionId: fields.sectionId }),
       ...(fields.dueDate === undefined ? {} : { dueDate: fields.dueDate }),
       ...(fields.dueTime === undefined ? {} : { dueTime: fields.dueTime }),
       ...(fields.startDate === undefined ? {} : { startDate: fields.startDate }),
@@ -388,6 +401,23 @@ export class TasksService {
       if (project.archivedAt !== null) {
         throw new DomainError("task.project_archived");
       }
+    }
+
+    // RF-13 : la section doit appartenir au projet final de la tâche.
+    if (fields.sectionId !== undefined) {
+      if (fields.sectionId === null) {
+        patch.sectionId = null;
+      } else {
+        const section = await this.projects.findSection(fields.sectionId, auth.workspaceId);
+        if (section === undefined || section.projectId !== projectId) {
+          throw new DomainError("task.section_invalid");
+        }
+        patch.sectionId = section.id;
+      }
+    } else if (patch.projectId !== undefined && patch.projectId !== existing.projectId) {
+      // Changer de projet (ou revenir dans l'Inbox) détache la section : elle
+      // appartenait à l'ancien projet, la garder créerait un lien incohérent.
+      patch.sectionId = null;
     }
 
     return patch;
@@ -496,5 +526,46 @@ export class TasksService {
       this.projects.listDeleted(auth.workspaceId),
     ]);
     return { tasks: [...tasks], projects: [...projects] };
+  }
+
+  // RF-30 : action groupée. Le lot est résolu en entier avant la première
+  // écriture : une tâche inconnue ou d'un autre workspace fait échouer la
+  // requête sans laisser un lot à moitié appliqué. Chaque tâche passe ensuite
+  // par le chemin de mise à jour normal, donc récurrence, rappels et journal de
+  // sync restent identiques à une modification unitaire.
+  async bulk(auth: AuthContext, rawBody: unknown): Promise<TaskBulkResult> {
+    const parsed = taskBulkSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    const command = parsed.data;
+    // Un identifiant répété ne compte qu'une fois dans le lot.
+    const ids = [...new Set(command.ids)];
+    const tasks: Task[] = [];
+    for (const id of ids) {
+      tasks.push(await this.findById(auth, id));
+    }
+
+    if (command.action === "DELETE") {
+      for (const task of tasks) {
+        await this.remove(auth, task.id, { version: task.version }, undefined);
+      }
+      return { updated: tasks.length };
+    }
+
+    const patch: TaskUpdate =
+      command.action === "COMPLETE"
+        ? { status: "DONE" }
+        : command.action === "STATUS"
+          ? { status: command.status }
+          : command.action === "PRIORITY"
+            ? { priority: command.priority }
+            : { projectId: command.projectId };
+
+    for (const task of tasks) {
+      await this.update(auth, task.id, { ...patch, version: task.version }, undefined);
+    }
+    return { updated: tasks.length };
   }
 }

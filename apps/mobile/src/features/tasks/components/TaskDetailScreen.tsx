@@ -27,7 +27,7 @@ import {
 } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import type { TaskPatchInput } from "../../../data/tasks/task-repository";
-import { useProjects } from "../../projects/api/use-projects";
+import { useProjectSections, useProjects } from "../../projects/api/use-projects";
 import { useEnsureTags, useTags } from "../../tags/api/use-tags";
 import {
   useCreateTask,
@@ -149,6 +149,8 @@ function TaskEditForm({ task }: { readonly task: Task }) {
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [projectId, setProjectId] = useState<string | null>(task.projectId ?? null);
+  // RF-13 : section du projet courant, détachée dès que le projet change.
+  const [sectionId, setSectionId] = useState<string | null>(task.sectionId);
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task.dueTime ?? "");
   const [startDate, setStartDate] = useState(task.startDate ?? "");
@@ -177,6 +179,8 @@ function TaskEditForm({ task }: { readonly task: Task }) {
 
   const tags = tagsQuery.status === "success" ? tagsQuery.data : [];
   const projects = projectsQuery.status === "success" ? projectsQuery.data : [];
+  const sectionsQuery = useProjectSections(projectId ?? undefined);
+  const sections = sectionsQuery.status === "success" ? sectionsQuery.data : [];
   const subtasks = subtasksQuery.status === "success" ? subtasksQuery.data.items : [];
   const allSubtasksDone =
     subtasks.length > 0 && subtasks.every((subtask) => subtask.status === "DONE");
@@ -192,6 +196,12 @@ function TaskEditForm({ task }: { readonly task: Task }) {
           : ensureTags.isError
             ? appErrorMessageKey(ensureTags.error)
             : null);
+
+  function selectProject(next: string | null): void {
+    setProjectId(next);
+    // Une section n'existe que dans son projet : changer de projet la détache.
+    setSectionId(null);
+  }
 
   function formatDescription(action: MarkdownAction): void {
     const edit = applyMarkdownAction(description, descriptionSelection, action);
@@ -225,6 +235,7 @@ function TaskEditForm({ task }: { readonly task: Task }) {
       status,
       priority,
       projectId,
+      sectionId,
       dueDate: dueDate.length === 0 ? null : dueDate,
       dueTime: dueTime.length === 0 ? null : dueTime,
       startDate: startDate.length === 0 ? null : startDate,
@@ -419,17 +430,39 @@ function TaskEditForm({ task }: { readonly task: Task }) {
             <Choice
               label={t("tasks.detail.inbox")}
               selected={projectId === null}
-              onPress={() => setProjectId(null)}
+              onPress={() => selectProject(null)}
             />
             {projects.map((project) => (
               <Choice
                 key={project.id}
                 label={project.name}
                 selected={projectId === project.id}
-                onPress={() => setProjectId(project.id)}
+                onPress={() => selectProject(project.id)}
               />
             ))}
           </View>
+        </Section>
+
+        <Section title={t("tasks.detail.fields.section")}>
+          {projectId === null ? (
+            <AppText tone="muted">{t("tasks.detail.sectionNone")}</AppText>
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+              <Choice
+                label={t("tasks.detail.sectionNone")}
+                selected={sectionId === null}
+                onPress={() => setSectionId(null)}
+              />
+              {sections.map((section) => (
+                <Choice
+                  key={section.id}
+                  label={section.name}
+                  selected={sectionId === section.id}
+                  onPress={() => setSectionId(section.id)}
+                />
+              ))}
+            </View>
+          )}
         </Section>
 
         <Section title={t("tasks.detail.fields.dueDate")}>
@@ -718,6 +751,7 @@ function TaskEditForm({ task }: { readonly task: Task }) {
           {confirmDelete ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={t("tasks.detail.cancel")}
               onPress={() => setConfirmDelete(false)}
               style={{ minHeight: 40, alignItems: "center", justifyContent: "center" }}
             >

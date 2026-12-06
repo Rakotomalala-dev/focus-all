@@ -1,9 +1,10 @@
-import type { Project, ProjectDraftInput } from "@focus/contracts";
+import type { Project, ProjectDraftInput, ProjectSection } from "@focus/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ProjectPatchInput } from "../../../data/projects/project-repository";
 import { projectRepository } from "../../../data/projects/project-repository-instance";
 
 const PROJECT_LIST_KEY = ["projects", "list"] as const;
+const PROJECT_SECTIONS_KEY = ["projects", "sections"] as const;
 
 export function useProjects() {
   return useQuery({
@@ -49,6 +50,48 @@ export function useReorderProjects() {
     mutationFn: (ids: readonly string[]) => projectRepository.reorder(ids),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: PROJECT_LIST_KEY });
+    },
+  });
+}
+
+// RF-13 : les sections sont des métadonnées de projet ; une suppression change
+// aussi le `sectionId` des tâches concernées, donc les listes sont invalidées.
+export function useProjectSections(projectId: string | undefined) {
+  return useQuery({
+    queryKey: [...PROJECT_SECTIONS_KEY, projectId],
+    queryFn: () => projectRepository.listSections(projectId ?? ""),
+    enabled: projectId !== undefined,
+  });
+}
+
+export function useCreateProjectSection(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => projectRepository.createSection(projectId, name),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: PROJECT_SECTIONS_KEY });
+    },
+  });
+}
+
+export function useRenameProjectSection(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { readonly section: ProjectSection; readonly name: string }) =>
+      projectRepository.renameSection(projectId, input.section.id, input.name),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: PROJECT_SECTIONS_KEY });
+    },
+  });
+}
+
+export function useDeleteProjectSection(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sectionId: string) => projectRepository.removeSection(projectId, sectionId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: PROJECT_SECTIONS_KEY });
+      await queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

@@ -217,12 +217,15 @@ export async function startTestApi(): Promise<TestApi> {
       ...(body === undefined ? {} : { body }),
     });
     const text = await response.text();
+    const contentType = response.headers.get("content-type");
+    const isJson = (contentType ?? "").includes("json");
 
     return {
       status: response.status,
-      contentType: response.headers.get("content-type"),
+      contentType,
       headers: response.headers,
-      body: text.length > 0 ? JSON.parse(text) : null,
+      // Un export CSV n'est pas du JSON : le corps reste du texte brut.
+      body: text.length === 0 ? null : isJson ? JSON.parse(text) : text,
     };
   }
 

@@ -33,6 +33,7 @@ function storedTask(id: string, workspaceId: string, sortOrder: string): StoredT
     title: `tâche ${id.slice(-1)}`,
     priority: "NONE",
     status: "TODO",
+    sectionId: null,
     sortOrder,
     version: 0,
     completedAt: null,

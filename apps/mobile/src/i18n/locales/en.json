@@ -148,6 +148,7 @@
       "export": "Export my data",
       "exportPreparing": "Export is being prepared. The link will be valid for 24 hours.",
       "downloadExport": "Download export (24 h)",
+      "downloadExportCsv": "Download CSV export (24 h)",
       "exportExpired": "This link has expired. Start a new export.",
       "exportFailed": "The export could not be prepared.",
       "exportError": "Export is not possible right now.",
@@ -393,6 +394,17 @@
       "submit": "Create",
       "invalid": "The name must contain between 1 and 80 characters."
     },
+    "sections": {
+      "title": "Sections",
+      "hint": "Group the project's tasks (“To do”, “Waiting for client”).",
+      "empty": "No section yet.",
+      "add": "Add a section",
+      "name": "Section name",
+      "rename": "Rename the section",
+      "save": "Save name",
+      "remove": "Delete the section",
+      "confirmRemove": "Confirm"
+    },
     "detail": {
       "title": "Edit project",
       "save": "Save",
@@ -431,6 +443,21 @@
   },
   "tasks": {
     "title": "My tasks",
+    "selection": {
+      "start": "Select",
+      "stop": "Clear selection",
+      "count_one": "{{count}} task selected",
+      "count_other": "{{count}} tasks selected",
+      "toggle": "Select the task “{{title}}”",
+      "complete": "Complete",
+      "priority": "Priority",
+      "move": "Move",
+      "inbox": "Inbox",
+      "delete": "Delete",
+      "clear": "Deselect all",
+      "error": "The bulk action failed.",
+      "empty": "Select at least one task."
+    },
     "count_one": "{{count}} task",
     "count_other": "{{count}} tasks",
     "loading": "Loading tasks…",
@@ -534,8 +561,10 @@
         "estimate": "Estimate (minutes)",
         "tags": "Tags",
         "reminders": "Reminders",
-        "reminderOffsets": "Reminders relative to the due date"
+        "reminderOffsets": "Reminders relative to the due date",
+        "section": "Section"
       },
+      "sectionNone": "No section",
       "inbox": "Inbox",
       "richTextHint": "Limited Markdown: **bold**, *italic*, - lists, - [ ] checkboxes, [link](url).",
       "markdown": {
