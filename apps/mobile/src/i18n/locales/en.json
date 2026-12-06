@@ -52,6 +52,77 @@
       "mismatch": "The two passwords do not match."
     }
   },
+  "canvas": {
+    "title": "Component Canvas",
+    "hint": "Browse the design system components: drag to pan, scroll to zoom.",
+    "groups": {
+      "text": "Texts",
+      "cards": "Cards",
+      "screens": "Screens",
+      "web": "Web Components",
+      "navigation": "Navigation",
+      "notifications": "Notifications",
+      "focus": "Focus / Pomodoro"
+    },
+    "components": {
+      "appText": "AppText",
+      "card": "Card",
+      "screen": "Screen",
+      "dashboardCard": "DashboardCard",
+      "dashboardStat": "DashboardStat",
+      "bottomBar": "BottomBar",
+      "webShell": "WebShell",
+      "topbar": "Topbar",
+      "sidebar": "Sidebar",
+      "navLink": "NavLink",
+      "userProfile": "UserProfile",
+      "toggleRow": "ToggleRow",
+      "sectionAction": "SectionAction",
+      "durationField": "DurationField",
+      "actionButton": "ActionButton",
+      "pomodoroScreen": "PomodoroScreen",
+      "notificationsSection": "NotificationsSection",
+      "shortcutSheet": "ShortcutSheet"
+    },
+    "examples": {
+      "display": "Display — Main screen title",
+      "title": "Title — Section or subtitle",
+      "body": "Body — Text paragraph",
+      "muted": "Muted — Secondary text",
+      "bodyShort": "Short text in body tone.",
+      "cardTitle": "Card title",
+      "cardBody": "Card description or content.",
+      "screenTitle": "Screen title",
+      "screenBody": "Screen content in read mode."
+    },
+    "shortcuts": {
+      "open": "Shortcuts",
+      "title": "Keyboard shortcuts",
+      "subtitle": "Navigate and edit quickly.",
+      "close": "Close",
+      "keys": {
+        "enter": "Enter",
+        "escape": "Esc"
+      },
+      "groups": {
+        "navigation": "Navigation",
+        "editing": "Editing",
+        "focus": "Filtering"
+      },
+      "items": {
+        "today": "Today view",
+        "upcoming": "Upcoming view",
+        "calendar": "Calendar view",
+        "kanban": "Kanban view",
+        "eisenhower": "Eisenhower view",
+        "create": "Create a task",
+        "complete": "Check the task",
+        "search": "Search",
+        "openTask": "Open the task",
+        "closeSheet": "Close the sheet"
+      }
+    }
+  },
   "settings": {
     "open": "Settings",
     "back": "Back",

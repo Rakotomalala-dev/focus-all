@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { BottomBar } from "../src/components/native/BottomBar";
-import { WebShell } from "../src/components/web/WebShell";
+import WebShell from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
 import { useSessionStore } from "../src/data/auth/session-store";
 import { startConnectionWatcher } from "../src/data/offline/connection-store";
@@ -90,6 +90,7 @@ export default function RootLayout() {
       <Stack.Screen name="views/eisenhower" options={{ title: t("views.eisenhower.title") }} />
       <Stack.Screen name="projects/index" options={{ title: t("projects.title") }} />
       <Stack.Screen name="projects/[id]" options={{ title: t("projects.detail.title") }} />
+      <Stack.Screen name="canvas" options={{ title: "Canvas" }} />
     </Stack>
   );
 

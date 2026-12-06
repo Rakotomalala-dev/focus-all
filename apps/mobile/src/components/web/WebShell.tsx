@@ -557,7 +557,7 @@ export type WebShellProps = {
   readonly children: ReactNode;
 };
 
-export function WebShell({ children }: WebShellProps) {
+export default function WebShell({ children }: WebShellProps) {
   const theme = useFocusTheme();
   const pathname = usePathname();
   const router = useRouter();

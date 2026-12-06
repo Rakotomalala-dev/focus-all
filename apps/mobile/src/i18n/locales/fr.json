@@ -52,6 +52,77 @@
       "mismatch": "Les deux mots de passe ne correspondent pas."
     }
   },
+  "canvas": {
+    "title": "Canvas des composants",
+    "hint": "Parcourir les composants du design system : glisser pour panorer, molette pour zoomer.",
+    "groups": {
+      "text": "Textes",
+      "cards": "Cartes",
+      "screens": "Écrans",
+      "web": "Composants Web",
+      "navigation": "Navigation",
+      "notifications": "Notifications",
+      "focus": "Focus / Pomodoro"
+    },
+    "components": {
+      "appText": "AppText",
+      "card": "Card",
+      "screen": "Screen",
+      "dashboardCard": "DashboardCard",
+      "dashboardStat": "DashboardStat",
+      "bottomBar": "BottomBar",
+      "webShell": "WebShell",
+      "topbar": "Topbar",
+      "sidebar": "Sidebar",
+      "navLink": "NavLink",
+      "userProfile": "UserProfile",
+      "toggleRow": "ToggleRow",
+      "sectionAction": "SectionAction",
+      "durationField": "DurationField",
+      "actionButton": "ActionButton",
+      "pomodoroScreen": "PomodoroScreen",
+      "notificationsSection": "NotificationsSection",
+      "shortcutSheet": "ShortcutSheet"
+    },
+    "examples": {
+      "display": "Display — Titre principal de l'écran",
+      "title": "Title — Sous-titre ou section",
+      "body": "Body — Paragraphe de texte",
+      "muted": "Muted — Texte secondaire",
+      "bodyShort": "Texte court en mode body.",
+      "cardTitle": "Titre de la carte",
+      "cardBody": "Description ou contenu de la carte.",
+      "screenTitle": "Titre de l'écran",
+      "screenBody": "Contenu de l'écran en mode lecture."
+    },
+    "shortcuts": {
+      "open": "Raccourcis",
+      "title": "Raccourcis clavier",
+      "subtitle": "Naviguez et éditez rapidement.",
+      "close": "Fermer",
+      "keys": {
+        "enter": "Entrée",
+        "escape": "Échap"
+      },
+      "groups": {
+        "navigation": "Navigation",
+        "editing": "Édition",
+        "focus": "Filtrage"
+      },
+      "items": {
+        "today": "Vue Aujourd'hui",
+        "upcoming": "Vue Prochain",
+        "calendar": "Vue Calendrier",
+        "kanban": "Vue Kanban",
+        "eisenhower": "Vue Eisenhower",
+        "create": "Créer une tâche",
+        "complete": "Cocher la tâche",
+        "search": "Rechercher",
+        "openTask": "Ouvrir la tâche",
+        "closeSheet": "Fermer la feuille"
+      }
+    }
+  },
   "settings": {
     "open": "Réglages",
     "back": "Retour",

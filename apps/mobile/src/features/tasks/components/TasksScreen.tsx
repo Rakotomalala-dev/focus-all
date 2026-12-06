@@ -385,6 +385,9 @@ export function TasksScreen() {
       style={{ flex: 1 }}
       contentContainerStyle={{
         flexGrow: 1,
+        width: "100%",
+        maxWidth: 1120,
+        alignSelf: "center",
         padding: isWeb ? theme.spacing["2xl"] : theme.spacing.md,
         gap: theme.spacing.md,
         backgroundColor: theme.colors.bg.canvas,

@@ -33,7 +33,7 @@ const TABS: readonly Tab[] = [
 // Une fiche détaillée (`/projects/:id`, `/tasks/:id`) doit garder son onglet
 // parent actif ; `/` ne se compare pas par préfixe, sinon il serait actif
 // partout. Une tâche ouverte appartient à « Mes tâches ».
-function isActiveTab(pathname: string, href: Tab["href"]): boolean {
+export default function isActiveTab(pathname: string, href: Tab["href"]): boolean {
   if (href === "/") {
     return pathname === "/" || pathname.startsWith("/tasks/");
   }

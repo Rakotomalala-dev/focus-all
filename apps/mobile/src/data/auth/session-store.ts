@@ -6,7 +6,7 @@ import { clearTokens, writeTokens } from "./token-storage";
 // client ; tout le reste de l'état serveur appartient à TanStack Query.
 export type SessionStatus = "loading" | "signedOut" | "signedIn";
 
-type SessionState = {
+export type SessionState = {
   readonly status: SessionStatus;
   readonly tokens: AuthTokens | null;
   readonly user: MeResponse | null;
@@ -48,3 +48,6 @@ export const useSessionStore = create<SessionState>((set) => ({
     set({ status: "signedOut", tokens: null, user: null });
   },
 }));
+
+
+export default useSessionStore
