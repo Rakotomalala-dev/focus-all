@@ -9,7 +9,7 @@ import {
   type TaskSort,
   type TaskStatus,
 } from "@focus/contracts";
-import { AppText, Card, CONTENT_MAX_WIDTH, useFocusTheme } from "@focus/ui";
+import { AppText, Card, CONTENT_MAX_WIDTH, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,7 +24,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react-native";
-import { DashboardCard } from "../../../components/web/DashboardCard";
+import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useSession } from "../../auth/api/use-auth";
 import { useProjects } from "../../projects/api/use-projects";
@@ -408,21 +408,16 @@ export function TasksScreen() {
 
   const projects = projectsQuery.status === "success" ? projectsQuery.data : [];
   const tags = tagsQuery.status === "success" ? tagsQuery.data : [];
+  const visibleTasks = tasksQuery.status === "success" ? tasksQuery.data.items : [];
+  const doneCount = visibleTasks.filter((task) => task.status === "DONE").length;
+  const highPriorityCount = visibleTasks.filter(
+    (task) => task.priority === "HIGH" || task.priority === "URGENT",
+  ).length;
+  const activeProjectCount = projects.filter((project) => project.archivedAt === null).length;
 
   return (
-    <ScrollView
+    <Screen
       style={{ flex: 1 }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        width: "100%",
-        maxWidth: CONTENT_MAX_WIDTH,
-        alignSelf: "center",
-        padding: isWeb ? theme.spacing["2xl"] : theme.spacing.md,
-        gap: theme.spacing.md,
-        backgroundColor: theme.colors.bg.canvas,
-      }}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
     >
       <View style={{ flex: 1, gap: theme.spacing.md }}>
         <View
@@ -500,7 +495,22 @@ export function TasksScreen() {
             </View>
           </ScrollView>
         )}
-
+        {isWeb ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.visible")} value={visibleTasks.length} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.done")} value={doneCount} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.high")} value={highPriorityCount} />
+            </DashboardCard>
+            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
+              <DashboardStat label={t("web.stats.projects")} value={activeProjectCount} />
+            </DashboardCard>
+          </View>
+        ) : null}
         {/* Création : une zone dédiée, séparée de la recherche et des filtres. */}
         <DashboardCard style={{ gap: theme.spacing.sm }}>
           <TaskComposer
@@ -906,7 +916,7 @@ export function TasksScreen() {
 
         {renderBody()}
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 

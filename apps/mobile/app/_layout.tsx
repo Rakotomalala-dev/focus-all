@@ -1,12 +1,12 @@
 import "../src/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { FocusThemeProvider, useFocusTheme } from "@focus/ui";
+import { AppText, FocusThemeProvider, useFocusTheme } from "@focus/ui";
 import { Stack, usePathname } from "expo-router";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef } from "react";
+import { createElement, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Image, Platform, View } from "react-native";
 import { BottomBar } from "../src/components/native/BottomBar";
 import { WebShell } from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
@@ -16,6 +16,9 @@ import { queryClient } from "../src/data/query-client";
 import { trackTelemetry } from "../src/data/telemetry/telemetry";
 import { useFocusCycleExpiry } from "../src/features/focus";
 import { useOfflineSync } from "../src/features/offline";
+import Titlebar from "../src/components/layout/Titlebar";
+import { isTauri } from "@tauri-apps/api/core";
+const Logo = require("../assets/images/logo.png")
 
 // Le bootstrap hors ligne vit sous le QueryClientProvider : il publie l'état
 // de synchronisation lu par le bandeau global.
@@ -46,7 +49,11 @@ export default function RootLayout() {
   const isAuthRoute = pathname === "/login" || pathname === "/reset-password";
   const withWebShell = isWeb && sessionStatus === "signedIn" && !isAuthRoute;
   const hydrationStarted = useRef(false);
+  const isDesktopApp = Platform.OS === "web" && isTauri();
 
+  const isAuthenticated = useSessionStore(
+    (state) => state.tokens !== null
+  );
   useEffect(() => {
     if (hydrationStarted.current) {
       return;
@@ -70,6 +77,20 @@ export default function RootLayout() {
   if (!fontsLoaded) {
     return null;
   }
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !isTauri()) return;
+
+    const preventContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+    };
+
+    document.addEventListener("contextmenu", preventContextMenu);
+
+    return () => {
+      document.removeEventListener("contextmenu", preventContextMenu);
+    };
+  }, []);
 
   const stack = (
     <Stack screenOptions={{ headerShown: false }}>
@@ -104,7 +125,68 @@ export default function RootLayout() {
         />
         <View style={{ flex: 1 }}>
           <OfflineBridge />
+          {isDesktopApp && !isAuthenticated &&
+            <View>
+              {/* Zone de déplacement native Tauri */}
+              {createElement("div", {
+                "data-tauri-drag-region": "",
+                style: {
+                  height: 50,
+                  maxWidth: "91%",
+                  cursor: "default",
+                  userSelect: "none",
+                  marginBottom: -50,
+                  zIndex: 50
+                },
+              })}
+              <View style={{ width: "100%", flexDirection: "row", justifyContent: "space-between" }}>
+
+
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: themes.spacing.md,
+                    minHeight: 40,
+                    paddingLeft: 5
+                  }}
+                >
+
+                  <Image
+                    source={Logo}
+                    style={{ width: 32, height: 32, }}
+                    resizeMode="contain"
+                  />
+
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AppText tone="title" style={{ fontSize: 15 }}>
+                      {t("app.name")}
+                    </AppText>
+
+                    <AppText tone="muted" style={{ fontSize: 9, marginTop: -10, color: themes.colors.text.purple }}>
+                      authentification
+                    </AppText>
+                  </View>
+                </View>
+                <View style={{marginLeft:-50}}>
+                  <Titlebar />
+                </View>
+
+              </View>
+            </View>}
           <FocusCycleBridge />
+          {/* Zone de déplacement native Tauri */}
+          {createElement("div", {
+            "data-tauri-drag-region": "",
+            style: {
+              height: 20,
+              maxWidth: "91%",
+              cursor: "default",
+              userSelect: "none",
+              marginBottom: -20,
+              zIndex: 50
+            },
+          })}
           {withWebShell ? (
             <WebShell>{stack}</WebShell>
           ) : (

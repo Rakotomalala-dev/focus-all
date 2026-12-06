@@ -4,15 +4,19 @@
   "description": "Capacités minimales du bureau : fenêtre principale, autostart, notifications natives, raccourcis globaux et mises à jour.",
   "windows": ["main"],
   "permissions": [
-    "core:default",
-    "core:window:allow-show",
-    "core:window:allow-hide",
-    "core:window:allow-set-focus",
-    "autostart:default",
-    "notification:default",
-    "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister",
-    "global-shortcut:allow-is-registered",
-    "updater:default"
-  ]
+  "core:default",
+  "core:window:allow-show",
+  "core:window:allow-hide",
+  "core:window:allow-set-focus",
+  "core:window:allow-minimize",
+  "core:window:allow-toggle-maximize",
+  "core:window:allow-close",
+  "core:window:allow-start-dragging",
+  "autostart:default",
+  "notification:default",
+  "global-shortcut:allow-register",
+  "global-shortcut:allow-unregister",
+  "global-shortcut:allow-is-registered",
+  "updater:default"
+]
 }

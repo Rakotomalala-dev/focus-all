@@ -1,9 +1,10 @@
 import { AppText, useFocusTheme } from "@focus/ui";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useConnectionStore } from "../../../data/offline/connection-store";
 import { Cable, Unplug } from "lucide-react-native";
+import { isTauri } from "@tauri-apps/api/core";
 
 // RF-61 : un bandeau permanent indique l'état de connexion et la date de la
 // dernière synchronisation. Il vit hors des écrans pour rester visible partout,
@@ -31,9 +32,53 @@ export function ConnectionBanner() {
         : syncStatus === "error"
           ? t("offline.banner.syncError", { date: lastSync })
           : t("offline.banner.online", { date: lastSync });
-
+const isDesktopApp = Platform.OS === "web" && isTauri();
   return (
-    <SafeAreaView
+    <>
+     {isDesktopApp ? <SafeAreaView
+      edges={["top"]}
+      style={{
+        paddingHorizontal: theme.spacing.md,
+        paddingVertical: theme.spacing.sm,
+        borderRadius: 10,
+        // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
+        // d'imposer sa largeur de texte à toute la barre.
+        flexShrink: 1,
+        minWidth: 0,
+      }}
+    >
+      <View
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={message}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.spacing.sm,
+          justifyContent: "center",
+          // Le bandeau vit dans la topbar : il doit pouvoir rétrécir au lieu
+          // d'imposer sa largeur de texte à toute la barre.
+          flexShrink: 1,
+          minWidth: 0,
+        }}
+      >
+        {isOnline ? (
+          <Cable size={16} color={theme.colors.accent} strokeWidth={1.9} />
+        ) : (
+          <Unplug size={16} color={theme.colors.bg.surface} strokeWidth={1.9} />
+        )}
+        <AppText
+          tone="muted"
+          numberOfLines={1}
+          style={{
+            color: isOnline ? theme.colors.text.muted : theme.colors.text.purple,
+            flexShrink: 1,
+          }}
+        >
+          {message}
+        </AppText>
+      </View>
+    </SafeAreaView> : <SafeAreaView
       edges={["top"]}
       style={{
         backgroundColor: isOnline ? theme.colors.bg.canvas : theme.colors.state.warning,
@@ -77,6 +122,8 @@ export function ConnectionBanner() {
           {message}
         </AppText>
       </View>
-    </SafeAreaView>
+    </SafeAreaView>}
+    </>
+    
   );
 }

@@ -8,9 +8,11 @@ import { useTranslation } from "react-i18next";
 
 import {
   ActivityIndicator,
+  Image,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   TextInput,
   useWindowDimensions,
   View,
@@ -28,6 +30,7 @@ import { detectTimezone } from "../../../data/device/timezone";
 
 import { useLogin, useRegister, useRequestPasswordReset } from "../api/use-auth";
 
+
 type AuthMode = "login" | "register" | "forgot";
 
 type AuthForm = {
@@ -35,6 +38,8 @@ type AuthForm = {
   readonly password: string;
   readonly displayName: string;
 };
+
+const Logo = require("../../../../assets/images/logo.png")
 
 type MessageKey =
   | AppErrorMessageKey
@@ -300,9 +305,9 @@ export function AuthScreen() {
           backgroundColor: theme.colors.bg.surface,
           ...(isWide
             ? {
-                minHeight: 620,
-                boxShadow: theme.elevation.lg.boxShadow,
-              }
+              minHeight: 620,
+              boxShadow: theme.elevation.lg.boxShadow,
+            }
             : {}),
         }}
       >
@@ -316,46 +321,6 @@ export function AuthScreen() {
             gap: 28,
           }}
         >
-          {/* BRAND */}
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 11,
-            }}
-          >
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 13,
-                backgroundColor: theme.colors.accent,
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Sparkles size={22} color={onAccent} />
-            </View>
-
-            <View>
-              <AppText
-                tone="title"
-                style={{
-                  fontWeight: "800",
-                  letterSpacing: -0.5,
-                }}
-              >
-                {t("app.name")}
-              </AppText>
-
-              <AppText tone="muted" style={{ fontSize: 11 }}>
-                {t("web.shell.subtitle")}
-              </AppText>
-            </View>
-          </View>
-
-          {/* HEADING */}
 
           <View style={{ gap: 10 }}>
             <AppText
@@ -385,8 +350,8 @@ export function AuthScreen() {
           <View style={{ gap: 19 }}>
             {mode === "register"
               ? renderField(control, "displayName", {
-                  autoComplete: "name",
-                })
+                autoComplete: "name",
+              })
               : null}
 
             {renderField(control, "email", {
@@ -396,9 +361,9 @@ export function AuthScreen() {
 
             {mode !== "forgot"
               ? renderField(control, "password", {
-                  secure: true,
-                  autoComplete: mode === "login" ? "current-password" : "new-password",
-                })
+                secure: true,
+                autoComplete: mode === "login" ? "current-password" : "new-password",
+              })
               : null}
 
             {mode === "register" ? (
@@ -584,41 +549,35 @@ export function AuthScreen() {
               </AppText>
             </View>
 
-            <View style={{ gap: 24 }}>
-              <View
-                style={{
-                  width: 76,
-                  height: 76,
-                  borderRadius: 23,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: theme.colors.accent,
-                }}
-              >
-                <Sparkles size={36} color={onAccent} />
-              </View>
-
-              <AppText
-                tone="display"
-                style={{
-                  fontSize: 36,
-                  fontWeight: "800",
-                  letterSpacing: -1.5,
-                  lineHeight: 43,
-                }}
-              >
-                {t("app.name")}
-                {"\n"}
+            <View style={{ gap: 24, }}>
+              <View style={{ gap: 24, flexDirection: "row" }} >
+                <Image
+                  source={Logo}
+                  style={styles.image}
+                  resizeMode="contain"
+                />
                 <AppText
+                  tone="display"
                   style={{
-                    color: theme.colors.accent,
                     fontSize: 36,
                     fontWeight: "800",
+                    letterSpacing: -1.5,
+                    lineHeight: 43,
                   }}
                 >
-                  your focus.
+                  {t("app.name")}
+                  {"\n"}
+                  <AppText
+                    style={{
+                      color: theme.colors.accent,
+                      fontSize: 36,
+                      fontWeight: "800",
+                    }}
+                  >
+                    your focus.
+                  </AppText>
                 </AppText>
-              </AppText>
+              </View>
 
               <AppText
                 tone="muted"
@@ -718,3 +677,10 @@ export function AuthScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  image: {
+    width: 90,
+    height: 90,
+  },
+});
