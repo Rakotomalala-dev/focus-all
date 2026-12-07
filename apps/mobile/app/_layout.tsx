@@ -74,10 +74,7 @@ export default function RootLayout() {
   // fixe en bas, comme les applications mobiles courantes.
   const withBottomBar = !isWeb && sessionStatus === "signedIn" && !isAuthRoute;
 
-  if (!fontsLoaded) {
-    return null;
-  }
-
+  // Hook appelé avant le retour anticipé du chargement des polices (règle des hooks).
   useEffect(() => {
     if (Platform.OS !== "web" || !isTauri()) return;
 
@@ -91,6 +88,10 @@ export default function RootLayout() {
       document.removeEventListener("contextmenu", preventContextMenu);
     };
   }, []);
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   const stack = (
     <Stack screenOptions={{ headerShown: false }}>
