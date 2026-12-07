@@ -1,6 +1,11 @@
 {
   "app": {
-    "name": "Focus"
+    "name": "Focus",
+    "window": {
+      "minimize": "Minimize window",
+      "maximize": "Maximize window",
+      "close": "Close window"
+    }
   },
   "auth": {
     "restoring": "Restoring your session…",

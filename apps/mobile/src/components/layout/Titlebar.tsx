@@ -4,10 +4,12 @@ import { Platform, Pressable, View } from "react-native";
 import { Minus, Square, X } from "lucide-react-native";
 import type { Window as TauriWindow } from "@tauri-apps/api/window";
 import { useFocusTheme } from "@focus/ui";
+import { useTranslation } from "react-i18next";
 
 export default function Titlebar() {
   const [appWindow, setAppWindow] = useState<TauriWindow | null>(null);
   const theme = useFocusTheme();
+  const { t } = useTranslation();
   useEffect(() => {
     if (Platform.OS !== "web") return;
 
@@ -51,6 +53,8 @@ export default function Titlebar() {
       {/* Minimiser */}
       <Pressable
         onPress={() => appWindow.minimize()}
+        accessibilityRole="button"
+        accessibilityLabel={t("app.window.minimize")}
         style={({ hovered, pressed }) => ({
           width: 46,
           height: 40,
@@ -69,6 +73,8 @@ export default function Titlebar() {
       {/* Agrandir / Restaurer */}
       <Pressable
         onPress={() => appWindow.toggleMaximize()}
+        accessibilityRole="button"
+        accessibilityLabel={t("app.window.maximize")}
         style={({ hovered, pressed }) => ({
           width: 46,
           height: 40,
@@ -87,6 +93,8 @@ export default function Titlebar() {
       {/* Fermer */}
       <Pressable
         onPress={() => appWindow.close()}
+        accessibilityRole="button"
+        accessibilityLabel={t("app.window.close")}
         style={({ hovered, pressed }) => ({
           width: 46,
           height: 40,
