@@ -28,6 +28,8 @@ import {
 
 import { detectTimezone } from "../../../data/device/timezone";
 
+import Logo from "../../../../assets/images/logo.png";
+
 import { useLogin, useRegister, useRequestPasswordReset } from "../api/use-auth";
 
 
@@ -38,8 +40,6 @@ type AuthForm = {
   readonly password: string;
   readonly displayName: string;
 };
-
-const Logo = require("../../../../assets/images/logo.png")
 
 type MessageKey =
   | AppErrorMessageKey

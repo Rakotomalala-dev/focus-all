@@ -17,7 +17,6 @@ import {
   ListTodo,
   LogOut,
   Settings2,
-  Sparkles,
   Tags,
   Timer,
   Trash2,
@@ -30,8 +29,7 @@ import { ShortcutSheet, useKeyboardShortcuts, VIEW_SHORTCUTS } from "../../featu
 import Titlebar from "../layout/Titlebar";
 import { isTauri } from "@tauri-apps/api/core";
 
-const Logo = require("../../../assets/images/logo.png")
-
+import Logo from "../../../assets/images/logo.png";
 
 type NavItem = {
   readonly href: Href;
