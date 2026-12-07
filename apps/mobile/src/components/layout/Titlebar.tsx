@@ -1,5 +1,5 @@
 
-import { useEffect, useState, createElement } from "react";
+import { useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Minus, Square, X } from "lucide-react-native";
 import type { Window as TauriWindow } from "@tauri-apps/api/window";

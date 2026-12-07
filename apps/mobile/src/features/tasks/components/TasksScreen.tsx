@@ -9,7 +9,7 @@ import {
   type TaskSort,
   type TaskStatus,
 } from "@focus/contracts";
-import { AppText, Card, CONTENT_MAX_WIDTH, Screen, useFocusTheme } from "@focus/ui";
+import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
