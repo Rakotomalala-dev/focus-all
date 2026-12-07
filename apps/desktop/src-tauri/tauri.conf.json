@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Focus",
   "version": "0.1.0",
-  "identifier": "com.focus.app",
+  "identifier": "app.focus.desktop",
   "build": {
     "beforeDevCommand": "pnpm --filter @focus/mobile dev",
     "devUrl": "http://localhost:8081",
