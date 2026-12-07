@@ -38,6 +38,9 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     "expo-notifications",
+    // Le Compose Compiler embarqué par expo-modules-core (1.5.15) exige Kotlin
+    // 1.9.25 ; la valeur par défaut de SDK 52 (1.9.24) fait échouer Gradle.
+    ["expo-build-properties", { android: { kotlinVersion: "1.9.25" } }],
   ],
 
   experiments: {

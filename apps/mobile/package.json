@@ -27,6 +27,7 @@
     "@tauri-apps/api": "^2.13.0",
     "axios": "^1.21.1",
     "expo": "~52.0.28",
+    "expo-build-properties": "~0.13.3",
     "expo-constants": "~17.0.8",
     "expo-notifications": "~0.29.14",
     "expo-router": "~4.0.17",
