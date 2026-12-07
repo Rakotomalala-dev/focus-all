@@ -52,6 +52,8 @@ describe("taskSchema", () => {
 
     expect(parsed.priority).toBe("NONE");
     expect(parsed.completedAt).toBeNull();
+    // Non-régression : l'absence de `sectionId` vaut « aucune section ».
+    expect(parsed.sectionId).toBeNull();
   });
 
   it("n'expose pas le workspace, même si le serveur le reçoit (N-3/N-7)", () => {

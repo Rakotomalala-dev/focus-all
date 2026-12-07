@@ -79,7 +79,9 @@ export type TaskDraft = z.output<typeof taskDraftSchema>;
 export const taskSchema = taskDraftSchema.extend({
   id: uuidSchema,
   // Toujours présente en lecture, `null` quand la tâche n'est dans aucune section.
-  sectionId: uuidSchema.nullable(),
+  // La valeur par défaut couvre les producteurs qui omettent le champ (jeux de
+  // test, tâches créées avant la migration des sections).
+  sectionId: uuidSchema.nullable().default(null),
   status: taskStatusSchema,
   completedAt: isoDateTimeSchema.nullable(),
   // RF-31 : une tâche épinglée apparaît dans Aujourd'hui même sans échéance.
