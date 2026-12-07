@@ -12,8 +12,14 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   platforms: ["android", "ios", "web"],
 
+  icon: "./assets/images/icon.png",
+
   android: {
     package: "app.focus.mobile",
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/adaptive-icon.png",
+      backgroundColor: "#DB0F43",
+    },
   },
 
   ios: {
