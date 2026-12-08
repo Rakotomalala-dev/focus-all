@@ -2,6 +2,7 @@ import {
   TASK_PRIORITIES,
   TASK_STATUSES,
   type DueFilter,
+  type SavedViewFilters,
   type Task,
   type TaskBulk,
   type TaskListQuery,
@@ -42,6 +43,7 @@ import { DraggableTaskRow } from "./DraggableTaskRow";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
 import { useKeyboardShortcuts } from "../../shortcuts";
+import { SavedViewsSection } from "../../views/components/SavedViewsSection";
 import { moveItem } from "../utils/reorder";
 import { nextSelectionIndex } from "../utils/selection";
 
@@ -96,6 +98,22 @@ export function TasksScreen() {
       ...(filters.priority === undefined ? {} : { priority: filters.priority }),
       ...(filters.due === undefined ? {} : { due: filters.due }),
       ...(filters.tagIds.length === 0 ? {} : { tagIds: filters.tagIds }),
+      ...(filters.projectId === undefined ? {} : { projectId: filters.projectId }),
+      ...(filters.inbox === undefined ? {} : { inbox: filters.inbox }),
+    }),
+    [filters, includeCompleted, sort],
+  );
+
+  // RF-14 : la vue sauvegardée reprend exactement les filtres de la liste.
+  const savedFilters = useMemo<SavedViewFilters>(
+    () => ({
+      sort,
+      includeCompleted,
+      ...(filters.q.trim().length === 0 ? {} : { q: filters.q.trim() }),
+      ...(filters.status === undefined ? {} : { status: filters.status }),
+      ...(filters.priority === undefined ? {} : { priority: filters.priority }),
+      ...(filters.due === undefined ? {} : { due: filters.due }),
+      ...(filters.tagIds.length === 0 ? {} : { tagIds: [...filters.tagIds] }),
       ...(filters.projectId === undefined ? {} : { projectId: filters.projectId }),
       ...(filters.inbox === undefined ? {} : { inbox: filters.inbox }),
     }),
@@ -266,6 +284,21 @@ export function TasksScreen() {
     setFilters({ q: "", tagIds: [] });
     setIncludeCompleted(false);
     setSort("MANUAL");
+  }
+
+  // RF-14 : appliquer une vue remplace les filtres, jamais les résultats.
+  function applySavedView(next: SavedViewFilters): void {
+    setFilters({
+      q: next.q ?? "",
+      tagIds: next.tagIds === undefined ? [] : [...next.tagIds],
+      ...(next.status === undefined ? {} : { status: next.status }),
+      ...(next.priority === undefined ? {} : { priority: next.priority }),
+      ...(next.due === undefined ? {} : { due: next.due }),
+      ...(next.projectId === undefined ? {} : { projectId: next.projectId }),
+      ...(next.inbox === undefined ? {} : { inbox: next.inbox }),
+    });
+    setSort(next.sort ?? "MANUAL");
+    setIncludeCompleted(next.includeCompleted ?? false);
   }
 
   function renderBody() {
@@ -661,6 +694,8 @@ export function TasksScreen() {
                   
                 </Pressable>
               </View>
+
+              <SavedViewsSection filters={savedFilters} onApply={applySavedView} />
 
               <View style={{ gap: theme.spacing.xs }}>
                 <AppText tone="muted">Statut</AppText>

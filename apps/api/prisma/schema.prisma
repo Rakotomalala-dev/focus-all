@@ -207,6 +207,7 @@ model Workspace {
   projectSections    ProjectSection[]
   syncChanges        SyncChange[]
   reminderDeliveries ReminderDelivery[]
+  savedViews         SavedView[]
 
   @@index([ownerId])
 }
@@ -531,4 +532,21 @@ model HabitEntry {
   habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
 
   @@id([habitId, date])
+}
+
+// RF-14 : combinaison de filtres nommée, réutilisable et épinglable. Les
+// filtres sont un document JSONB validé par `savedViewFiltersSchema`
+// (@focus/contracts) : aucune jointure par critère, aucune tâche dupliquée.
+model SavedView {
+  id          String   @id @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String   @db.VarChar(80)
+  filters     Json
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, name])
 }

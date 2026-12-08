@@ -58,6 +58,9 @@ type DomainErrorParams = {
   readonly "mfa.not_enrolled": undefined;
   readonly "mfa.invalid_code": undefined;
   readonly "mfa.invalid_challenge": undefined;
+  readonly "saved_view.not_found": undefined;
+  readonly "saved_view.name_taken": undefined;
+  readonly "saved_view.limit_reached": undefined;
 };
 
 export type DomainErrorKey = keyof DomainErrorParams;
@@ -123,6 +126,9 @@ const CATALOG: Readonly<
   "mfa.not_enrolled": { code: "REQUEST_REJECTED", status: 400 },
   "mfa.invalid_code": { code: "REQUEST_REJECTED", status: 400 },
   "mfa.invalid_challenge": { code: "UNAUTHENTICATED", status: 401 },
+  "saved_view.not_found": { code: "NOT_FOUND", status: 404 },
+  "saved_view.name_taken": { code: "REQUEST_REJECTED", status: 409 },
+  "saved_view.limit_reached": { code: "REQUEST_REJECTED", status: 409 },
 };
 
 // Erreur typée du domaine : le service lève, le filtre problem+json traduit en

@@ -13,6 +13,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { ProjectsModule } from "./modules/projects/projects.module";
 import { RemindersModule } from "./modules/reminders/reminders.module";
+import { SavedViewsModule } from "./modules/saved-views/saved-views.module";
 import { StatsModule } from "./modules/stats/stats.module";
 import { SyncModule } from "./modules/sync/sync.module";
 import { TagsModule } from "./modules/tags/tags.module";
@@ -32,6 +33,7 @@ import { ViewsModule } from "./modules/views/views.module";
     HealthModule,
     ProjectsModule,
     RemindersModule,
+    SavedViewsModule,
     StatsModule,
     TagsModule,
     TasksModule,

@@ -360,6 +360,27 @@ Propriétés importantes :
 
 Tests : `tasks.service.spec.ts` (cas métier, pagination, erreurs), `tasks.http.spec.ts` et `tasks.mutations.http.spec.ts` (vraie application Nest + Fastify sur un port éphémère, jetons réels, réponses validées par les schémas du contrat : états vide, contenu, erreurs 400/404/409/412, pagination), `tasks.organization.http.spec.ts` (recherche description + filtres combinés, récurrence, purge de corbeille) et `tasks.auth.http.spec.ts` (401 sans jeton, schéma non Bearer, signature étrangère, jeton expiré, claim manquant, `workspaceId` injecté dans le corps ignoré, lecture et mutation refusées entre deux workspaces, sondes publiques). `recurrence.spec.ts`, `local-date.spec.ts` et `trash-purge.service.spec.ts` couvrent les frontières de dates, les RRULE et le cutoff de 30 jours.
 
+### Vues sauvegardées (RF-14)
+
+Une vue sauvegardée est une combinaison de filtres nommée, réutilisable et épinglable (ex. « Urgent sans projet »). Elle ne duplique aucune tâche : elle stocke uniquement les critères de `GET /tasks`, rejoués tels quels par la liste, qui reste la seule source des résultats.
+
+| Méthode | Route | Corps / paramètres | Réponse |
+|---|---|---|---|
+| `GET` | `/api/v1/saved-views` | — | `200` + `{ items, nextCursor: null }`, épinglées d'abord puis ordre alphabétique |
+| `POST` | `/api/v1/saved-views` | `savedViewDraftSchema` : `{ name, filters, pinned? }` | `201` + `savedViewSchema`, `409 REQUEST_REJECTED` si le nom existe déjà dans l'espace |
+| `PATCH` | `/api/v1/saved-views/:id` | `savedViewUpdateSchema` (`name`, `filters`, `pinned`, tous optionnels mais au moins un) | `200` + `savedViewSchema`, `400 VALIDATION_FAILED` si vide, `404` si absente |
+| `DELETE` | `/api/v1/saved-views/:id` | UUID | `204`, `404` si absente |
+
+Propriétés :
+
+- **Filtres stockés en JSONB** (`SavedView.filters`), validés en écriture **et** en lecture par `savedViewFiltersSchema` : un document corrompu devient une erreur explicite, jamais une vue à moitié appliquée.
+- **Nom unique par espace de travail** (index `(workspaceId, name)`) : deux vues homonymes rendraient la liste ambiguë. La violation `P2002` est traduite en `saved.view.name_taken` (`409`).
+- **Plafond** `MAX_SAVED_VIEWS = 50` par espace (`409 saved_view.limit_reached`), et lecture toujours scopée par le workspace de session (N-3) : une vue d'un autre espace répond `404`.
+- **Côté mobile**, `SavedViewsSection` vit dans le panneau de filtres de la liste : appliquer une vue remplace les filtres et le tri, épingler remonte la vue en tête, supprimer la retire. Les clés i18n `views.saved.*` couvrent `fr` et `en`.
+- Migration : `20261208120000_saved_views` (table `SavedView`, clé étrangère en cascade sur `Workspace`).
+
+Couverture : `saved-views.service.spec.ts` (création, doublon, isolation, épingle, 404, patch vide, plafond) et `saved-views.http.spec.ts` (CRUD réel, `409` de nom, `400` de filtre, cloisonnement entre deux workspaces).
+
 ---
 
 ## 3. Structure du monorepo et commandes
@@ -978,7 +999,11 @@ pnpm --filter @focus/api perf:p95
 
 Le harnais refuse une base non locale (`PERF_ALLOW_REMOTE=1` pour une base jetable) : il insère 10 000 lignes et supprime son workspace en sortie (AGENTS O7). Il retourne un code non nul dès qu'un p95 dépasse son seuil : c'est une barrière, pas un rapport consultatif.
 
-Premier passage mesuré (2026-12-08, PostgreSQL 18 local, 10 000 tâches) : détail 9 ms, liste 41 ms, écritures 24 à 31 ms, recherche sélective 19 ms, push → pull 39 ms — sous les seuils. En revanche `views/today` (p95 1 182 ms), `views/upcoming` (899 ms), `views/kanban` (1 096 ms) et la recherche large `tache` (209 ms) dépassent : les trois vues chargent toutes les lignes correspondantes sans borne (`prisma-views.repository.ts`), soit 2 500 à 10 000 cartes sérialisées par requête. La correction demande une pagination de vue côté contrat, pas un simple index ; elle reste ouverte.
+Premier passage mesuré (2026-12-08, PostgreSQL 18 local, 10 000 tâches) : détail 9 ms, liste 41 ms, écritures 24 à 31 ms, recherche sélective 19 ms, push → pull 39 ms — sous les seuils. En revanche `views/today` (p95 1 182 ms), `views/upcoming` (899 ms), `views/kanban` (1 096 ms) et la recherche large `tache` (209 ms) dépassent : les trois vues chargeaient toutes les lignes correspondantes sans borne (`prisma-views.repository.ts`), soit 2 500 à 10 000 cartes sérialisées par requête.
+
+Deuxième passage, après bornage (2026-12-08) : **Aujourd'hui 54 ms**, **À venir 6 ms**, **Kanban 42 ms**, détail 8 ms, liste 50 ms, recherche sélective 22 ms — toutes sous leurs seuils ; les écritures (15 à 19 ms) et le push → pull (24 ms) restent largement en dessous. Chaque section, jour ou colonne renvoie au plus `VIEW_SECTION_LIMIT = 50` cartes, tandis que `count`, `estimateMinutes` et la charge du jour viennent d'un agrégat SQL sur la même condition : l'affichage est borné, les compteurs restent exacts, et `hasMore` signale la troncature à l'écran.
+
+La recherche large `tache` reste le point instable : p95 136 ms sur ce passage de contrôle (sous le seuil), mais 2 249 ms sur l'exécution précédente et 209 ms au premier passage. `ts_rank` trie les 10 000 correspondances et le plan alterne entre index et tri sur disque ; sa stabilisation demande un index GIN dédié et un tri borné, pas un simple `take`. Elle est mesurée à chaque exécution et reste donc un risque connu du harnais.
 
 Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), RNF-07 (fps de défilement), RNF-08 (taille APK produite par EAS) ni RNF-09 (mémoire, profilage natif) : ces mesures exigent un appareil, un build ou un profileur, pas une latence serveur. Le rapport les liste à chaque exécution pour qu'aucun de ces seuils ne passe pour vérifié. La cible k6 de la doc 02 reste à écrire pour la charge soutenue sur `/sync/pull` et `/tasks`.
 

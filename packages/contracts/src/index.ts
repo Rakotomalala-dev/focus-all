@@ -10,6 +10,7 @@ export * from "./time-entry";
 export * from "./notifications";
 export * from "./problem-details";
 export * from "./project";
+export * from "./saved-view";
 export * from "./sync";
 export * from "./telemetry";
 export * from "./tag";

@@ -3447,6 +3447,9 @@
           },
           "collapsedByDefault": {
             "type": "boolean"
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3454,7 +3457,8 @@
           "tasks",
           "count",
           "estimateMinutes",
-          "collapsedByDefault"
+          "collapsedByDefault",
+          "hasMore"
         ],
         "additionalProperties": false
       },
@@ -3694,6 +3698,9 @@
                 },
                 "collapsedByDefault": {
                   "type": "boolean"
+                },
+                "hasMore": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -3701,7 +3708,8 @@
                 "tasks",
                 "count",
                 "estimateMinutes",
-                "collapsedByDefault"
+                "collapsedByDefault",
+                "hasMore"
               ],
               "additionalProperties": false
             }
@@ -3944,6 +3952,9 @@
           },
           "overloaded": {
             "type": "boolean"
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3951,7 +3962,8 @@
           "tasks",
           "count",
           "estimateMinutes",
-          "overloaded"
+          "overloaded",
+          "hasMore"
         ],
         "additionalProperties": false
       },
@@ -4189,6 +4201,9 @@
                 },
                 "overloaded": {
                   "type": "boolean"
+                },
+                "hasMore": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4196,7 +4211,8 @@
                 "tasks",
                 "count",
                 "estimateMinutes",
-                "overloaded"
+                "overloaded",
+                "hasMore"
               ],
               "additionalProperties": false
             }
@@ -4918,12 +4934,16 @@
           "count": {
             "type": "integer",
             "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         },
         "required": [
           "status",
           "tasks",
-          "count"
+          "count",
+          "hasMore"
         ],
         "additionalProperties": false
       },
@@ -5158,12 +5178,16 @@
                 "count": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "hasMore": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "status",
                 "tasks",
-                "count"
+                "count",
+                "hasMore"
               ],
               "additionalProperties": false
             }
