@@ -48,6 +48,17 @@ export const EXPORT_DOWNLOAD_FORMATS = ["json", "csv"] as const;
 export const exportDownloadFormatSchema = z.enum(EXPORT_DOWNLOAD_FORMATS);
 export type ExportDownloadFormat = z.infer<typeof exportDownloadFormatSchema>;
 
+// RF-71 : réimportation. Le corps est exactement l'export JSON produit par
+// `GET /me/export/:id/download`, ce qui rend le fichier réutilisable tel quel.
+export const importSummarySchema = z.object({
+  projectsCreated: z.number().int().min(0),
+  tagsCreated: z.number().int().min(0),
+  tasksCreated: z.number().int().min(0),
+  tasksSkipped: z.number().int().min(0),
+});
+
+export type ImportSummary = z.output<typeof importSummarySchema>;
+
 export const exportDownloadQuerySchema = z.object({
   token: z.string().min(20).max(4096),
   format: exportDownloadFormatSchema.default("json"),

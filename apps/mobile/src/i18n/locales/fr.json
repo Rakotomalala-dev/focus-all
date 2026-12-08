@@ -82,6 +82,7 @@
       "pomodoro": "Ouvrir le mode Pomodoro",
       "time": "Suivre mon temps",
     "habits": "Suivre mes habitudes",
+    "weekly": "Lire le bilan de la semaine",
       "stats": "Voir les statistiques"
     },
     "desktop": {
@@ -162,6 +163,16 @@
       "disableHint": "Saisissez un code temporaire ou un code de secours pour désactiver.",
       "disable": "Désactiver",
       "disabling": "Désactivation…"
+    },
+    "import": {
+      "title": "Réimporter un export",
+      "hint": "Collez le contenu du fichier JSON téléchargé depuis « Exporter mes données ». Projets, tags et tâches déjà présents sont ignorés.",
+      "label": "Contenu du fichier exporté",
+      "placeholder": "{ \"exportedAt\": … }",
+      "invalidJson": "Ce contenu n'est pas du JSON valide.",
+      "submit": "Importer",
+      "running": "Import en cours…",
+      "done": "{{projects}} projet(s), {{tags}} tag(s) et {{tasks}} tâche(s) créés · {{skipped}} tâche(s) déjà présente(s)"
     },
     "sessions": {
       "title": "Sessions actives",
@@ -854,6 +865,21 @@
     "keys": {
       "enter": "Entrée",
       "escape": "Échap"
+    }
+  },
+  "weekly": {
+    "title": "Bilan de la semaine",
+    "loading": "Chargement du bilan…",
+    "error": "Le bilan de la semaine n'a pas pu être chargé.",
+    "retry": "Réessayer",
+    "weekLabel": "Du {{start}} au {{end}}",
+    "completed": "Tâches accomplies",
+    "postponed": "Rappels reportés",
+    "tracked": "Temps suivi",
+    "daySummary": "{{completed}} tâche(s) · {{time}}",
+    "empty": {
+      "title": "Semaine vierge",
+      "body": "Aucune tâche accomplie ni temps suivi sur cette semaine."
     }
   },
   "web": {

@@ -104,6 +104,7 @@ export default function RootLayout() {
       <Stack.Screen name="focus" options={{ title: t("focus.pomodoro") }} />
       <Stack.Screen name="time" options={{ title: t("time.title") }} />
       <Stack.Screen name="habits" options={{ title: t("habits.title") }} />
+      <Stack.Screen name="weekly" options={{ title: t("weekly.title") }} />
       <Stack.Screen name="stats" options={{ title: t("stats.title") }} />
       <Stack.Screen name="tasks/[id]" options={{ title: t("tasks.detail.title") }} />
       <Stack.Screen name="views/today" options={{ title: t("views.today.title") }} />

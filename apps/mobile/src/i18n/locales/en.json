@@ -82,6 +82,7 @@
       "pomodoro": "Open Pomodoro mode",
       "time": "Track my time",
     "habits": "Track my habits",
+    "weekly": "Read the weekly review",
       "stats": "View statistics"
     },
     "desktop": {
@@ -162,6 +163,16 @@
       "disableHint": "Enter a temporary code or a backup code to turn it off.",
       "disable": "Disable",
       "disabling": "Disabling…"
+    },
+    "import": {
+      "title": "Re-import an export",
+      "hint": "Paste the JSON file downloaded from “Export my data”. Projects, tags and tasks that already exist are skipped.",
+      "label": "Exported file content",
+      "placeholder": "{ \"exportedAt\": … }",
+      "invalidJson": "This content is not valid JSON.",
+      "submit": "Import",
+      "running": "Importing…",
+      "done": "{{projects}} project(s), {{tags}} tag(s) and {{tasks}} task(s) created · {{skipped}} task(s) already present"
     },
     "sessions": {
       "title": "Active sessions",
@@ -854,6 +865,21 @@
     "keys": {
       "enter": "Enter",
       "escape": "Esc"
+    }
+  },
+  "weekly": {
+    "title": "Weekly review",
+    "loading": "Loading the review…",
+    "error": "The weekly review could not be loaded.",
+    "retry": "Try again",
+    "weekLabel": "{{start}} to {{end}}",
+    "completed": "Tasks completed",
+    "postponed": "Reminders postponed",
+    "tracked": "Time tracked",
+    "daySummary": "{{completed}} task(s) · {{time}}",
+    "empty": {
+      "title": "A quiet week",
+      "body": "No task completed and no time tracked this week."
     }
   },
   "web": {

@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { NotificationsSection } from "../../notifications";
 import { DesktopSettings } from "./DesktopSettings";
+import { ImportSection } from "./ImportSection";
 import { MfaSection } from "./MfaSection";
 import { ConflictSection, OfflineDataSection } from "../../offline";
 import { useDeleteAccount, useSession } from "../../auth/api/use-auth";
@@ -379,6 +380,10 @@ export function SettingsScreen() {
           ) : null}
         </Section>
 
+        <Section title={t("settings.import.title")}>
+          <ImportSection />
+        </Section>
+
         <Section title={t("settings.mfa.title")}>
           <MfaSection />
         </Section>
@@ -490,6 +495,13 @@ export function SettingsScreen() {
             pending={false}
             onPress={() => {
               router.push("/habits");
+            }}
+          />
+          <Action
+            label={t("settings.focus.weekly")}
+            pending={false}
+            onPress={() => {
+              router.push("/weekly");
             }}
           />
         </Section>

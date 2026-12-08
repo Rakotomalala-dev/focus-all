@@ -15,3 +15,4 @@ export * from "./telemetry";
 export * from "./tag";
 export * from "./task";
 export * from "./views";
+export * from "./weekly-review";
