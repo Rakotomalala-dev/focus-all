@@ -72,6 +72,7 @@
       "title": "Concentration et temps",
       "pomodoro": "Ouvrir le mode Pomodoro",
       "time": "Suivre mon temps",
+    "habits": "Suivre mes habitudes",
       "stats": "Voir les statistiques"
     },
     "desktop": {
@@ -255,6 +256,41 @@
     "starting": "Démarrage…",
     "stop": "Arrêter",
     "stopping": "Arrêt…"
+  },
+  "habits": {
+    "title": "Habitudes",
+    "hint": "Cochez chaque jour pour construire une série.",
+    "loading": "Chargement des habitudes…",
+    "error": "Les habitudes n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "check": "Cocher « {{name}} »",
+    "uncheck": "Décocher « {{name}} »",
+    "streak_one": "{{count}} jour d'affilée",
+    "streak_other": "{{count}} jours d'affilée",
+    "weeklyStreak_one": "{{count}} semaine d'affilée",
+    "weeklyStreak_other": "{{count}} semaines d'affilée",
+    "rate": "{{percent}} sur 30 jours",
+    "weeklyTarget": "{{count}} fois par semaine",
+    "empty": {
+      "title": "Aucune habitude",
+      "body": "Créez votre première habitude ci-dessus."
+    },
+    "form": {
+      "title": "Nouvelle habitude",
+      "nameLabel": "Nom de l'habitude",
+      "namePlaceholder": "Méditer, courir…",
+      "frequencyLabel": "Fréquence",
+      "frequencies": {
+        "DAILY": "Tous les jours",
+        "WEEKDAYS": "Jours ouvrés",
+        "WEEKLY_TARGET": "Chaque semaine"
+      },
+      "targetLabel": "Fois par semaine",
+      "targetDecrease": "Réduire l'objectif",
+      "targetIncrease": "Augmenter l'objectif",
+      "submit": "Créer l'habitude",
+      "creating": "Création…"
+    }
   },
   "stats": {
     "title": "Statistiques",

@@ -64,6 +64,14 @@ enum ThemePreference {
 // Opération du journal : un `UPDATE` et un `CREATE` produisent tous deux un
 // UPSERT côté journal (le client applique l'état complet), une suppression un
 // tombstone DELETE (doc 01 §9.3).
+// RF-43 : fréquence d'une habitude — tous les jours, jours ouvrés, ou un
+// objectif de N fois par semaine.
+enum HabitFrequency {
+  DAILY
+  WEEKDAYS
+  WEEKLY_TARGET
+}
+
 enum SyncOperation {
   UPSERT
   DELETE
@@ -85,39 +93,46 @@ enum ReminderStatus {
 }
 
 model User {
-  id              String    @id @db.Uuid
+  id                     String          @id @db.Uuid
   // `citext` rend l'unicité insensible à la casse sans dépendre du client
   // (RF-01) ; l'extension est créée par la migration initiale.
-  email           String    @unique @db.Citext
-  passwordHash    String    @db.VarChar(255)
-  displayName     String    @db.VarChar(80)
-  avatarUrl       String?   @db.VarChar(2048)
-  timezone        String    @default("Europe/Paris") @db.VarChar(64)
-  locale          String    @default("fr") @db.VarChar(5)
-  weekStartsOn    WeekStart @default(MONDAY)
-  timeFormat      TimeFormat @default(H24)
-  theme           ThemePreference @default(SYSTEM)
+  email                  String          @unique @db.Citext
+  passwordHash           String          @db.VarChar(255)
+  displayName            String          @db.VarChar(80)
+  avatarUrl              String?         @db.VarChar(2048)
+  timezone               String          @default("Europe/Paris") @db.VarChar(64)
+  locale                 String          @default("fr") @db.VarChar(5)
+  weekStartsOn           WeekStart       @default(MONDAY)
+  timeFormat             TimeFormat      @default(H24)
+  theme                  ThemePreference @default(SYSTEM)
   // RF-20 : l'analyse de la saisie rapide reste désactivable.
-  quickAddParsingEnabled Boolean @default(true)
+  quickAddParsingEnabled Boolean         @default(true)
   // RF-72 : télémétrie strictement opt-in, désactivée par défaut.
-  telemetryEnabled Boolean @default(false)
-  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  telemetryEnabled       Boolean         @default(false)
+  emailVerifiedAt        DateTime?       @db.Timestamptz(3)
   // Suppression logique (RF-06) : la purge physique intervient 30 jours plus
   // tard via `pnpm --filter @focus/api db:purge`.
-  deletionRequestedAt DateTime? @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt       DateTime? @db.Timestamptz(3)
+  deletionRequestedAt    DateTime?       @db.Timestamptz(3)
+  // RF-70 : second facteur. Le secret TOTP est chiffré au repos et les codes
+  // de secours sont stockés hachés — `mfaEnabledAt` reste `null` tant que
+  // l'utilisateur n'a pas confirmé un premier code valide.
+  mfaSecret              String?         @db.VarChar(255)
+  mfaEnabledAt           DateTime?       @db.Timestamptz(3)
+  mfaRecoveryCodes       String[]        @default([])
+  createdAt              DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt              DateTime?       @db.Timestamptz(3)
 
-  sessions  Session[]
-  devices   Device[]
-  exportJobs ExportJob[]
+  sessions               Session[]
+  devices                Device[]
+  exportJobs             ExportJob[]
   notificationPreference NotificationPreference?
-  passwordResetTokens PasswordResetToken[]
-  memberships    WorkspaceMember[]
-  workspaces     Workspace[] @relation("WorkspaceOwner")
-  focusSessions  FocusSession[]
-  timeEntries    TimeEntry[]
+  passwordResetTokens    PasswordResetToken[]
+  memberships            WorkspaceMember[]
+  workspaces             Workspace[]             @relation("WorkspaceOwner")
+  focusSessions          FocusSession[]
+  timeEntries            TimeEntry[]
+  habits                 Habit[]
 
   @@index([deletedAt])
 }
@@ -184,13 +199,13 @@ model Workspace {
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 
-  owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  members     WorkspaceMember[]
-  projects    Project[]
-  tasks       Task[]
-  tags        Tag[]
-  projectSections ProjectSection[]
-  syncChanges SyncChange[]
+  owner              User               @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members            WorkspaceMember[]
+  projects           Project[]
+  tasks              Task[]
+  tags               Tag[]
+  projectSections    ProjectSection[]
+  syncChanges        SyncChange[]
   reminderDeliveries ReminderDelivery[]
 
   @@index([ownerId])
@@ -223,7 +238,7 @@ model Project {
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   tasks     Task[]
   sections  ProjectSection[]
 
@@ -293,14 +308,14 @@ model Task {
   updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
   deletedAt       DateTime?      @db.Timestamptz(3)
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  section   ProjectSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  parent    Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
-  subtasks  Task[]    @relation("Subtasks")
+  workspace          Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project            Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  section            ProjectSection?    @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  parent             Task?              @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks           Task[]             @relation("Subtasks")
   reminderDeliveries ReminderDelivery[]
-  focusSessions     FocusSession[]
-  timeEntries       TimeEntry[]
+  focusSessions      FocusSession[]
+  timeEntries        TimeEntry[]
 
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, projectId, status, sortOrder])
@@ -310,17 +325,17 @@ model Task {
 }
 
 model FocusSession {
-  id             String      @id @db.Uuid
-  userId         String      @db.Uuid
-  taskId         String?     @db.Uuid
-  phase          FocusPhase  @default(FOCUS)
+  id             String     @id @db.Uuid
+  userId         String     @db.Uuid
+  taskId         String?    @db.Uuid
+  phase          FocusPhase @default(FOCUS)
   plannedSeconds Int
-  actualSeconds  Int         @default(0)
-  startedAt      DateTime    @db.Timestamptz(3)
-  endedAt        DateTime?   @db.Timestamptz(3)
-  completed      Boolean     @default(false)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  actualSeconds  Int        @default(0)
+  startedAt      DateTime   @db.Timestamptz(3)
+  endedAt        DateTime?  @db.Timestamptz(3)
+  completed      Boolean    @default(false)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
@@ -328,24 +343,24 @@ model FocusSession {
   @@index([userId, startedAt])
   @@index([taskId])
 }
-model TimeEntry {
-  id               String      @id @db.Uuid
-  userId           String    @db.Uuid
-  taskId           String?   @db.Uuid
-  startedAt        DateTime  @db.Timestamptz(3)
-  endedAt          DateTime? @db.Timestamptz(3)
-  durationSeconds  Int
-  source           String    @db.VarChar(16)
-  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
 
-  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  task Task?       @relation(fields: [taskId], references: [id], onDelete: SetNull)
+model TimeEntry {
+  id              String    @id @db.Uuid
+  userId          String    @db.Uuid
+  taskId          String?   @db.Uuid
+  startedAt       DateTime  @db.Timestamptz(3)
+  endedAt         DateTime? @db.Timestamptz(3)
+  durationSeconds Int
+  source          String    @db.VarChar(16)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
 
   @@index([userId, startedAt])
   @@index([taskId])
 }
-
 
 model SyncChange {
   id               BigInt        @id @default(autoincrement())
@@ -380,7 +395,7 @@ model Tag {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-      @@unique([workspaceId, nameNormalized])
+  @@unique([workspaceId, nameNormalized])
   @@index([workspaceId])
 }
 
@@ -484,4 +499,36 @@ model ReminderDelivery {
   @@unique([taskId, triggerAt])
   @@index([status, scheduledFor])
   @@index([workspaceId, taskId])
+}
+
+// RF-43 : habitude personnelle (jamais partagée entre membres d'un workspace).
+// Suppression logique pour conserver l'historique des séries.
+model Habit {
+  id          String         @id @db.Uuid
+  userId      String         @db.Uuid
+  name        String         @db.VarChar(80)
+  icon        String?        @db.VarChar(64)
+  frequency   HabitFrequency @default(DAILY)
+  // Renseigné uniquement pour WEEKLY_TARGET (1 à 7), `null` sinon.
+  targetCount Int?
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?      @db.Timestamptz(3)
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries HabitEntry[]
+
+  @@index([userId, deletedAt])
+}
+
+// Une entrée par couple (habitude, date) : la clé primaire composite rend la
+// coche idempotente (RF-43). `date` est un jour civil, jamais un instant.
+model HabitEntry {
+  habitId   String   @db.Uuid
+  date      DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, date])
 }

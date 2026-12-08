@@ -72,6 +72,7 @@
       "title": "Focus and time",
       "pomodoro": "Open Pomodoro mode",
       "time": "Track my time",
+    "habits": "Track my habits",
       "stats": "View statistics"
     },
     "desktop": {
@@ -255,6 +256,41 @@
     "starting": "Starting…",
     "stop": "Stop",
     "stopping": "Stopping…"
+  },
+  "habits": {
+    "title": "Habits",
+    "hint": "Check a habit every day to build a streak.",
+    "loading": "Loading habits…",
+    "error": "Habits could not be loaded.",
+    "retry": "Try again",
+    "check": "Check “{{name}}”",
+    "uncheck": "Uncheck “{{name}}”",
+    "streak_one": "{{count}} day in a row",
+    "streak_other": "{{count}} days in a row",
+    "weeklyStreak_one": "{{count}} week in a row",
+    "weeklyStreak_other": "{{count}} weeks in a row",
+    "rate": "{{percent}} over 30 days",
+    "weeklyTarget": "{{count}} times a week",
+    "empty": {
+      "title": "No habits yet",
+      "body": "Create your first habit above."
+    },
+    "form": {
+      "title": "New habit",
+      "nameLabel": "Habit name",
+      "namePlaceholder": "Meditate, run…",
+      "frequencyLabel": "Frequency",
+      "frequencies": {
+        "DAILY": "Every day",
+        "WEEKDAYS": "Weekdays",
+        "WEEKLY_TARGET": "Every week"
+      },
+      "targetLabel": "Times a week",
+      "targetDecrease": "Lower the target",
+      "targetIncrease": "Raise the target",
+      "submit": "Create habit",
+      "creating": "Creating…"
+    }
   },
   "stats": {
     "title": "Statistics",

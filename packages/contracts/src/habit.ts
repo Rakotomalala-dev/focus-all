@@ -86,6 +86,26 @@ export type Habit = z.output<typeof habitSchema>;
 
 // Une entrée par (habitude, date) : cocher deux fois la même date est
 // idempotent côté serveur (contrainte d'unicité + upsert).
+export const habitRateSchema = z.object({
+  completed: z.number().int().min(0),
+  expected: z.number().int().min(0),
+  /** Entre 0 et 1, `null` quand la fenêtre ne contient aucun jour attendu. */
+  rate: z.number().min(0).max(1).nullable(),
+});
+
+export type HabitRate = z.output<typeof habitRateSchema>;
+
+// Ce que l'API renvoie pour la liste : l'habitude et sa progression calculée à
+// la lecture (RF-43) — le client n'a jamais à recalculer les séries.
+export const habitSummarySchema = habitSchema.extend({
+  completedDates: z.array(isoDateSchema),
+  streak: z.number().int().min(0),
+  rate: habitRateSchema,
+  checkedToday: z.boolean(),
+});
+
+export type HabitSummary = z.output<typeof habitSummarySchema>;
+
 export const habitEntrySchema = z.object({
   habitId: uuidSchema,
   /** Jour civil dans le fuseau de l'utilisateur (ADR-017). */
@@ -96,7 +116,7 @@ export const habitEntrySchema = z.object({
 export type HabitEntry = z.output<typeof habitEntrySchema>;
 
 export const habitListResponseSchema = z.object({
-  items: z.array(habitSchema),
+  items: z.array(habitSummarySchema),
   nextCursor: z.string().min(1).nullable(),
 });
 
@@ -126,6 +146,21 @@ export type HabitFrequencyRule = {
 const DAY_MS = 86_400_000;
 const MAX_DAILY_LOOKBACK = 3_660;
 const MAX_WEEKLY_LOOKBACK = 520;
+
+// « Aujourd'hui » est un jour civil dans le fuseau de l'utilisateur (ADR-017) :
+// jamais celui du serveur ni celui du client.
+export function habitTodayInTimeZone(timeZone: string, now: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+}
 
 export function habitAddDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00.000Z`) + days * DAY_MS)
@@ -239,13 +274,6 @@ export function computeHabitStreak({
     ? weeklyStreak(habit, done, today, weekStartsOn)
     : dailyStreak(habit, done, today);
 }
-
-export type HabitRate = {
-  readonly completed: number;
-  readonly expected: number;
-  /** Entre 0 et 1, `null` quand la fenêtre ne contient aucun jour attendu. */
-  readonly rate: number | null;
-};
 
 export type HabitRateInput = {
   readonly habit: HabitFrequencyRule;

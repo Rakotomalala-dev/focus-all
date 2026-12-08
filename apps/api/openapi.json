@@ -2406,7 +2406,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "default": null
           },
           "parentId": {
             "type": "string",
@@ -2527,7 +2528,6 @@
         },
         "required": [
           "title",
-          "sectionId",
           "id",
           "status",
           "completedAt",
@@ -2845,7 +2845,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "default": null
                 },
                 "parentId": {
                   "type": "string",
@@ -2966,7 +2967,6 @@
               },
               "required": [
                 "title",
-                "sectionId",
                 "id",
                 "status",
                 "completedAt",
@@ -3047,7 +3047,8 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "default": null
               },
               "parentId": {
                 "type": "string",
@@ -3168,7 +3169,6 @@
             },
             "required": [
               "title",
-              "sectionId",
               "id",
               "status",
               "completedAt",
@@ -3263,7 +3263,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "default": null
                     },
                     "parentId": {
                       "type": "string",
@@ -3384,7 +3385,6 @@
                   },
                   "required": [
                     "title",
-                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -3510,7 +3510,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "default": null
                           },
                           "parentId": {
                             "type": "string",
@@ -3631,7 +3632,6 @@
                         },
                         "required": [
                           "title",
-                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -3760,7 +3760,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "default": null
                     },
                     "parentId": {
                       "type": "string",
@@ -3881,7 +3882,6 @@
                   },
                   "required": [
                     "title",
-                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -4005,7 +4005,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "default": null
                           },
                           "parentId": {
                             "type": "string",
@@ -4126,7 +4127,6 @@
                         },
                         "required": [
                           "title",
-                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -4246,7 +4246,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "default": null
                     },
                     "parentId": {
                       "type": "string",
@@ -4367,7 +4368,6 @@
                   },
                   "required": [
                     "title",
-                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -4498,7 +4498,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "default": null
                           },
                           "parentId": {
                             "type": "string",
@@ -4619,7 +4620,6 @@
                         },
                         "required": [
                           "title",
-                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -4741,7 +4741,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "default": null
                     },
                     "parentId": {
                       "type": "string",
@@ -4862,7 +4863,6 @@
                   },
                   "required": [
                     "title",
-                    "sectionId",
                     "id",
                     "status",
                     "completedAt",
@@ -4981,7 +4981,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "default": null
                           },
                           "parentId": {
                             "type": "string",
@@ -5102,7 +5103,6 @@
                         },
                         "required": [
                           "title",
-                          "sectionId",
                           "id",
                           "status",
                           "completedAt",
@@ -5291,7 +5291,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "default": null
                 },
                 "parentId": {
                   "type": "string",
@@ -5412,7 +5413,6 @@
               },
               "required": [
                 "title",
-                "sectionId",
                 "id",
                 "status",
                 "completedAt",
@@ -6966,7 +6966,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "default": null
                         },
                         "parentId": {
                           "type": "string",
@@ -7087,7 +7088,6 @@
                       },
                       "required": [
                         "title",
-                        "sectionId",
                         "id",
                         "status",
                         "completedAt",
@@ -7295,7 +7295,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "default": null
                 },
                 "parentId": {
                   "type": "string",
@@ -7416,7 +7417,6 @@
               },
               "required": [
                 "title",
-                "sectionId",
                 "id",
                 "status",
                 "completedAt",

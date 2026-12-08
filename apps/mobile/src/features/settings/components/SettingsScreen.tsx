@@ -480,6 +480,13 @@ export function SettingsScreen() {
               router.push("/stats");
             }}
           />
+          <Action
+            label={t("settings.focus.habits")}
+            pending={false}
+            onPress={() => {
+              router.push("/habits");
+            }}
+          />
         </Section>
 
         {/* La barre d'onglets n'a que cinq entrées : la Corbeille reste donc

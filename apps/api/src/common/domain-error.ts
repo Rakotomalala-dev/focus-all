@@ -51,6 +51,9 @@ type DomainErrorParams = {
   readonly "time_entry.not_found": undefined;
   readonly "time_entry.already_active": undefined;
   readonly "time_entry.already_stopped": undefined;
+  readonly "habit.not_found": undefined;
+  readonly "habit.future_date": undefined;
+  readonly "user.not_found": undefined;
 };
 
 export type DomainErrorKey = keyof DomainErrorParams;
@@ -109,6 +112,9 @@ const CATALOG: Readonly<
   "time_entry.not_found": { code: "NOT_FOUND", status: 404 },
   "time_entry.already_active": { code: "REQUEST_REJECTED", status: 409 },
   "time_entry.already_stopped": { code: "REQUEST_REJECTED", status: 409 },
+  "habit.not_found": { code: "NOT_FOUND", status: 404 },
+  "habit.future_date": { code: "VALIDATION_FAILED", status: 400 },
+  "user.not_found": { code: "NOT_FOUND", status: 404 },
 };
 
 // Erreur typée du domaine : le service lève, le filtre problem+json traduit en
