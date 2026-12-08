@@ -70,20 +70,24 @@ function percentile(durations: readonly number[], ratio: number): number {
   return sorted[index] ?? 0;
 }
 
+// L'index est monotone sur toute la mesure, échauffements compris : une écriture
+// consomme sa cible (version incrémentée), donc rejouer l'index 0 après un
+// échauffement ferait échouer le `If-Match` suivant.
 async function measure(
   rnf: string,
   label: string,
   thresholdMs: number,
   run: (index: number) => Promise<void>,
 ): Promise<Sample> {
-  for (let index = 0; index < WARMUP_RUNS; index += 1) {
-    await run(index);
+  let step = 0;
+  for (; step < WARMUP_RUNS; step += 1) {
+    await run(step);
   }
 
   const durations: number[] = [];
-  for (let index = 0; index < SAMPLES; index += 1) {
+  for (let sample = 0; sample < SAMPLES; sample += 1, step += 1) {
     const startedAt = performance.now();
-    await run(index);
+    await run(step);
     durations.push(performance.now() - startedAt);
   }
 
@@ -96,7 +100,12 @@ async function expectStatus(
 ): Promise<HttpResult> {
   const result = await pending;
   if (result.status !== expected) {
-    throw new Error(`HTTP ${String(result.status)} au lieu de ${String(expected)}`);
+    const body: unknown = result.body;
+    const code =
+      typeof body === "object" && body !== null && "code" in body && typeof body.code === "string"
+        ? ` (${body.code})`
+        : "";
+    throw new Error(`HTTP ${String(result.status)} au lieu de ${String(expected)}${code}`);
   }
   return result;
 }
@@ -222,29 +231,50 @@ describe("p95 des RNF mesurables (RNF-03 à RNF-06)", () => {
       `/api/v1/tasks?q=${encodeURIComponent(query)}&limit=50`;
 
     // Écritures mesurées : les cibles sont créées avant la mesure pour que le
-    // PATCH ne mesure que la mise à jour, pas la création.
-    const patchTargets: string[] = [];
-    for (let index = 0; index < SAMPLES; index += 1) {
-      const created = await expectStatus(
-        api.request("/api/v1/tasks", {
-          method: "POST",
-          authorization,
-          body: { title: `Cible patch ${String(index)}` },
-        }),
-        201,
-      );
-      const body: unknown = created.body;
-      const id =
-        typeof body === "object" && body !== null && "id" in body && typeof body.id === "string"
-          ? body.id
-          : "";
-      if (id.length === 0) {
-        throw new Error("Création de cible sans id : la mesure d'écriture serait fausse.");
+    // PATCH ne mesure que la mise à jour, pas la création. Chaque mesure a son
+    // propre jeu de cibles : les échauffements incrémentent la version, donc
+    // réutiliser les mêmes ids ferait échouer le second `If-Match`.
+    async function createTargets(prefix: string): Promise<readonly string[]> {
+      const ids: string[] = [];
+      for (let index = 0; index < SAMPLES + WARMUP_RUNS; index += 1) {
+        const created = await expectStatus(
+          api.request("/api/v1/tasks", {
+            method: "POST",
+            authorization,
+            body: { title: `${prefix} ${String(index)}` },
+          }),
+          201,
+        );
+        const body: unknown = created.body;
+        const id =
+          typeof body === "object" && body !== null && "id" in body && typeof body.id === "string"
+            ? body.id
+            : "";
+        if (id.length === 0) {
+          throw new Error("Création de cible sans id : la mesure d'écriture serait fausse.");
+        }
+        ids.push(id);
       }
-      patchTargets.push(id);
+      return ids;
     }
 
+    const patchTargets = await createTargets("Cible update");
+    const completeTargets = await createTargets("Cible complete");
+
+    // Le journal contient déjà les écritures de préparation : on part de sa fin,
+    // sinon le pull de mesure resterait bloqué sur les plus anciens changements.
     let syncCursor = 0;
+    for (;;) {
+      const drained = await expectStatus(
+        api.request(`/api/v1/sync/pull?since=${String(syncCursor)}&limit=100`, { authorization }),
+        200,
+      );
+      const page = syncPullResponseSchema.parse(drained.body);
+      syncCursor = page.nextCursor;
+      if (!page.hasMore) {
+        break;
+      }
+    }
 
     const samples: readonly Sample[] = [
       await measure("RNF-03", "lecture liste paginée (50)", THRESHOLD_READS_MS, async () => {
@@ -292,12 +322,12 @@ describe("p95 des RNF mesurables (RNF-03 à RNF-06)", () => {
         );
       }),
       await measure("RNF-04", "complétion de tâche", THRESHOLD_WRITES_MS, async (index) => {
-        const id = patchTargets[index] ?? "";
+        const id = completeTargets[index] ?? "";
         await expectStatus(
           api.request(`/api/v1/tasks/${id}`, {
             method: "PATCH",
             authorization,
-            headers: { "if-match": '"1"' },
+            headers: { "if-match": '"0"' },
             body: { status: "DONE" },
           }),
           200,

@@ -11,8 +11,8 @@ export default defineConfig({
     restoreMocks: true,
     // Le seed et les 400 requêtes dépassent largement les 60 s de la suite
     // d'intégration, surtout sur un Postgres local lent au premier démarrage.
-    testTimeout: 300_000,
-    hookTimeout: 300_000,
+    testTimeout: 600_000,
+    hookTimeout: 600_000,
     fileParallelism: false,
     // Mêmes migrations que `pnpm test`, une seule fois par exécution.
     globalSetup: ["./test/global-setup.ts"],

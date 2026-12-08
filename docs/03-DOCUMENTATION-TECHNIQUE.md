@@ -978,6 +978,8 @@ pnpm --filter @focus/api perf:p95
 
 Le harnais refuse une base non locale (`PERF_ALLOW_REMOTE=1` pour une base jetable) : il insère 10 000 lignes et supprime son workspace en sortie (AGENTS O7). Il retourne un code non nul dès qu'un p95 dépasse son seuil : c'est une barrière, pas un rapport consultatif.
 
+Premier passage mesuré (2026-12-08, PostgreSQL 18 local, 10 000 tâches) : détail 9 ms, liste 41 ms, écritures 24 à 31 ms, recherche sélective 19 ms, push → pull 39 ms — sous les seuils. En revanche `views/today` (p95 1 182 ms), `views/upcoming` (899 ms), `views/kanban` (1 096 ms) et la recherche large `tache` (209 ms) dépassent : les trois vues chargent toutes les lignes correspondantes sans borne (`prisma-views.repository.ts`), soit 2 500 à 10 000 cartes sérialisées par requête. La correction demande une pagination de vue côté contrat, pas un simple index ; elle reste ouverte.
+
 Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), RNF-07 (fps de défilement), RNF-08 (taille APK produite par EAS) ni RNF-09 (mémoire, profilage natif) : ces mesures exigent un appareil, un build ou un profileur, pas une latence serveur. Le rapport les liste à chaque exécution pour qu'aucun de ces seuils ne passe pour vérifié. La cible k6 de la doc 02 reste à écrire pour la charge soutenue sur `/sync/pull` et `/tasks`.
 
 ### 8.5 Qualité minimale exigée en CI
