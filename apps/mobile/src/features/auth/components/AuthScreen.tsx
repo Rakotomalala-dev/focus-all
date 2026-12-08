@@ -30,7 +30,14 @@ import { detectTimezone } from "../../../data/device/timezone";
 
 import Logo from "../../../../assets/images/logo.png";
 
-import { useLogin, useRegister, useRequestPasswordReset } from "../api/use-auth";
+import {
+  useLogin,
+  useMfaChallenge,
+  useRegister,
+  useRequestPasswordReset,
+  useSetMfaChallenge,
+  useVerifyMfa,
+} from "../api/use-auth";
 
 
 type AuthMode = "login" | "register" | "forgot";
@@ -46,7 +53,8 @@ type MessageKey =
   | "auth.errors.invalidCredentials"
   | "auth.errors.emailTaken"
   | "auth.errors.validation"
-  | "auth.forgot.invalidEmail";
+  | "auth.forgot.invalidEmail"
+  | "auth.mfa.invalid";
 
 type FieldName = keyof AuthForm;
 
@@ -67,7 +75,21 @@ export function AuthScreen() {
   const register = useRegister();
   const reset = useRequestPasswordReset();
 
-  const mutation = mode === "login" ? login : mode === "register" ? register : reset;
+  // RF-70 : après un mot de passe valide, le serveur peut demander un code ;
+  // le formulaire bascule alors sur la seconde étape.
+  const verifyMfa = useVerifyMfa();
+  const mfaChallenge = useMfaChallenge();
+  const setMfaChallenge = useSetMfaChallenge();
+  const [mfaCode, setMfaCode] = useState("");
+
+  const mutation =
+    mfaChallenge !== null
+      ? verifyMfa
+      : mode === "login"
+        ? login
+        : mode === "register"
+          ? register
+          : reset;
 
   const {
     control,
@@ -82,6 +104,18 @@ export function AuthScreen() {
   });
 
   const submit = handleSubmit(async (values) => {
+    if (mfaChallenge !== null) {
+      setValidationKey(null);
+
+      try {
+        await verifyMfa.mutateAsync(mfaCode.trim());
+      } catch {
+        // Erreur affichée sous le formulaire.
+      }
+
+      return;
+    }
+
     if (mode === "forgot") {
       const parsed = emailSchema.safeParse(values.email);
 
@@ -156,6 +190,10 @@ export function AuthScreen() {
 
   function messageFor(error: unknown): MessageKey {
     if (error instanceof AppError) {
+      if (mfaChallenge !== null && error.status === 400) {
+        return "auth.mfa.invalid";
+      }
+
       if (mode === "login" && error.status === 401) {
         return "auth.errors.invalidCredentials";
       }
@@ -171,27 +209,37 @@ export function AuthScreen() {
   const errorMessage = validationKey ?? (mutation.isError ? messageFor(mutation.error) : null);
 
   const title =
-    mode === "login"
-      ? "auth.login.title"
-      : mode === "register"
-        ? "auth.register.title"
-        : "auth.forgot.title";
+    mfaChallenge !== null
+      ? "auth.mfa.title"
+      : mode === "login"
+        ? "auth.login.title"
+        : mode === "register"
+          ? "auth.register.title"
+          : "auth.forgot.title";
 
   const subtitle =
-    mode === "login"
-      ? "auth.login.subtitle"
-      : mode === "register"
-        ? "auth.register.subtitle"
-        : "auth.forgot.subtitle";
+    mfaChallenge !== null
+      ? "auth.mfa.subtitle"
+      : mode === "login"
+        ? "auth.login.subtitle"
+        : mode === "register"
+          ? "auth.register.subtitle"
+          : "auth.forgot.subtitle";
 
   const submitLabel =
-    mode === "login"
-      ? "auth.login.submit"
-      : mode === "register"
-        ? "auth.register.submit"
-        : "auth.forgot.submit";
+    mfaChallenge !== null
+      ? "auth.mfa.submit"
+      : mode === "login"
+        ? "auth.login.submit"
+        : mode === "register"
+          ? "auth.register.submit"
+          : "auth.forgot.submit";
 
   const onAccent = theme.colors.text.onAccent;
+  // Un code à 6 chiffres est la seule saisie valide de la seconde étape.
+  const mfaSubmitting =
+    mutation.isPending ||
+    (mfaChallenge !== null && mfaCode.trim().length !== 6);
 
   function renderField(
     controlRef: Control<AuthForm>,
@@ -348,29 +396,80 @@ export function AuthScreen() {
           {/* FIELDS */}
 
           <View style={{ gap: 19 }}>
-            {mode === "register"
-              ? renderField(control, "displayName", {
-                autoComplete: "name",
-              })
-              : null}
+            {mfaChallenge !== null ? (
+              <View style={{ gap: 9 }}>
+                <AppText style={{ fontSize: 12, fontWeight: "700" }}>
+                  {t("auth.mfa.codeLabel")}
+                </AppText>
 
-            {renderField(control, "email", {
-              email: true,
-              autoComplete: "email",
-            })}
+                <View
+                  style={{
+                    minHeight: 54,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingHorizontal: 15,
+                    borderRadius: theme.radii.md,
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.bg.surfaceAlt,
+                  }}
+                >
+                  <TextInput
+                    accessibilityLabel={t("auth.mfa.codeLabel")}
+                    autoComplete="one-time-code"
+                    autoCorrect={false}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    value={mfaCode}
+                    onChangeText={setMfaCode}
+                    placeholder="000000"
+                    placeholderTextColor={theme.colors.text.muted}
+                    editable={!verifyMfa.isPending}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      minHeight: 50,
+                      letterSpacing: 6,
+                      color: theme.colors.text.primary,
+                      fontFamily: theme.fontFamilies.text,
+                      fontSize: 18,
+                      outline: "none",
+                    }}
+                  />
+                </View>
 
-            {mode !== "forgot"
-              ? renderField(control, "password", {
-                secure: true,
-                autoComplete: mode === "login" ? "current-password" : "new-password",
-              })
-              : null}
+                <AppText tone="muted" style={{ fontSize: 11, lineHeight: 18 }}>
+                  {t("auth.mfa.hint")}
+                </AppText>
+              </View>
+            ) : (
+              <>
+                {mode === "register"
+                  ? renderField(control, "displayName", {
+                    autoComplete: "name",
+                  })
+                  : null}
 
-            {mode === "register" ? (
-              <AppText tone="muted" style={{ fontSize: 11, lineHeight: 18 }}>
-                {t("auth.passwordHint")}
-              </AppText>
-            ) : null}
+                {renderField(control, "email", {
+                  email: true,
+                  autoComplete: "email",
+                })}
+
+                {mode !== "forgot"
+                  ? renderField(control, "password", {
+                    secure: true,
+                    autoComplete:
+                      mode === "login" ? "current-password" : "new-password",
+                  })
+                  : null}
+
+                {mode === "register" ? (
+                  <AppText tone="muted" style={{ fontSize: 11, lineHeight: 18 }}>
+                    {t("auth.passwordHint")}
+                  </AppText>
+                ) : null}
+              </>
+            )}
           </View>
 
           {/* SUCCESS */}
@@ -424,8 +523,8 @@ export function AuthScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(submitLabel)}
-            accessibilityState={{ disabled: mutation.isPending }}
-            disabled={mutation.isPending}
+            accessibilityState={{ disabled: mfaSubmitting }}
+            disabled={mfaSubmitting}
             onPress={() => void submit()}
             style={({ hovered, pressed }) => ({
               minHeight: 54,
@@ -456,9 +555,32 @@ export function AuthScreen() {
             )}
           </Pressable>
 
+          {/* MFA : retour à l'étape identifiants */}
+
+          {mfaChallenge !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("auth.mfa.back")}
+              onPress={() => {
+                setMfaChallenge(null);
+                setMfaCode("");
+                setValidationKey(null);
+              }}
+              style={{
+                minHeight: 32,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <AppText tone="muted" style={{ fontSize: 13 }}>
+                {t("auth.mfa.back")}
+              </AppText>
+            </Pressable>
+          ) : null}
+
           {/* FORGOT PASSWORD */}
 
-          {mode === "login" ? (
+          {mode === "login" && mfaChallenge === null ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("auth.forgot.link")}

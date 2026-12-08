@@ -4,6 +4,7 @@ import {
   deleteAccount,
   requestPasswordReset,
   signIn,
+  signInMfa,
   signOut,
   signUp,
 } from "../../../data/auth/auth-service";
@@ -19,6 +20,18 @@ export function useLogin() {
 
 export function useRegister() {
   return useMutation({ mutationFn: signUp });
+}
+
+export function useVerifyMfa() {
+  return useMutation({ mutationFn: signInMfa });
+}
+
+export function useMfaChallenge(): string | null {
+  return useSessionStore((state) => state.mfaChallenge);
+}
+
+export function useSetMfaChallenge(): (challenge: string | null) => void {
+  return useSessionStore((state) => state.setMfaChallenge);
 }
 
 export function useLogout() {

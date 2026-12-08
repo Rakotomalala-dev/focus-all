@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { NotificationsSection } from "../../notifications";
 import { DesktopSettings } from "./DesktopSettings";
+import { MfaSection } from "./MfaSection";
 import { ConflictSection, OfflineDataSection } from "../../offline";
 import { useDeleteAccount, useSession } from "../../auth/api/use-auth";
 import { appErrorMessageKey } from "../../../data/http/app-error";
@@ -376,6 +377,10 @@ export function SettingsScreen() {
           {changePassword.isSuccess ? (
             <AppText tone="muted">{t("settings.security.passwordChanged")}</AppText>
           ) : null}
+        </Section>
+
+        <Section title={t("settings.mfa.title")}>
+          <MfaSection />
         </Section>
 
         <Section title={t("settings.sessions.title")}>

@@ -22,7 +22,24 @@ async function loadUser(): Promise<void> {
 }
 
 export async function signIn(input: LoginInput): Promise<void> {
-  const tokens = await authApi.login(input);
+  const result = await authApi.login(input);
+  // RF-70 : la MFA active n'accorde rien tant que le code n'est pas validé ;
+  // le défi est gardé en mémoire, jamais sur disque.
+  if ("mfaRequired" in result) {
+    useSessionStore.getState().setMfaChallenge(result.challengeToken);
+    return;
+  }
+  useSessionStore.getState().setTokens(result);
+  await loadUser();
+}
+
+/** Seconde étape de connexion, quand le serveur a renvoyé un défi MFA. */
+export async function signInMfa(code: string): Promise<void> {
+  const challenge = useSessionStore.getState().mfaChallenge;
+  if (challenge === null) {
+    throw new Error("Aucun défi MFA en attente");
+  }
+  const tokens = await authApi.mfaLogin({ challengeToken: challenge, code });
   useSessionStore.getState().setTokens(tokens);
   await loadUser();
 }

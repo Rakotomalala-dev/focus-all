@@ -11,7 +11,12 @@ import {
 import { AuthController, MeController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { MAILER, SmtpMailer } from "./mailer";
+import { MfaCrypto } from "./mfa-crypto";
+import { MfaController } from "./mfa.controller";
+import { MFA_REPOSITORY } from "./mfa.repository";
+import { MfaService } from "./mfa.service";
 import { PasswordHasher } from "./password-hasher";
+import { PrismaMfaRepository } from "./prisma-mfa.repository";
 
 // JwtModule est exporté pour que le guard global (déclaré dans AppModule) et
 // les tests d'intégration partagent exactement la même configuration de
@@ -39,9 +44,17 @@ import { PasswordHasher } from "./password-hasher";
       }),
     }),
   ],
-  controllers: [AuthController, MeController],
+  controllers: [AuthController, MeController, MfaController],
   providers: [
     AuthService,
+    MfaService,
+    { provide: MFA_REPOSITORY, useClass: PrismaMfaRepository },
+    // La clé de chiffrement dérive du secret JWT : aucune variable nouvelle.
+    {
+      provide: MfaCrypto,
+      useFactory: (env: Env) => new MfaCrypto(env.JWT_ACCESS_SECRET),
+      inject: [APP_ENV],
+    },
     AccountPurgeService,
     AccountPurgeWorker,
     { provide: ACCOUNT_PURGE_STORE, useClass: PrismaAccountPurgeStore },

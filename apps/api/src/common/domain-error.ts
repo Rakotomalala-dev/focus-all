@@ -54,6 +54,10 @@ type DomainErrorParams = {
   readonly "habit.not_found": undefined;
   readonly "habit.future_date": undefined;
   readonly "user.not_found": undefined;
+  readonly "mfa.already_enabled": undefined;
+  readonly "mfa.not_enrolled": undefined;
+  readonly "mfa.invalid_code": undefined;
+  readonly "mfa.invalid_challenge": undefined;
 };
 
 export type DomainErrorKey = keyof DomainErrorParams;
@@ -115,6 +119,10 @@ const CATALOG: Readonly<
   "habit.not_found": { code: "NOT_FOUND", status: 404 },
   "habit.future_date": { code: "VALIDATION_FAILED", status: 400 },
   "user.not_found": { code: "NOT_FOUND", status: 404 },
+  "mfa.already_enabled": { code: "REQUEST_REJECTED", status: 409 },
+  "mfa.not_enrolled": { code: "REQUEST_REJECTED", status: 400 },
+  "mfa.invalid_code": { code: "REQUEST_REJECTED", status: 400 },
+  "mfa.invalid_challenge": { code: "UNAUTHENTICATED", status: 401 },
 };
 
 // Erreur typée du domaine : le service lève, le filtre problem+json traduit en

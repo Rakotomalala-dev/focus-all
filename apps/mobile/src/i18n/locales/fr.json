@@ -36,6 +36,15 @@
       "emailTaken": "Un compte existe déjà avec cet e-mail.",
       "validation": "Vérifiez l'e-mail et le mot de passe (10 caractères minimum)."
     },
+    "mfa": {
+      "title": "Vérification en deux étapes",
+      "subtitle": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "codeLabel": "Code de vérification",
+      "hint": "Un code de secours est aussi accepté.",
+      "submit": "Vérifier",
+      "invalid": "Code invalide. Réessayez.",
+      "back": "Revenir aux identifiants"
+    },
     "forgot": {
       "title": "Mot de passe oublié",
       "subtitle": "Recevez un lien valable 30 minutes pour choisir un nouveau mot de passe.",
@@ -131,6 +140,28 @@
       "passwordHint": "Le changement révoque toutes les autres sessions.",
       "changePassword": "Changer le mot de passe",
       "passwordChanged": "Mot de passe modifié."
+    },
+    "mfa": {
+      "title": "Vérification en deux étapes",
+      "hint": "Un code temporaire protège votre compte même si votre mot de passe est compromis.",
+      "loading": "Chargement de la vérification en deux étapes…",
+      "error": "La vérification en deux étapes n'a pas pu être chargée.",
+      "retry": "Réessayer",
+      "status": {
+        "enabled": "Activée · {{count}} code(s) de secours restant(s)",
+        "disabled": "Désactivée"
+      },
+      "enroll": "Activer la vérification en deux étapes",
+      "enrolling": "Activation…",
+      "secretHint": "Ajoutez ce secret à votre application d'authentification, puis saisissez le code affiché.",
+      "codeLabel": "Code à 6 chiffres",
+      "verify": "Confirmer",
+      "verifying": "Vérification…",
+      "recoveryTitle": "Codes de secours",
+      "recoveryHint": "Conservez-les : chacun ne sert qu'une fois et remplace le code temporaire.",
+      "disableHint": "Saisissez un code temporaire ou un code de secours pour désactiver.",
+      "disable": "Désactiver",
+      "disabling": "Désactivation…"
     },
     "sessions": {
       "title": "Sessions actives",

@@ -1,6 +1,12 @@
 import {
   authTokensSchema,
   exportJobSchema,
+  loginResultSchema,
+  mfaEnrollResponseSchema,
+  mfaLoginSchema,
+  mfaStatusSchema,
+  mfaVerifyResponseSchema,
+  mfaVerifySchema,
   connectionListResponseSchema,
   loginInputSchema,
   meResponseSchema,
@@ -15,7 +21,12 @@ import {
   type DeleteAccount,
   type ExportJob,
   type LoginInput,
+  type LoginResult,
   type MeResponse,
+  type MfaEnrollResponse,
+  type MfaLogin,
+  type MfaStatus,
+  type MfaVerifyResponse,
   type PasswordChange,
   type ProfileUpdate,
   type RegisterInput,
@@ -29,7 +40,12 @@ import type { HttpClient } from "../http/client";
 const NO_CONTENT = { parse: (): void => undefined };
 
 export type AuthApi = {
-  readonly login: (input: LoginInput) => Promise<AuthTokens>;
+  readonly login: (input: LoginInput) => Promise<LoginResult>;
+  readonly mfaLogin: (input: MfaLogin) => Promise<AuthTokens>;
+  readonly mfaStatus: () => Promise<MfaStatus>;
+  readonly mfaEnroll: () => Promise<MfaEnrollResponse>;
+  readonly mfaVerify: (code: string) => Promise<MfaVerifyResponse>;
+  readonly mfaDisable: (code: string) => Promise<void>;
   readonly register: (input: RegisterInput) => Promise<AuthTokens>;
   readonly refresh: (refreshToken: string) => Promise<AuthTokens>;
   readonly logout: (refreshToken: string) => Promise<void>;
@@ -58,7 +74,25 @@ export function createAuthApi(
 ): AuthApi {
   return {
     login: (input) =>
-      publicHttp.post("/auth/login", loginInputSchema.parse(input), authTokensSchema),
+      publicHttp.post("/auth/login", loginInputSchema.parse(input), loginResultSchema),
+
+    mfaLogin: (input) =>
+      publicHttp.post("/auth/mfa/login", mfaLoginSchema.parse(input), authTokensSchema),
+
+    mfaStatus: () => authenticatedHttp.get("/auth/mfa", mfaStatusSchema),
+
+    mfaEnroll: () =>
+      authenticatedHttp.post("/auth/mfa/enroll", {}, mfaEnrollResponseSchema),
+
+    mfaVerify: (code) =>
+      authenticatedHttp.post(
+        "/auth/mfa/verify",
+        mfaVerifySchema.parse({ code }),
+        mfaVerifyResponseSchema,
+      ),
+
+    mfaDisable: (code) =>
+      authenticatedHttp.delete("/auth/mfa", NO_CONTENT, undefined, { code }),
 
     register: (input) =>
       publicHttp.post("/auth/register", registerInputSchema.parse(input), authTokensSchema),

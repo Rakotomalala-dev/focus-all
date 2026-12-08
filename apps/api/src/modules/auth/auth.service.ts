@@ -8,6 +8,7 @@ import {
   loginInputSchema,
   logoutInputSchema,
   meResponseSchema,
+  mfaLoginSchema,
   passwordChangeSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
@@ -17,6 +18,7 @@ import {
   sessionListResponseSchema,
   type AuthTokens,
   type ConnectionListResponse,
+  type LoginResult,
   type MeResponse,
   type SessionListResponse,
 } from "@focus/contracts";
@@ -28,6 +30,7 @@ import { describeIssues } from "../../common/zod-issues";
 import { PrismaService } from "../../database/prisma.service";
 import type { AuthContext } from "./auth-context";
 import { MAILER, type Mailer } from "./mailer";
+import { MfaService } from "./mfa.service";
 import { PasswordHasher } from "./password-hasher";
 import type { SessionMeta } from "./session-meta";
 
@@ -57,6 +60,9 @@ function isUniqueViolation(error: unknown): boolean {
 const LOCK_DELAYS_SECONDS = [60, 300, 900] as const;
 const MAX_FAILURES_BEFORE_LOCK = 5;
 const RESET_TOKEN_TTL_MINUTES = 30;
+// Le défi MFA ne vaut que le temps de saisir un code : ni session, ni jeton
+// d'accès n'existent avant sa validation.
+const MFA_CHALLENGE_TTL = "5m";
 
 @Injectable()
 export class AuthService {
@@ -67,6 +73,7 @@ export class AuthService {
     @Inject(JwtService) private readonly jwt: JwtService,
     @Inject(PasswordHasher) private readonly passwords: PasswordHasher,
     @Inject(MAILER) private readonly mailer: Mailer,
+    @Inject(MfaService) private readonly mfa: MfaService,
     @Inject(APP_ENV) private readonly env: Env,
   ) {}
 
@@ -229,7 +236,7 @@ export class AuthService {
     return delaySeconds;
   }
 
-  async login(rawBody: unknown, meta: SessionMeta = {}): Promise<AuthTokens> {
+  async login(rawBody: unknown, meta: SessionMeta = {}): Promise<LoginResult> {
     const parsed = loginInputSchema.safeParse(rawBody);
     if (!parsed.success) {
       throw new BadRequestException(describeIssues(parsed.error.issues));
@@ -243,7 +250,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findFirst({
       where: { email, deletedAt: null },
-      select: { id: true, passwordHash: true },
+      select: { id: true, passwordHash: true, mfaEnabledAt: true },
     });
 
     // Même refus pour un e-mail inconnu et un mot de passe faux : aucun
@@ -258,6 +265,15 @@ export class AuthService {
 
     await this.prisma.loginAttempt.deleteMany({ where: { email } });
 
+    // RF-70 : quand la MFA est active, le mot de passe seul ne délivre rien.
+    if (user.mfaEnabledAt !== null) {
+      const challengeToken = await this.jwt.signAsync(
+        { purpose: "mfa" },
+        { subject: user.id, expiresIn: MFA_CHALLENGE_TTL },
+      );
+      return { mfaRequired: true, challengeToken };
+    }
+
     return this.issueTokens(
       user.id,
       await this.personalWorkspaceId(user.id),
@@ -265,6 +281,39 @@ export class AuthService {
         ...meta,
         ...(parsed.data.deviceName === undefined ? {} : { deviceName: parsed.data.deviceName }),
       },
+    );
+  }
+
+  /** Second étape de connexion : le défi porte l'identité, jamais le client. */
+  async mfaLogin(rawBody: unknown, meta: SessionMeta = {}): Promise<AuthTokens> {
+    const parsed = mfaLoginSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    let payload: { readonly purpose?: string; readonly sub?: string };
+    try {
+      payload = await this.jwt.verifyAsync<{ purpose?: string; sub?: string }>(
+        parsed.data.challengeToken,
+      );
+    } catch {
+      throw new DomainError("mfa.invalid_challenge");
+    }
+
+    // Un jeton d'accès ordinaire n'a pas `purpose: "mfa"` : il ne peut pas
+    // servir de défi, même signé par le serveur.
+    if (payload.purpose !== "mfa" || payload.sub === undefined) {
+      throw new DomainError("mfa.invalid_challenge");
+    }
+
+    if (!(await this.mfa.verifyCode(payload.sub, parsed.data.code))) {
+      throw new DomainError("mfa.invalid_code");
+    }
+
+    return this.issueTokens(
+      payload.sub,
+      await this.personalWorkspaceId(payload.sub),
+      meta,
     );
   }
 

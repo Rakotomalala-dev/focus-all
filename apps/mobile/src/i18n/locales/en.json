@@ -36,6 +36,15 @@
       "emailTaken": "An account already exists with this email.",
       "validation": "Check the email and the password (10 characters minimum)."
     },
+    "mfa": {
+      "title": "Two-step verification",
+      "subtitle": "Enter the 6-digit code from your authenticator app.",
+      "codeLabel": "Verification code",
+      "hint": "A backup code is also accepted.",
+      "submit": "Verify",
+      "invalid": "Invalid code. Try again.",
+      "back": "Back to sign-in"
+    },
     "forgot": {
       "title": "Forgot password",
       "subtitle": "Get a 30-minute link to choose a new password.",
@@ -131,6 +140,28 @@
       "passwordHint": "Changing it revokes every other session.",
       "changePassword": "Change password",
       "passwordChanged": "Password changed."
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "hint": "A temporary code protects your account even if your password leaks.",
+      "loading": "Loading two-step verification…",
+      "error": "Two-step verification could not be loaded.",
+      "retry": "Try again",
+      "status": {
+        "enabled": "Enabled · {{count}} backup code(s) left",
+        "disabled": "Disabled"
+      },
+      "enroll": "Enable two-step verification",
+      "enrolling": "Enabling…",
+      "secretHint": "Add this secret to your authenticator app, then enter the code it shows.",
+      "codeLabel": "6-digit code",
+      "verify": "Confirm",
+      "verifying": "Verifying…",
+      "recoveryTitle": "Backup codes",
+      "recoveryHint": "Keep them safe: each one works once and replaces the temporary code.",
+      "disableHint": "Enter a temporary code or a backup code to turn it off.",
+      "disable": "Disable",
+      "disabling": "Disabling…"
     },
     "sessions": {
       "title": "Active sessions",

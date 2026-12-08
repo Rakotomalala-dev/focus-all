@@ -39,6 +39,13 @@ vi.mock("../api/use-auth", () => ({
     ...mocks.resetResult,
     mutateAsync: mocks.resetMutateAsync,
   }),
+  // RF-70 : sans défi, l'écran reste à l'étape identifiants.
+  useMfaChallenge: () => null,
+  useSetMfaChallenge: () => () => undefined,
+  useVerifyMfa: () => ({
+    ...mocks.resetResult,
+    mutateAsync: mocks.resetMutateAsync,
+  }),
 }));
 
 describe("AuthScreen", () => {

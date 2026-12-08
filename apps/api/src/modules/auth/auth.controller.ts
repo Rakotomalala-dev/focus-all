@@ -13,6 +13,7 @@ import {
 import type {
   AuthTokens,
   ConnectionListResponse,
+  LoginResult,
   MeResponse,
   SessionListResponse,
 } from "@focus/contracts";
@@ -40,7 +41,7 @@ export class AuthController {
   @Public()
   @Post("login")
   @HttpCode(200)
-  login(@Body() body: unknown, @Req() request: FastifyRequest): Promise<AuthTokens> {
+  login(@Body() body: unknown, @Req() request: FastifyRequest): Promise<LoginResult> {
     return this.auth.login(body, sessionMetaFrom(request));
   }
 
