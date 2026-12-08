@@ -957,7 +957,30 @@ Scénarios minimaux, exécutés en intégration et en E2E :
 | SYNC-06 | 500 mutations aléatoires sur 2 clients | état final identique sur les deux clients et le serveur |
 | SYNC-07 | Coupure réseau pendant un push | aucune mutation perdue, reprise sans doublon |
 
-### 8.4 Qualité minimale exigée en CI
+### 8.4 Harnais p95 (RNF-01 à RNF-09)
+
+`apps/api/test/perf/p95.perf.ts` mesure les RNF de latence qui dépendent du serveur, avec le volume cible du cahier des charges.
+
+```bash
+# Postgres local migré (doc 03 §2.4), puis :
+pnpm --filter @focus/api perf:p95
+```
+
+| Élément | Valeur |
+|---|---|
+| Volume | 10 000 tâches insérées directement (Prisma), hors mesure |
+| Chemin mesuré | HTTP → Fastify → Nest → Prisma → Postgres, vraie authentification |
+| Échantillons | 30 par mesure, 3 échauffements ignorés |
+| RNF-03 lectures | liste paginée, détail, Aujourd'hui, À venir, Kanban, projets + tags — p95 < 200 ms |
+| RNF-04 écritures | création, mise à jour `If-Match`, complétion — p95 < 350 ms |
+| RNF-05 recherche | `?q=` sélectif (1 % des lignes) et large sur 10 000 tâches — p95 < 150 ms |
+| RNF-06 synchronisation | push puis pull contenant la mutation — p95 < 5 s (partie serveur ; l'inter-appareils réel demande deux clients) |
+
+Le harnais refuse une base non locale (`PERF_ALLOW_REMOTE=1` pour une base jetable) : il insère 10 000 lignes et supprime son workspace en sortie (AGENTS O7). Il retourne un code non nul dès qu'un p95 dépasse son seuil : c'est une barrière, pas un rapport consultatif.
+
+Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), RNF-07 (fps de défilement), RNF-08 (taille APK produite par EAS) ni RNF-09 (mémoire, profilage natif) : ces mesures exigent un appareil, un build ou un profileur, pas une latence serveur. Le rapport les liste à chaque exécution pour qu'aucun de ces seuils ne passe pour vérifié. La cible k6 de la doc 02 reste à écrire pour la charge soutenue sur `/sync/pull` et `/tasks`.
+
+### 8.5 Qualité minimale exigée en CI
 
 | Contrôle | Bloquant |
 |---|---|
