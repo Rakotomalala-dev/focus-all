@@ -106,27 +106,12 @@ export const habitSummarySchema = habitSchema.extend({
 
 export type HabitSummary = z.output<typeof habitSummarySchema>;
 
-export const habitEntrySchema = z.object({
-  habitId: uuidSchema,
-  /** Jour civil dans le fuseau de l'utilisateur (ADR-017). */
-  date: isoDateSchema,
-  createdAt: isoDateTimeSchema,
-});
-
-export type HabitEntry = z.output<typeof habitEntrySchema>;
-
 export const habitListResponseSchema = z.object({
   items: z.array(habitSummarySchema),
   nextCursor: z.string().min(1).nullable(),
 });
 
 export type HabitListResponse = z.output<typeof habitListResponseSchema>;
-
-export const habitEntryListResponseSchema = z.object({
-  items: z.array(habitEntrySchema),
-});
-
-export type HabitEntryListResponse = z.output<typeof habitEntryListResponseSchema>;
 
 // `date` omise ⇒ le serveur prend « aujourd'hui » dans le fuseau de
 // l'utilisateur : le client n'a pas à deviner le jour.

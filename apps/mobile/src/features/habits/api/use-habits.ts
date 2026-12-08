@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { HabitDraftInput, HabitUpdate } from "@focus/contracts";
+import type { HabitDraftInput } from "@focus/contracts";
 import { habitRepository } from "../../../data/habits/habit-repository-instance";
 
 // Une seule requête porte la liste et la progression : le serveur calcule les
@@ -48,15 +48,3 @@ export function useUncheckHabitMutation() {
     },
   });
 }
-
-export function useDeleteHabitMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => habitRepository.remove(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: HABITS_QUERY_KEY });
-    },
-  });
-}
-
-export type { HabitUpdate };

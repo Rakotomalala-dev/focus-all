@@ -16,13 +16,10 @@ export type HabitRepository = {
   readonly list: () => Promise<HabitListResponse>;
   readonly create: (draft: HabitDraftInput) => Promise<HabitSummary>;
   readonly update: (id: string, patch: HabitUpdate) => Promise<HabitSummary>;
-  readonly remove: (id: string) => Promise<void>;
   /** Sans `date`, le serveur coche « aujourd'hui » dans le fuseau utilisateur. */
   readonly check: (id: string, date?: string) => Promise<HabitSummary>;
   readonly uncheck: (id: string, date?: string) => Promise<HabitSummary>;
 };
-
-const NO_CONTENT = { parse: (): void => undefined };
 
 export function createHabitRepository(http: HttpClient): HabitRepository {
   return {
@@ -37,8 +34,6 @@ export function createHabitRepository(http: HttpClient): HabitRepository {
       const payload = habitUpdateSchema.parse(patch);
       return http.patch(`${HABITS_PATH}/${id}`, payload, habitSummarySchema);
     },
-
-    remove: (id) => http.delete(`${HABITS_PATH}/${id}`, NO_CONTENT),
 
     check: async (id, date) =>
       http.post(
