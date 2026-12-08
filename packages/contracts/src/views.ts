@@ -6,6 +6,11 @@ import { isoDateSchema, taskSchema, uuidSchema } from "./task";
 // compteurs de charge et les sections cohérents entre eux.
 
 export const UPCOMING_DAYS = 7;
+// Bornes de lecture des vues agrégées : une vue reste utilisable (et rapide)
+// même avec 10 000 tâches, car chaque section, jour ou colonne ne sérialise
+// qu'un nombre fixe de cartes. `count` reste le total réel, `hasMore` signale
+// la troncature à l'écran (RNF-03, doc 03 §8.4).
+export const VIEW_SECTION_LIMIT = 50;
 // Seuils de surcharge d'une journée (RF-32) : charge estimée ou volume.
 export const DAY_OVERLOAD_MINUTES = 8 * 60;
 export const DAY_OVERLOAD_TASKS = 12;
@@ -46,6 +51,9 @@ export const todaySectionSchema = z.object({
   estimateMinutes: z.number().int().nonnegative(),
   // « Accomplies » est la seule section repliée au premier rendu (RF-31).
   collapsedByDefault: z.boolean(),
+  // `true` quand `tasks` est tronqué à `VIEW_SECTION_LIMIT` : `count` reste le
+  // total, l'écran affiche « 50 sur 1 204 ».
+  hasMore: z.boolean(),
 });
 
 export type TodaySection = z.output<typeof todaySectionSchema>;
@@ -72,6 +80,7 @@ export const upcomingDaySchema = z.object({
   count: z.number().int().nonnegative(),
   estimateMinutes: z.number().int().nonnegative(),
   overloaded: z.boolean(),
+  hasMore: z.boolean(),
 });
 
 export type UpcomingDay = z.output<typeof upcomingDaySchema>;
@@ -121,6 +130,7 @@ export const kanbanColumnSchema = z.object({
   status: kanbanStatusSchema,
   tasks: z.array(viewCardSchema),
   count: z.number().int().nonnegative(),
+  hasMore: z.boolean(),
 });
 
 export type KanbanColumn = z.output<typeof kanbanColumnSchema>;

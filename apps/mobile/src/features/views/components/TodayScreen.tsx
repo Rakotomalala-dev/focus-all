@@ -234,6 +234,15 @@ export function TodayScreen() {
             })}
           </AppText>
 
+          {section.hasMore ? (
+            <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
+              {t("views.truncated", {
+                shown: section.tasks.length,
+                total: section.count,
+              })}
+            </AppText>
+          ) : null}
+
           {/* Colonne de 44 px : le chevron s'aligne sur l'étoile d'épingle des lignes. */}
           <View style={{ width: 44, alignItems: "center", justifyContent: "center" }}>
             {open ? (

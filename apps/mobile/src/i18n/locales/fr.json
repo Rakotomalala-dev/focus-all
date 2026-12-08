@@ -719,6 +719,23 @@
       "retry": "Réessayer"
     },
     "subtasks": "Sous-tâches : {{done}}/{{total}}",
+    "truncated": "{{shown}} affichées sur {{total}}",
+    "saved": {
+      "title": "Vues sauvegardées",
+      "hint": "Enregistrez la combinaison de filtres active et retrouvez-la en un geste.",
+      "empty": "Aucune vue enregistrée pour l'instant.",
+      "loading": "Chargement des vues…",
+      "error": "Impossible de charger les vues sauvegardées.",
+      "retry": "Réessayer",
+      "nameLabel": "Nom de la vue",
+      "namePlaceholder": "Urgent sans projet",
+      "save": "Enregistrer la vue",
+      "saving": "Enregistrement…",
+      "apply": "Appliquer la vue « {{name}} »",
+      "pin": "Épingler la vue « {{name}} »",
+      "unpin": "Désépingler la vue « {{name}} »",
+      "remove": "Supprimer la vue « {{name}} »"
+    },
     "today": {
       "title": "Aujourd'hui",
       "loading": "Chargement de votre journée…",

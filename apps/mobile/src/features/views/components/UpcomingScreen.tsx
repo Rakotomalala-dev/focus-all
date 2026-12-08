@@ -86,6 +86,14 @@ export function UpcomingScreen() {
                     {t("views.upcoming.overload")}
                   </AppText>
                 ) : null}
+                {day.hasMore ? (
+                  <AppText tone="muted">
+                    {t("views.truncated", {
+                      shown: day.tasks.length,
+                      total: day.count,
+                    })}
+                  </AppText>
+                ) : null}
               </View>
             </View>
 

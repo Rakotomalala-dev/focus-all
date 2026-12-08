@@ -55,6 +55,7 @@ const DAYS = Array.from({ length: 7 }, (_, index) => ({
   count: 0,
   estimateMinutes: 0,
   overloaded: false,
+  hasMore: false,
 }));
 
 const UPCOMING_VIEW = {
@@ -67,6 +68,7 @@ const UPCOMING_VIEW = {
       count: 1,
       estimateMinutes: 500,
       overloaded: true,
+      hasMore: false,
     },
     ...DAYS.slice(1),
   ],

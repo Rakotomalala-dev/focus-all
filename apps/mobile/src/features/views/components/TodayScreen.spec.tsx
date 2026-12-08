@@ -62,6 +62,7 @@ const TODAY_VIEW = {
       count: 1,
       estimateMinutes: 30,
       collapsedByDefault: false,
+      hasMore: false,
     },
     {
       key: "COMPLETED" as const,
@@ -69,6 +70,7 @@ const TODAY_VIEW = {
       count: 1,
       estimateMinutes: 0,
       collapsedByDefault: true,
+      hasMore: false,
     },
   ],
 };
@@ -146,6 +148,7 @@ describe("TodayScreen", () => {
             count: 1,
             estimateMinutes: 0,
             collapsedByDefault: false,
+            hasMore: false,
           },
         ],
       },

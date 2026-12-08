@@ -3,7 +3,9 @@ import {
   DAY_OVERLOAD_MINUTES,
   DAY_OVERLOAD_TASKS,
   KANBAN_STATUSES,
+  TODAY_SECTIONS,
   UPCOMING_DAYS,
+  VIEW_SECTION_LIMIT,
   calendarQuerySchema,
   kanbanMoveSchema,
   kanbanQuerySchema,
@@ -13,7 +15,6 @@ import {
   type KanbanView,
   type Task,
   type TodaySection,
-  type TodaySectionKey,
   type TodayView,
   type UpcomingView,
   type ViewCard,
@@ -24,7 +25,12 @@ import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
 import { MAX_RECURRENCE_OCCURRENCES, nextOccurrence } from "../tasks/recurrence";
 import { TASK_REPOSITORY, priorityRank, type TaskRepository } from "../tasks/task.repository";
-import { VIEWS_REPOSITORY, type ViewTaskRow, type ViewsRepository } from "./views.repository";
+import {
+  EMPTY_VIEW_BUCKET,
+  VIEWS_REPOSITORY,
+  type ViewTaskRow,
+  type ViewsRepository,
+} from "./views.repository";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -98,10 +104,6 @@ function compareCalendar(left: ViewCard, right: ViewCard): number {
   return compareCards(left, right);
 }
 
-function isActive(task: Task): boolean {
-  return task.status !== "DONE" && task.status !== "CANCELLED";
-}
-
 @Injectable()
 export class ViewsService {
   constructor(
@@ -132,23 +134,10 @@ export class ViewsService {
     );
   }
 
-  private section(
-    key: TodaySectionKey,
-    cards: readonly ViewCard[],
-  ): TodaySection | null {
-    if (cards.length === 0) return null;
-    return {
-      key,
-      tasks: [...cards].sort(compareCards),
-      count: cards.length,
-      estimateMinutes: estimateOf(cards),
-      collapsedByDefault: key === "COMPLETED",
-    };
-  }
-
   // RF-31 — un agrégat unique et ordonné. Les sections vides sont omises :
   // l'écran n'affiche pas de bloc vide, et l'absence totale de section devient
-  // l'état vide côté client.
+  // l'état vide côté client. Chaque section est bornée à `VIEW_SECTION_LIMIT`
+  // cartes ; `count` et la charge restent les totaux réels calculés en base.
   async today(auth: AuthContext, rawQuery: unknown): Promise<TodayView> {
     const parsed = todayQuerySchema.safeParse(rawQuery ?? {});
     if (!parsed.success) {
@@ -158,54 +147,48 @@ export class ViewsService {
     const date = parsed.data.date ?? today;
     const horizon = addDays(date, UPCOMING_DAYS - 1);
 
-    const rows = await this.views.tasksForWindow(auth.workspaceId, date, horizon);
-    const cards = [...(await this.cardMap(auth.workspaceId, rows)).values()];
-    const active = cards.filter((card) => isActive(card.task));
-
-    const overdue = active.filter(
-      (card) => card.task.dueDate !== undefined && card.task.dueDate < date,
+    const buckets = await this.views.todayBuckets(
+      auth.workspaceId,
+      date,
+      horizon,
+      VIEW_SECTION_LIMIT,
     );
-    const dueToday = active.filter((card) => card.task.dueDate === date);
-
-    const shown = new Set([...overdue, ...dueToday].map((card) => card.task.id));
-    // Travail déjà lancé pour les jours qui viennent : il ne réapparaît pas
-    // dans les sections de retard ni du jour.
-    const inProgress = active.filter(
-      (card) =>
-        card.task.status === "IN_PROGRESS" &&
-        card.task.dueDate !== undefined &&
-        card.task.dueDate > date &&
-        card.task.dueDate <= horizon &&
-        !shown.has(card.task.id),
-    );
-    for (const card of inProgress) shown.add(card.task.id);
-
-    const pinned = active.filter(
-      (card) => card.task.pinned && !shown.has(card.task.id),
+    const cards = await this.cardMap(
+      auth.workspaceId,
+      TODAY_SECTIONS.flatMap((key) => buckets.get(key)?.rows ?? []),
     );
 
-    const completed = cards.filter(
-      (card) =>
-        card.task.status === "DONE" &&
-        card.task.completedAt !== null &&
-        card.task.completedAt.slice(0, 10) === date,
+    const sections = TODAY_SECTIONS.map((key): TodaySection | null => {
+      const bucket = buckets.get(key) ?? EMPTY_VIEW_BUCKET;
+      if (bucket.count === 0) {
+        return null;
+      }
+      const tasks = bucket.rows
+        .flatMap((row) => {
+          const card = cards.get(row.task.id);
+          return card === undefined ? [] : [card];
+        })
+        .sort(compareCards);
+      return {
+        key,
+        tasks,
+        count: bucket.count,
+        estimateMinutes: bucket.estimateMinutes,
+        collapsedByDefault: key === "COMPLETED",
+        hasMore: bucket.count > tasks.length,
+      };
+    }).filter((section): section is TodaySection => section !== null);
+
+    // Charge du jour : sections actives uniquement, totaux non tronqués.
+    const load = (["OVERDUE", "TODAY", "IN_PROGRESS", "PINNED"] as const).map(
+      (key) => buckets.get(key) ?? EMPTY_VIEW_BUCKET,
     );
-
-    const sections = [
-      this.section("OVERDUE", overdue),
-      this.section("TODAY", dueToday),
-      this.section("IN_PROGRESS", inProgress),
-      this.section("PINNED", pinned),
-      this.section("COMPLETED", completed),
-    ].filter((section): section is TodaySection => section !== null);
-
-    const loadCards = [...overdue, ...dueToday, ...inProgress, ...pinned];
 
     return {
       date,
       sections,
-      loadMinutes: estimateOf(loadCards),
-      loadTaskCount: loadCards.length,
+      loadMinutes: load.reduce((sum, bucket) => sum + bucket.estimateMinutes, 0),
+      loadTaskCount: load.reduce((sum, bucket) => sum + bucket.count, 0),
     };
   }
 
@@ -220,27 +203,35 @@ export class ViewsService {
       parsed.data.date ?? localDateIn(await this.tasks.userTimezone(auth.userId));
     const to = addDays(from, UPCOMING_DAYS - 1);
 
-    const rows = await this.views.tasksForWindow(auth.workspaceId, from, to);
-    const cards = [...(await this.cardMap(auth.workspaceId, rows)).values()].filter(
-      (card) =>
-        isActive(card.task) &&
-        card.task.dueDate !== undefined &&
-        card.task.dueDate >= from &&
-        card.task.dueDate <= to,
+    const dates = daysBetween(from, to);
+    const buckets = await this.views.upcomingBuckets(
+      auth.workspaceId,
+      from,
+      to,
+      VIEW_SECTION_LIMIT,
+    );
+    const cards = await this.cardMap(
+      auth.workspaceId,
+      dates.flatMap((date) => buckets.get(date)?.rows ?? []),
     );
 
-    const days = daysBetween(from, to).map((date) => {
-      const tasks = cards
-        .filter((card) => card.task.dueDate === date)
+    const days = dates.map((date) => {
+      const bucket = buckets.get(date) ?? EMPTY_VIEW_BUCKET;
+      const tasks = bucket.rows
+        .flatMap((row) => {
+          const card = cards.get(row.task.id);
+          return card === undefined ? [] : [card];
+        })
         .sort(compareCards);
-      const estimateMinutes = estimateOf(tasks);
       return {
         date,
         tasks,
-        count: tasks.length,
-        estimateMinutes,
+        count: bucket.count,
+        estimateMinutes: bucket.estimateMinutes,
         overloaded:
-          estimateMinutes > DAY_OVERLOAD_MINUTES || tasks.length > DAY_OVERLOAD_TASKS,
+          bucket.estimateMinutes > DAY_OVERLOAD_MINUTES ||
+          bucket.count > DAY_OVERLOAD_TASKS,
+        hasMore: bucket.count > tasks.length,
       };
     });
 
@@ -323,18 +314,32 @@ export class ViewsService {
       throw new DomainError("project.not_found");
     }
 
-    const rows = await this.views.kanbanTasks(auth.workspaceId, project.id);
-    const cards = await this.cardMap(auth.workspaceId, rows);
-    const ordered = rows
-      .map((row) => cards.get(row.task.id))
-      .filter((card): card is ViewCard => card !== undefined);
+    const buckets = await this.views.kanbanBuckets(
+      auth.workspaceId,
+      project.id,
+      VIEW_SECTION_LIMIT,
+    );
+    const cards = await this.cardMap(
+      auth.workspaceId,
+      KANBAN_STATUSES.flatMap((status) => buckets.get(status)?.rows ?? []),
+    );
 
     return {
       projectId: project.id,
       projectName: project.name,
       columns: KANBAN_STATUSES.map((status) => {
-        const tasks = ordered.filter((card) => card.task.status === status);
-        return { status, tasks, count: tasks.length };
+        const bucket = buckets.get(status) ?? EMPTY_VIEW_BUCKET;
+        // L'ordre du repository (boardOrder, sortOrder) est conservé.
+        const tasks = bucket.rows.flatMap((row) => {
+          const card = cards.get(row.task.id);
+          return card === undefined ? [] : [card];
+        });
+        return {
+          status,
+          tasks,
+          count: bucket.count,
+          hasMore: bucket.count > tasks.length,
+        };
       }),
     };
   }

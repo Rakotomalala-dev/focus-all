@@ -719,6 +719,23 @@
       "retry": "Try again"
     },
     "subtasks": "Subtasks: {{done}}/{{total}}",
+    "truncated": "Showing {{shown}} of {{total}}",
+    "saved": {
+      "title": "Saved views",
+      "hint": "Save the active filter combination and bring it back in one tap.",
+      "empty": "No saved view yet.",
+      "loading": "Loading views…",
+      "error": "The saved views could not be loaded.",
+      "retry": "Retry",
+      "nameLabel": "View name",
+      "namePlaceholder": "Urgent without project",
+      "save": "Save view",
+      "saving": "Saving…",
+      "apply": "Apply the “{{name}}” view",
+      "pin": "Pin the “{{name}}” view",
+      "unpin": "Unpin the “{{name}}” view",
+      "remove": "Delete the “{{name}}” view"
+    },
     "today": {
       "title": "Today",
       "loading": "Loading your day…",

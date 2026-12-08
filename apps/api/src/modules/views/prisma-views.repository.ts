@@ -1,16 +1,72 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Project } from "@focus/contracts";
+import {
+  KANBAN_STATUSES,
+  TODAY_SECTIONS,
+  type KanbanStatus,
+  type Project,
+  type TodaySectionKey,
+} from "@focus/contracts";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { toTask } from "../tasks/task.mapper";
-import type { SubtaskSummary, ViewTaskRow, ViewsRepository } from "./views.repository";
+import type {
+  SubtaskSummary,
+  ViewBucket,
+  ViewTaskRow,
+  ViewsRepository,
+} from "./views.repository";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function toDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
+// Ordre d'affichage d'une section (RF-31) : priorité décroissante, puis
+// échéance, puis ordre manuel. Il doit rester identique au tri du service
+// (`compareCards`), sinon la borne garderait les mauvaises cartes.
+const VIEW_ORDER: Prisma.TaskOrderByWithRelationInput[] = [
+  { priority: "desc" },
+  { dueDate: { sort: "asc", nulls: "last" } },
+  { sortOrder: "asc" },
+  { id: "asc" },
+];
+
 @Injectable()
 export class PrismaViewsRepository implements ViewsRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  // Une requête bornée par bucket + un agrégat sur la même condition : les
+  // cartes affichées sont limitées, le compteur et la charge restent exacts.
+  private async bucket(
+    where: Prisma.TaskWhereInput,
+    limit: number,
+    orderBy: Prisma.TaskOrderByWithRelationInput[] = VIEW_ORDER,
+  ): Promise<ViewBucket> {
+    const [rows, aggregate] = await Promise.all([
+      this.prisma.task.findMany({
+        where,
+        orderBy,
+        take: limit,
+        include: { project: { select: { name: true } } },
+      }),
+      this.prisma.task.aggregate({
+        where,
+        _count: { _all: true },
+        _sum: { estimateMinutes: true },
+      }),
+    ]);
+
+    return {
+      rows: rows.map((row) => ({
+        task: toTask(row),
+        projectName: row.project?.name ?? null,
+        boardOrder: row.boardOrder === null ? null : row.boardOrder.toFixed(15),
+      })),
+      count: aggregate._count._all,
+      estimateMinutes: aggregate._sum.estimateMinutes ?? 0,
+    };
+  }
 
   async tasksForWindow(
     workspaceId: string,
@@ -19,7 +75,7 @@ export class PrismaViewsRepository implements ViewsRepository {
   ): Promise<readonly ViewTaskRow[]> {
     const start = toDateOnly(from);
     const end = toDateOnly(to);
-    const afterEnd = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+    const afterEnd = new Date(end.getTime() + DAY_MS);
 
     const rows = await this.prisma.task.findMany({
       where: {
@@ -47,31 +103,142 @@ export class PrismaViewsRepository implements ViewsRepository {
     }));
   }
 
-  async kanbanTasks(
+  // Sections mutuellement exclusives, pour que les compteurs s'additionnent et
+  // que la charge du jour soit exacte même quand l'affichage est tronqué.
+  async todayBuckets(
     workspaceId: string,
-    projectId: string,
-  ): Promise<readonly ViewTaskRow[]> {
-    const rows = await this.prisma.task.findMany({
-      where: {
-        workspaceId,
-        projectId,
-        deletedAt: null,
-        parentId: null,
-        status: { in: ["TODO", "IN_PROGRESS", "DONE"] },
+    date: string,
+    horizon: string,
+    limit: number,
+  ): Promise<ReadonlyMap<TodaySectionKey, ViewBucket>> {
+    const start = toDateOnly(date);
+    const end = toDateOnly(horizon);
+    const afterEnd = new Date(start.getTime() + DAY_MS);
+
+    const base: Prisma.TaskWhereInput = { workspaceId, deletedAt: null, parentId: null };
+    const active: Prisma.TaskWhereInput = {
+      ...base,
+      status: { notIn: ["DONE", "CANCELLED"] },
+    };
+
+    const filters: Readonly<Record<TodaySectionKey, Prisma.TaskWhereInput>> = {
+      OVERDUE: { ...active, dueDate: { lt: start } },
+      TODAY: { ...active, dueDate: { equals: start } },
+      IN_PROGRESS: {
+        ...active,
+        status: "IN_PROGRESS",
+        dueDate: { gt: start, lte: end },
       },
-      orderBy: [
-        { boardOrder: { sort: "asc", nulls: "last" } },
-        { sortOrder: "asc" },
-        { id: "asc" },
-      ],
-      include: { project: { select: { name: true } } },
+      // Épinglée = active, épinglée, et absente des trois sections précédentes.
+      PINNED: {
+        ...active,
+        pinnedAt: { not: null },
+        OR: [
+          { dueDate: null },
+          { dueDate: { gt: end } },
+          { dueDate: { gt: start, lte: end }, status: { not: "IN_PROGRESS" } },
+        ],
+      },
+      COMPLETED: {
+        ...base,
+        status: "DONE",
+        completedAt: { gte: start, lt: afterEnd },
+      },
+    };
+
+    const buckets = await Promise.all(
+      TODAY_SECTIONS.map(async (key) => {
+        const filter = filters[key];
+        return [key, await this.bucket(filter, limit)] as const;
+      }),
+    );
+
+    return new Map(buckets);
+  }
+
+  async upcomingBuckets(
+    workspaceId: string,
+    from: string,
+    to: string,
+    limit: number,
+  ): Promise<ReadonlyMap<string, ViewBucket>> {
+    const start = toDateOnly(from);
+    const end = toDateOnly(to);
+    const where: Prisma.TaskWhereInput = {
+      workspaceId,
+      deletedAt: null,
+      parentId: null,
+      status: { notIn: ["DONE", "CANCELLED"] },
+      dueDate: { gte: start, lte: end },
+    };
+
+    const groups = await this.prisma.task.groupBy({
+      by: ["dueDate"],
+      where,
+      _count: { _all: true },
+      _sum: { estimateMinutes: true },
     });
 
-    return rows.map((row) => ({
-      task: toTask(row),
-      projectName: row.project?.name ?? null,
-      boardOrder: row.boardOrder === null ? null : row.boardOrder.toFixed(15),
-    }));
+    const buckets = await Promise.all(
+      groups.map(async (group) => {
+        const date = group.dueDate;
+        if (date === null) {
+          return null;
+        }
+        const day = date.toISOString().slice(0, 10);
+        const bounded = await this.bucket(
+          { ...where, dueDate: { equals: date } },
+          limit,
+        );
+        return [
+          day,
+          {
+            rows: bounded.rows,
+            count: group._count._all,
+            estimateMinutes: group._sum.estimateMinutes ?? 0,
+          },
+        ] as const;
+      }),
+    );
+
+    return new Map(
+      buckets.filter(
+        (entry): entry is readonly [string, ViewBucket] => entry !== null,
+      ),
+    );
+  }
+
+  async kanbanBuckets(
+    workspaceId: string,
+    projectId: string,
+    limit: number,
+  ): Promise<ReadonlyMap<KanbanStatus, ViewBucket>> {
+    const where: Prisma.TaskWhereInput = {
+      workspaceId,
+      projectId,
+      deletedAt: null,
+      parentId: null,
+      status: { in: [...KANBAN_STATUSES] },
+    };
+
+    const order: Prisma.TaskOrderByWithRelationInput[] = [
+      { boardOrder: { sort: "asc", nulls: "last" } },
+      { sortOrder: "asc" },
+      { id: "asc" },
+    ];
+
+    const buckets = await Promise.all(
+      KANBAN_STATUSES.map(async (status) => {
+        const column = await this.bucket(
+          { ...where, status },
+          limit,
+          order,
+        );
+        return [status, column] as const;
+      }),
+    );
+
+    return new Map(buckets);
   }
 
   async subtasks(

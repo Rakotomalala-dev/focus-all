@@ -70,9 +70,9 @@ const KANBAN_VIEW = {
   projectId: PROJECT.id,
   projectName: PROJECT.name,
   columns: [
-    { status: "TODO" as const, tasks: [card()], count: 1 },
-    { status: "IN_PROGRESS" as const, tasks: [], count: 0 },
-    { status: "DONE" as const, tasks: [], count: 0 },
+    { status: "TODO" as const, tasks: [card()], count: 1, hasMore: false },
+    { status: "IN_PROGRESS" as const, tasks: [], count: 0, hasMore: false },
+    { status: "DONE" as const, tasks: [], count: 0, hasMore: false },
   ],
 };
 

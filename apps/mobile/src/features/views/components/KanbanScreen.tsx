@@ -249,6 +249,14 @@ export function KanbanScreen() {
                 <AppText tone="muted">
                   {t("views.kanban.columnCount", { count: column.count })}
                 </AppText>
+                {column.hasMore ? (
+                  <AppText tone="muted">
+                    {t("views.truncated", {
+                      shown: column.tasks.length,
+                      total: column.count,
+                    })}
+                  </AppText>
+                ) : null}
               </View>
               {column.tasks.map(renderCard)}
             </View>
