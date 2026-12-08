@@ -91,64 +91,64 @@ function isActivePath(href: string, pathname: string): boolean {
 function Brand() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
-const isDesktopApp = Platform.OS === "web" && isTauri();
+  const isDesktopApp = Platform.OS === "web" && isTauri();
   return (
     <>
-     {isDesktopApp ?
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: theme.spacing.md,
-        minHeight: 40,
-        backgroundColor: theme.colors.bg.surface,
-        paddingLeft: 5
-      }}
-    >
+      {isDesktopApp ?
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.md,
+            minHeight: 40,
+            backgroundColor: theme.colors.bg.surface,
+            paddingLeft: 5
+          }}
+        >
 
-      <Image
-        source={Logo}
-        style={styles.image}
-        resizeMode="contain"
-      />
+          <Image
+            source={Logo}
+            style={{ width: 26, height: 26 }}
+            resizeMode="contain"
+          />
 
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText tone="title" style={{ fontSize: 15 }}>
-          {t("app.name")}
-        </AppText>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText tone="title" style={{ fontSize: 13 }}>
+              {t("app.name")}
+            </AppText>
 
-        <AppText tone="muted" style={{ fontSize: 9, marginTop: -10, color: theme.colors.text.purple }}>
-          {t("web.shell.subtitle")}
-        </AppText>
-      </View>
-    </View> : 
-     <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: theme.spacing.md,
-        minHeight: 66,
-        backgroundColor: theme.colors.bg.surface,
-        paddingLeft: theme.spacing.xl
-      }}
-    >
+            <AppText tone="muted" style={{ fontSize: 9, marginTop: -10, color: theme.colors.text.purple }}>
+              {t("web.shell.subtitle")}
+            </AppText>
+          </View>
+        </View> :
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.md,
+            minHeight: 66,
+            backgroundColor: theme.colors.bg.surface,
+            paddingLeft: theme.spacing.xl
+          }}
+        >
 
-      <Image
-        source={Logo}
-        style={styles.image}
-        resizeMode="contain"
-      />
+          <Image
+            source={Logo}
+            style={styles.image}
+            resizeMode="contain"
+          />
 
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText tone="title" style={{ fontSize: 15 }}>
-          {t("app.name")}
-        </AppText>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText tone="title" style={{ fontSize: 15 }}>
+              {t("app.name")}
+            </AppText>
 
-        <AppText tone="muted" style={{ fontSize: 9, marginTop: -10, color: theme.colors.text.purple }}>
-          {t("web.shell.subtitle")}
-        </AppText>
-      </View>
-    </View>}
+            <AppText tone="muted" style={{ fontSize: 9, marginTop: -10, color: theme.colors.text.purple }}>
+              {t("web.shell.subtitle")}
+            </AppText>
+          </View>
+        </View>}
     </>
   );
 }
@@ -280,20 +280,24 @@ function UserProfile({ compact = false }: { readonly compact?: boolean }) {
 function Sidebar({ pathname }: { readonly pathname: string }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
-
+  const isDesktopApp = Platform.OS === "web" && isTauri();
   return (
-    <View style={{
-      width: 268,
-      height: "100%",
-      gap: theme.spacing.xl,
-      backgroundColor: theme.colors.bg.surface,
-      borderRightWidth: theme.border.width,
-      paddingBottom: theme.spacing.lg,
-      borderRightColor: theme.colors.border,
-      ...(Platform.OS === "web"
-        ? { boxShadow: theme.elevation.sm.boxShadow }
-        : theme.elevation.sm.shadow),
-    }}>
+    <View style={[
+      {
+        width: 268,
+        height: "100%",
+        gap: theme.spacing.xl,
+        backgroundColor: theme.colors.bg.surface,
+        paddingBottom: theme.spacing.lg,
+        borderRightColor: theme.colors.border,
+        ...(Platform.OS === "web"
+          ? { boxShadow: theme.elevation.sm.boxShadow }
+          : theme.elevation.sm.shadow),
+        ...(isDesktopApp
+          ? {}
+          : { borderRightWidth: theme.border.width }),
+      },
+    ]}>
       <View style={{
         borderBottomWidth: theme.border.width,
         borderBottomColor: theme.colors.border,
@@ -473,48 +477,41 @@ function Topbar({
 
       {isDesktopApp ?
 
-          <View
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: theme.spacing.md,
+            paddingHorizontal: theme.spacing["2xl"],
+            backgroundColor: theme.colors.bg.surface,
+            borderBottomWidth: theme.border.width,
+            borderBottomColor: theme.colors.border,
+          }}
+        >
+
+          {width < 640 ? <View style={{ flex: 1 }} /> : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("shortcuts.open")}
+            onPress={onOpenShortcuts}
             style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: theme.spacing.md,
-              paddingHorizontal: theme.spacing["2xl"],
-              backgroundColor: theme.colors.bg.surface,
-              borderBottomWidth: theme.border.width,
-              borderBottomColor: theme.colors.border,
+              gap: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
             }}
           >
-            {width < 640 ? null : (
-              <View
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <AppText tone="muted" style={{ fontSize: 12 }}>
-                  {t("app.name")}
-                </AppText>
+            <Keyboard size={16} color={theme.colors.accent} strokeWidth={1.9} />
+            <AppText tone="muted">{t("shortcuts.title")}</AppText>
+          </Pressable>
 
-                <AppText tone="muted">/</AppText>
+          <ConnectionBanner />
 
-                <AppText
-                  numberOfLines={1}
-                  style={{ fontWeight: "500", fontSize: 14 }}
-                >
-                  {pageTitle}
-                </AppText>
-              </View>
-            )}
-
-            {width < 640 ? <View style={{ flex: 1 }} /> : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("shortcuts.open")}
-              onPress={onOpenShortcuts}
+          {width >= 720 && (
+            <View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -523,41 +520,25 @@ function Topbar({
                 paddingVertical: theme.spacing.sm,
               }}
             >
-              <Keyboard size={16} color={theme.colors.accent} strokeWidth={1.9} />
-              <AppText tone="muted">{t("shortcuts.title")}</AppText>
-            </Pressable>
-
-            <ConnectionBanner />
-
-            {width >= 720 && (
-              <View
+              <CalendarDays size={16} color={theme.colors.accent} strokeWidth={1.9} />
+              <AppText
+                tone="muted"
                 style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                  paddingHorizontal: theme.spacing.md,
-                  paddingVertical: theme.spacing.sm,
+                  fontSize: 12,
+                  textTransform: "capitalize",
                 }}
+                numberOfLines={1}
               >
-                <CalendarDays size={16} color={theme.colors.accent} strokeWidth={1.9} />
-                <AppText
-                  tone="muted"
-                  style={{
-                    fontSize: 12,
-                    textTransform: "capitalize",
-                  }}
-                  numberOfLines={1}
-                >
-                  {today}
-                </AppText>
-              </View>
-            )}
-             {/* Boutons de fenêtre indépendants, positionnés absolument */}
-          <View style={{marginRight: -32,}}>
-<Titlebar />
+                {today}
+              </AppText>
+            </View>
+          )}
+          {/* Boutons de fenêtre indépendants, positionnés absolument */}
+          <View style={{ marginRight: -32, }}>
+            <Titlebar />
           </View>
-        
-          </View>
+
+        </View>
         :
         <View
           style={{
@@ -667,7 +648,7 @@ function Topbar({
               </AppText>
             </View>
           )}
-          
+
           <Titlebar />
 
         </View>}
