@@ -893,6 +893,10 @@
       "subtitle": "Workspace",
       "back": "Back"
     },
+    "profile": {
+      "open": "Open account menu",
+      "close": "Close account menu"
+    },
     "stats": {
       "visible": "Tasks shown",
       "done": "Completed",

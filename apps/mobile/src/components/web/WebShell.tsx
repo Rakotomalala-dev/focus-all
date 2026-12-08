@@ -27,6 +27,7 @@ import { useLogout, useSession } from "../../features/auth";
 import { ConnectionBanner } from "../../features/offline";
 import { ShortcutSheet, useKeyboardShortcuts, VIEW_SHORTCUTS } from "../../features/shortcuts";
 import Titlebar from "../layout/Titlebar";
+import { ProfileMenu } from "./ProfileMenu";
 import { isTauri } from "@tauri-apps/api/core";
 
 import Logo from "../../../assets/images/logo.png";
@@ -277,7 +278,13 @@ function UserProfile({ compact = false }: { readonly compact?: boolean }) {
 // DESKTOP SIDEBAR
 // -----------------------------------------------------------------------------
 
-function Sidebar({ pathname }: { readonly pathname: string }) {
+function Sidebar({
+  pathname,
+  onOpenShortcuts,
+}: {
+  readonly pathname: string;
+  readonly onOpenShortcuts: () => void;
+}) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const isDesktopApp = Platform.OS === "web" && isTauri();
@@ -338,7 +345,7 @@ function Sidebar({ pathname }: { readonly pathname: string }) {
         borderColor: theme.colors.border,
         padding: theme.spacing.lg, marginHorizontal: theme.spacing.lg
       }}>
-        <UserProfile />
+        <ProfileMenu onOpenShortcuts={onOpenShortcuts} />
       </View>
     </View>
 
@@ -707,7 +714,9 @@ export function WebShell({ children }: WebShellProps) {
         overflow: "hidden",
       }}
     >
-      {compact ? null : <Sidebar pathname={pathname} />}
+      {compact ? null : (
+        <Sidebar pathname={pathname} onOpenShortcuts={() => setHelpOpen(true)} />
+      )}
 
       <View style={{ flex: 1, minWidth: 0 }}>
         {compact ? <CompactHeader pathname={pathname} /> : null}

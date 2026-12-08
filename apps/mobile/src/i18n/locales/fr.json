@@ -893,6 +893,10 @@
       "subtitle": "Espace de travail",
       "back": "Retour"
     },
+    "profile": {
+      "open": "Ouvrir le menu du compte",
+      "close": "Fermer le menu du compte"
+    },
     "stats": {
       "visible": "Tâches affichées",
       "done": "Accomplies",
