@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../i18n";
 import { SettingsScreen } from "./SettingsScreen";
@@ -34,6 +36,41 @@ vi.mock("../../offline", () => ({
 vi.mock("../../notifications", () => ({
   NotificationsSection: () => null,
 }));
+
+// RF-70 : la section MFA vit dans les réglages et interroge l'API ; le spec
+// couvre l'écran hôte, pas le second facteur (testé côté API et dédié).
+vi.mock("../api/use-mfa", () => ({
+  useMfaStatus: () => ({ status: "success", data: { enabled: false, recoveryCodesRemaining: 0 } }),
+  useEnrollMfaMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+    isError: false,
+    data: undefined,
+  }),
+  useVerifyMfaMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+    isError: false,
+    data: undefined,
+  }),
+  useDisableMfaMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+}));
+
+vi.mock("../../../data/imports/import-repository-instance", () => ({
+  importRepository: { run: vi.fn() },
+}));
+
+function renderSettings(): ReturnType<typeof render> {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const tree: ReactElement = (
+    <QueryClientProvider client={queryClient}>
+      <SettingsScreen />
+    </QueryClientProvider>
+  );
+  return render(tree);
+}
 
 vi.mock("../../auth/api/use-auth", () => ({
   useSession: () => ({
@@ -153,7 +190,7 @@ describe("SettingsScreen", () => {
   });
 
   it("affiche le profil, les préférences et les sessions actives", () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     expect(screen.getByText("Profil")).toBeTruthy();
     expect(screen.getByLabelText("Nom affiché").props.value).toBe("Ada Lovelace");
@@ -164,7 +201,7 @@ describe("SettingsScreen", () => {
   });
 
   it("révoque une session", () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     fireEvent.press(screen.getByLabelText("Révoquer cette session"));
 
@@ -172,7 +209,7 @@ describe("SettingsScreen", () => {
   });
 
   it("ouvre la corbeille depuis les réglages", () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     fireEvent.press(screen.getByLabelText("Ouvrir la corbeille"));
 
@@ -180,7 +217,7 @@ describe("SettingsScreen", () => {
   });
 
   it("active la télémétrie anonyme explicitement", () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     fireEvent.press(screen.getByLabelText("Télémétrie anonyme: Activé"));
 
@@ -188,7 +225,7 @@ describe("SettingsScreen", () => {
   });
 
   it("lance un export asynchrone et affiche la préparation", async () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     fireEvent.press(screen.getByLabelText("Exporter mes données"));
 
@@ -199,7 +236,7 @@ describe("SettingsScreen", () => {
   });
 
   it("exige le littéral DELETE avant d'activer la suppression", () => {
-    render(<SettingsScreen />);
+    renderSettings();
 
     const deleteButton = screen.getByLabelText("Supprimer définitivement mon compte");
     expect(deleteButton.props.accessibilityState).toMatchObject({ disabled: true });
