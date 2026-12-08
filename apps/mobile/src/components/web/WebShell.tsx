@@ -340,10 +340,7 @@ function Sidebar({
         ))}
       </ScrollView>
       <View style={{
-        borderRadius: 14,
-        borderWidth: theme.border.width,
-        borderColor: theme.colors.border,
-        padding: theme.spacing.lg, marginHorizontal: theme.spacing.lg
+        marginHorizontal: theme.spacing.lg
       }}>
         <ProfileMenu onOpenShortcuts={onOpenShortcuts} />
       </View>

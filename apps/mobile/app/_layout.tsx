@@ -157,12 +157,12 @@ export default function RootLayout() {
 
                   <Image
                     source={Logo}
-                    style={{ width: 32, height: 32, }}
+                    style={{ width: 26, height: 26, }}
                     resizeMode="contain"
                   />
 
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText tone="title" style={{ fontSize: 15 }}>
+                    <AppText tone="title" style={{ fontSize: 13 }}>
                       {t("app.name")}
                     </AppText>
 
