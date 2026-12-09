@@ -26,7 +26,7 @@ export class PrismaStatsRepository implements StatsRepository {
   async findUserContext(userId: string): Promise<StatsUserContext | null> {
     const row = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { timezone: true, weekStartsOn: true },
+      select: { timezone: true, weekStartsOn: true, email: true },
     });
     return row === null ? null : row;
   }

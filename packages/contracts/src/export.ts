@@ -50,6 +50,15 @@ export type ExportDownloadFormat = z.infer<typeof exportDownloadFormatSchema>;
 
 // RF-71 : réimportation. Le corps est exactement l'export JSON produit par
 // `GET /me/export/:id/download`, ce qui rend le fichier réutilisable tel quel.
+// CSV réimportable : même fichier que l'export `format=csv`, envoyé comme texte
+// brut. Le serveur n'accepte pas un corps JSON déguisé en CSV.
+export const importCsvRequestSchema = z.object({
+  format: z.literal("csv"),
+  content: z.string().min(1).max(5_000_000),
+});
+
+export type ImportCsvRequest = z.output<typeof importCsvRequestSchema>;
+
 export const importSummarySchema = z.object({
   projectsCreated: z.number().int().min(0),
   tagsCreated: z.number().int().min(0),

@@ -12,6 +12,8 @@ export type DaySeconds = {
 export type StatsUserContext = {
   readonly timezone: string;
   readonly weekStartsOn: "MONDAY" | "SUNDAY";
+  /** Destinataire du bilan envoyé par e-mail (RF-45). */
+  readonly email: string;
 };
 
 export interface StatsRepository {

@@ -230,3 +230,38 @@ describe("schémas d'habitude", () => {
     expect(habitCheckSchema.safeParse({ date: "07/12/2026" }).success).toBe(false);
   });
 });
+
+// RF-43 : une série doit tenir sur 90 jours simulés, pas seulement sur trois
+// jours. Les dates sont des jours civils, sans dépendance à l'horloge du poste.
+describe("série sur 90 jours simulés", () => {
+  const TODAY = "2026-12-09";
+  const DAILY: HabitFrequencyRule = { frequency: "DAILY", targetCount: null };
+
+  it("compte 90 jours consécutifs et s'arrête au premier trou", () => {
+    const dates = Array.from({ length: 90 }, (_, index) =>
+      habitAddDays(TODAY, -(89 - index)),
+    );
+    expect(computeHabitStreak({ habit: DAILY, completedDates: dates, today: TODAY })).toBe(90);
+
+    const withoutMiddle = dates.filter((date) => date !== habitAddDays(TODAY, -50));
+    expect(
+      computeHabitStreak({ habit: DAILY, completedDates: withoutMiddle, today: TODAY }),
+    ).toBe(50);
+  });
+
+  it("ignore les week-ends en fréquence WEEKDAYS sur 90 jours", () => {
+    const rule: HabitFrequencyRule = { frequency: "WEEKDAYS", targetCount: null };
+    const dates = Array.from({ length: 90 }, (_, index) =>
+      habitAddDays(TODAY, -(89 - index)),
+    );
+    const weekdays = dates.filter((date) => {
+      const day = new Date(`${date}T00:00:00.000Z`).getUTCDay();
+      return day !== 0 && day !== 6;
+    });
+
+    expect(computeHabitStreak({ habit: rule, completedDates: weekdays, today: TODAY })).toBe(
+      weekdays.length,
+    );
+    expect(weekdays.length).toBeGreaterThan(60);
+  });
+});

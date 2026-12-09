@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { z } from "zod";
 import {
   accountExportSchema,
+  importCsvRequestSchema,
   taskPrioritySchema,
   taskStatusSchema,
   uuidSchema,
@@ -9,6 +10,7 @@ import {
 } from "@focus/contracts";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
+import { parseAccountCsv } from "./account-import-csv";
 import type { ImportRepository } from "./import.repository";
 import { IMPORT_REPOSITORY } from "./import.repository";
 
@@ -39,6 +41,12 @@ const taskRowSchema = z.object({
   projectId: uuidSchema.nullable().optional(),
 });
 
+type ImportRows = {
+  readonly projects: readonly Record<string, unknown>[];
+  readonly tags: readonly Record<string, unknown>[];
+  readonly tasks: readonly Record<string, unknown>[];
+};
+
 @Injectable()
 export class ImportService {
   constructor(
@@ -46,19 +54,33 @@ export class ImportService {
   ) {}
 
   /**
-   * Réimporte un export JSON dans l'espace courant. L'opération est idempotente :
-   * un identifiant déjà présent est ignoré, un tag de même nom n'est pas
-   * dupliqué, donc relancer le même fichier ne crée rien.
+   * Réimporte un export dans l'espace courant. Deux formats sont acceptés :
+   * l'export JSON tel quel, et le CSV produit par `GET /me/export/:id/download`
+   * (`{ format: "csv", content }`). L'opération est idempotente : un identifiant
+   * déjà présent est ignoré, un tag de même nom n'est pas dupliqué.
    */
   async import(auth: AuthContext, rawBody: unknown): Promise<ImportSummary> {
+    const csv = importCsvRequestSchema.safeParse(rawBody);
+    const rows = csv.success ? parseAccountCsv(csv.data.content) : this.parseJson(rawBody);
+    return this.importRows(auth, rows);
+  }
+
+  private parseJson(rawBody: unknown): ImportRows {
     const parsed = accountExportSchema.safeParse(rawBody);
     if (!parsed.success) {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
+    return {
+      projects: parsed.data.projects,
+      tags: parsed.data.tags,
+      tasks: parsed.data.tasks,
+    };
+  }
 
-    const projects = this.parseRows(parsed.data.projects, projectRowSchema, "projects");
-    const tags = this.parseRows(parsed.data.tags, tagRowSchema, "tags");
-    const tasks = this.parseRows(parsed.data.tasks, taskRowSchema, "tasks");
+  private async importRows(auth: AuthContext, rows: ImportRows): Promise<ImportSummary> {
+    const projects = this.parseRows(rows.projects, projectRowSchema, "projects");
+    const tags = this.parseRows(rows.tags, tagRowSchema, "tags");
+    const tasks = this.parseRows(rows.tasks, taskRowSchema, "tasks");
 
     let projectsCreated = 0;
     for (const project of projects) {

@@ -14,6 +14,15 @@ export type Mailer = {
     readonly expiresMinutes: number;
   }) => Promise<void>;
   readonly sendAccountDeleted: (input: { readonly to: string }) => Promise<void>;
+  // RF-45 : bilan hebdomadaire envoyé à la demande de l'utilisateur.
+  readonly sendWeeklyReview: (input: {
+    readonly to: string;
+    readonly weekStart: string;
+    readonly weekEnd: string;
+    readonly completedTasks: number;
+    readonly postponedReminders: number;
+    readonly trackedSeconds: number;
+  }) => Promise<void>;
 };
 
 type SmtpTransportOptions =
@@ -99,6 +108,30 @@ export class SmtpMailer implements Mailer {
         input.link,
         "",
         "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+      ].join("\n"),
+    );
+  }
+
+  async sendWeeklyReview(input: {
+    to: string;
+    weekStart: string;
+    weekEnd: string;
+    completedTasks: number;
+    postponedReminders: number;
+    trackedSeconds: number;
+  }): Promise<void> {
+    const trackedMinutes = Math.round(input.trackedSeconds / 60);
+    await this.send(
+      input.to,
+      `Votre bilan Focus — semaine du ${input.weekStart}`,
+      [
+        `Bilan de la semaine du ${input.weekStart} au ${input.weekEnd}.`,
+        "",
+        `Tâches terminées : ${input.completedTasks}`,
+        `Rappels reportés : ${input.postponedReminders}`,
+        `Temps suivi : ${trackedMinutes} min`,
+        "",
+        "Retrouvez le détail dans Focus, onglet Statistiques.",
       ].join("\n"),
     );
   }

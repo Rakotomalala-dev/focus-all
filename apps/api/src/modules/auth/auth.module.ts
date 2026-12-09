@@ -62,6 +62,6 @@ import { PrismaMfaRepository } from "./prisma-mfa.repository";
     // Port de livraison remplaçable en test par une boîte mémoire.
     { provide: MAILER, useClass: SmtpMailer },
   ],
-  exports: [JwtModule, AuthService],
+  exports: [JwtModule, AuthService, MAILER],
 })
 export class AuthModule {}

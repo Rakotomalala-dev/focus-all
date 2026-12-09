@@ -6,8 +6,13 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { importRepository } from "../../../data/imports/import-repository-instance";
 
-// RF-71 : le fichier JSON exporté est collé tel quel. Un sélecteur de fichier
+// RF-71 : l'export JSON ou CSV est collé tel quel. Un sélecteur de fichier
 // natif imposerait une dépendance supplémentaire (O8) pour un usage ponctuel.
+// Le CSV est reconnu à son en-tête (`type,id,…`), jamais deviné par essai.
+function looksLikeCsv(text: string): boolean {
+  const firstLine = text.replace(/^\uFEFF/, "").trimStart().split(/\r?\n/, 1)[0] ?? "";
+  return firstLine.toLowerCase().startsWith("type,");
+}
 export function ImportSection() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
@@ -18,6 +23,12 @@ export function ImportSection() {
   });
 
   const submit = (): void => {
+    if (looksLikeCsv(payload)) {
+      setParseError(false);
+      run.mutate({ format: "csv", content: payload });
+      return;
+    }
+
     let parsed: unknown;
     try {
       parsed = JSON.parse(payload);
@@ -55,7 +66,7 @@ export function ImportSection() {
 
       {parseError ? (
         <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-          {t("settings.import.invalidJson")}
+          {t("settings.import.invalidFile")}
         </AppText>
       ) : null}
 

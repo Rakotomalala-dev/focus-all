@@ -72,22 +72,42 @@ export type TestApi = {
 export type TestMailbox = Mailer & {
   readonly passwordResets: { to: string; link: string; expiresMinutes: number }[];
   readonly deletions: { to: string }[];
+  readonly weeklyReviews: {
+    to: string;
+    weekStart: string;
+    weekEnd: string;
+    completedTasks: number;
+    postponedReminders: number;
+    trackedSeconds: number;
+  }[];
   readonly lastPasswordReset: () => { to: string; link: string } | undefined;
 };
 
 function createTestMailbox(): TestMailbox {
   const passwordResets: { to: string; link: string; expiresMinutes: number }[] = [];
   const deletions: { to: string }[] = [];
+  const weeklyReviews: {
+    to: string;
+    weekStart: string;
+    weekEnd: string;
+    completedTasks: number;
+    postponedReminders: number;
+    trackedSeconds: number;
+  }[] = [];
 
   return {
     passwordResets,
     deletions,
+    weeklyReviews,
     lastPasswordReset: () => passwordResets[passwordResets.length - 1],
     sendPasswordReset: async (input) => {
       passwordResets.push(input);
     },
     sendAccountDeleted: async (input) => {
       deletions.push(input);
+    },
+    sendWeeklyReview: async (input) => {
+      weeklyReviews.push(input);
     },
   };
 }

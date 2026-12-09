@@ -166,10 +166,11 @@
     },
     "import": {
       "title": "Re-import an export",
-      "hint": "Paste the JSON file downloaded from “Export my data”. Projects, tags and tasks that already exist are skipped.",
+      "hint": "Paste the JSON or CSV file downloaded from “Export my data”. Projects, tags and tasks that already exist are skipped.",
       "label": "Exported file content",
       "placeholder": "{ \"exportedAt\": … }",
       "invalidJson": "This content is not valid JSON.",
+      "invalidFile": "Paste the JSON or CSV export produced by Focus.",
       "submit": "Import",
       "running": "Importing…",
       "done": "{{projects}} project(s), {{tags}} tag(s) and {{tasks}} task(s) created · {{skipped}} task(s) already present"

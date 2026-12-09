@@ -11,7 +11,7 @@
 >
 > **Réalignement Node (2026-11-24).** Le poste de développement tourne désormais sous **Node 22.23.5** (nvm-windows 2.0.1, version `default`) et **pnpm 9.15.9** (via Corepack), donc dans la plage `engines` (`>=22.12 <23`, pnpm `>=9 <10`). Vérifications relancées **sans aucun `--config.engine-strict=false`**, `engine-strict=true` restant actif dans `.npmrc` : `pnpm install` → code `0` (lockfile à jour, `Done in 11.9s`, `+23 −61` paquets) ; `pnpm typecheck` → code `0` ; `pnpm lint` → code `0` ; `pnpm test` → code `0` (1 fichier, 2 tests) ; `pnpm build:web` → code `0` (`Exported: dist`, 3 routes statiques). Ces trois premiers contrôles étant revenus du cache Turborepo, ils ont été rejoués avec `turbo run typecheck lint test --force` (0 tâche en cache) → code `0`. L'état « Node 25 hors plage » décrit en §1.3 est donc **clos**.
 >
-> Limites connues : la **CI n'existe pas encore** (aucun workflow) ; `docker compose`, l'émulateur Android, le démarrage de Metro et l'ouverture réelle des pages exportées ne sont **pas** vérifiés ; l'installation de Node 22 a nécessité un miroir local (voir §1.3) car nvm 2.0.1 impose un délai de téléchargement de 30 s.
+> Limites connues : `docker compose`, l'émulateur Android, le démarrage de Metro et l'ouverture réelle des pages exportées ne sont **pas** vérifiés ; la CI, elle, existe et son exécution a été consultée (voir §9.1) ; l'installation de Node 22 a nécessité un miroir local (voir §1.3) car nvm 2.0.1 impose un délai de téléchargement de 30 s.
 
 ---
 
@@ -690,6 +690,10 @@ sequenceDiagram
 
 **Export asynchrone (RF-71).** `POST /me/export` crée un `ExportJob` `PENDING` et répond `202`. `ExportWorker` réclame la ligne de façon atomique, construit le JSON complet (profil, espaces, projets, tâches, tags), le stocke en JSONB et passe le job `READY` avec une expiration à 24 h ; un push Expo est envoyé aux appareils actifs, sans conditionner la disponibilité du fichier. `GET /me/export/:id` renvoie le statut et un lien signé (JWT d'audience `focus-export`, 24 h) ; `GET /me/export/:id/download` accepte ce lien sans session, en `Content-Disposition: attachment`. Un job d'un autre compte reste invisible (`404`) et un jeton falsifié est refusé (`403`). Le téléchargement accepte aussi `&format=csv` : le même lien signé renvoie la projection CSV du payload déjà préparé (`account-export-csv.ts`, une ligne par entité, colonne `type`, échappement RFC 4180 et neutralisation des formules de tableur). Couverture : `export.service.spec.ts`, `account-export-csv.spec.ts` et `exports.http.spec.ts` (job, téléchargement JSON et CSV, expiration, cloisonnement).
 
+**Réimport (RF-71).** `POST /me/import` accepte l'export JSON tel quel **et** le CSV produit par l'export, envoyé comme `{ "format": "csv", "content": "…" }`. Le lecteur `account-import-csv.ts` suit RFC 4180 (guillemets, `""`, CRLF, BOM), retrouve les colonnes de l'export (`type`, `id`, `name`, `projectId`, `dueDate`…), ignore les lignes `user` et `workspace` — l'identité vient de la session — et rend les mêmes lignes que le chemin JSON ; un en-tête incomplet ou un guillemet non fermé donne un `400`. L'import reste idempotent (ids présents ignorés, tags de même nom non dupliqués) et un projet absent de l'espace d'accueil laisse la tâche sans projet. Le mobile reconnaît le CSV à son en-tête `type,` et envoie le corps adapté. Couverture : `account-import-csv.spec.ts` et `import.http.spec.ts` (création, idempotence, CSV invalide).
+
+**Bilan hebdomadaire (RF-45).** `GET /stats/weekly` calcule le bilan dans le fuseau et le début de semaine de l'utilisateur, sept jours toujours présents. `POST /stats/weekly/email` (authentifié, `202`) envoie ce même bilan au compte connecté par le port `MAILER` (`sendWeeklyReview`) : tâches terminées, rappels reportés, minutes suivies. L'envoi est une action explicite, pas encore planifiée par un ordonnanceur. Couverture : `stats.http.spec.ts` (envoi observé dans la boîte mémoire, refus sans session).
+
 **Télémétrie opt-in (RF-72).** `User.telemetryEnabled` vaut `false` par défaut et s'expose dans `GET /me` / `PATCH /me`. `POST /telemetry/events` n'accepte qu'une liste fermée d'événements et des propriétés scalaires courtes ; sans consentement, la réponse reste `204` mais aucune ligne n'est écrite. `TelemetryEvent` ne contient ni `userId`, ni `workspaceId`, ni IP : l'anonymat est structurel. Le mobile n'émet `app_open` que si le réglage est activé, et un échec réseau est silencieux. Couverture : `telemetry.service.spec.ts`, `telemetry.spec.ts` et `exports.http.spec.ts`.
 
 **Limites assumées.** La MFA et l'OAuth restent en V1.2/V1.1. L'envoi d'e-mail est synchrone après la réponse HTTP (pas encore de job BullMQ) ; le worker d'export utilise le même polling de 30 s que les rappels, remplaçable par BullMQ. `pnpm api:token` reste disponible en développement pour signer un jeton hors ligne.
@@ -1005,7 +1009,7 @@ Deuxième passage, après bornage des vues (2026-12-08) : **Aujourd'hui 54 ms**,
 
 Troisième passage, après stabilisation de la recherche (2026-12-08) : **les 12 cibles passent, sur trois exécutions consécutives** (code de sortie 0 à chaque fois). Dernière mesure : Aujourd'hui 51 ms, À venir 5 ms, Kanban 72 ms, détail 8 ms, liste 50 ms, recherche sélective 128 ms, **recherche large 98 ms**, écritures 15 à 19 ms, push → pull 24 ms.
 
-La recherche large `tache` auparavant mesurée à 209 ms, 2 249 ms puis 136 ms est stable : 88 ms, 68 ms et 98 ms. La cause était la pré-sélection de **tous** les ids (`SELECT "id" ... @@ plainto_tsquery`, ~10 000 lignes) puis un `id IN (...)` de 10 000 valeurs : le plan et la compilation JIT changeaient d'une exécution à l'autre. La page est maintenant calculée en SQL, filtres, tri et curseur compris, et ne rend que `limit + 1` ids (`searchPageIds`, `apps/api/src/modules/tasks/prisma-task.repository.ts`). `tasks.organization.http.spec.ts` couvre recherche + filtre de statut + tri + curseur (`RF-27 — recherche filtrée et paginée`).
+La recherche large `tache` auparavant mesurée à 209 ms, 2 249 ms puis 136 ms est stable : 88 ms, 68 ms et 98 ms. La cause était la pré-sélection de **tous** les ids (`SELECT "id" ... @@ plainto_tsquery`, ~10 000 lignes) puis un `id IN (...)` de 10 000 valeurs : le plan et la compilation JIT changeaient d'une exécution à l'autre. La page est maintenant calculée en SQL, filtres, tri et curseur compris, et ne rend que `limit + 1` ids (`searchPageIds`, `apps/api/src/modules/tasks/prisma-task.repository.ts`). `tasks.organization.http.spec.ts` couvre recherche + filtre de statut + tri + curseur (`RF-27 — recherche filtrée et paginée`). Un test de parité (`tasks.search-parity.http.spec.ts`) compare, dans un même workspace où le jeton est présent partout, la traversée paginée avec et sans `q` pour les cinq tris et les filtres statut/priorité/échéance/inbox/includeCompleted/projet/tags : toute divergence de filtre, d'ordre ou de curseur entre SQL et Prisma casse l'égalité des ids.
 
 Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), RNF-07 (fps de défilement), RNF-08 (taille APK produite par EAS) ni RNF-09 (mémoire, profilage natif) : ces mesures exigent un appareil, un build ou un profileur, pas une latence serveur. Le rapport les liste à chaque exécution pour qu'aucun de ces seuils ne passe pour vérifié. La cible k6 de la doc 02 reste à écrire pour la charge soutenue sur `/sync/pull` et `/tasks`.
 
@@ -1025,6 +1029,20 @@ Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), R
 ---
 
 ## 9. CI/CD
+
+### 9.0 Exécution observée (M0)
+
+Le workflow `.github/workflows/ci.yml` s'exécute réellement sur le dépôt distant. Run consulté le **9 décembre 2026** via l'API GitHub publique (`/repos/Rakotomalala-dev/focus-all/actions/runs`) :
+
+| Champ | Valeur |
+|---|---|
+| Run | **#46** (`https://github.com/Rakotomalala-dev/focus-all/actions/runs/48229487461`) |
+| Commit | `7a43bb1` (vues sauvegardées, RF-14) |
+| Conclusion | `success` |
+| Étapes | Install, Typecheck, Lint, Test, Seed, OpenAPI drift check, Build web — toutes `success` |
+| Historique | 46 runs, dont 45 sur `main` |
+
+Le numéro de run et le SHA sont la preuve d'exécution : le workflow n'est pas seulement déclaré, il a produit un artefact vert. Le commit `5681ba7` (recherche SQL bornée) n'est pas encore poussé : il n'a donc pas de run propre.
 
 ### 9.1 Workflows cibles
 

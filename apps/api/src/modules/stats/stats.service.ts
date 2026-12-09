@@ -9,6 +9,7 @@ import {
 } from "@focus/contracts";
 import { DomainError } from "../../common/domain-error";
 import type { AuthContext } from "../auth/auth-context";
+import { MAILER, type Mailer } from "../auth/mailer";
 import type { DayCount, DaySeconds, StatsRepository } from "./stats.repository";
 import { STATS_REPOSITORY } from "./stats.repository";
 
@@ -26,6 +27,7 @@ function toMap<T>(rows: readonly T[], keyOf: (row: T) => string, valueOf: (row: 
 export class StatsService {
   constructor(
     @Inject(STATS_REPOSITORY) private readonly stats: StatsRepository,
+    @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
   /** Bilan de la semaine contenant `rawWeekStart`, ou de la semaine courante. */
@@ -64,6 +66,28 @@ export class StatsService {
     ]);
 
     return this.build(weekStart, weekEnd, completed, postponed, tracked);
+  }
+
+  /**
+   * Envoie le bilan de la semaine courante au compte connecté (RF-45).
+   * L'envoi est une action explicite, donc rejouable et testable ; la
+   * planification d'un envoi automatique reste du ressort du produit.
+   */
+  async emailWeekly(auth: AuthContext): Promise<void> {
+    const context = await this.stats.findUserContext(auth.userId);
+    if (context === null) {
+      throw new DomainError("user.not_found");
+    }
+
+    const review = await this.weekly(auth);
+    await this.mailer.sendWeeklyReview({
+      to: context.email,
+      weekStart: review.weekStart,
+      weekEnd: review.weekEnd,
+      completedTasks: review.completedTasks,
+      postponedReminders: review.postponedReminders,
+      trackedSeconds: review.trackedSeconds,
+    });
   }
 
   // Les sept jours sont toujours présents : un jour vide est une information,

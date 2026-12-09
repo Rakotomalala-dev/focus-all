@@ -166,10 +166,11 @@
     },
     "import": {
       "title": "Réimporter un export",
-      "hint": "Collez le contenu du fichier JSON téléchargé depuis « Exporter mes données ». Projets, tags et tâches déjà présents sont ignorés.",
+      "hint": "Collez le contenu du fichier JSON ou CSV téléchargé depuis « Exporter mes données ». Projets, tags et tâches déjà présents sont ignorés.",
       "label": "Contenu du fichier exporté",
       "placeholder": "{ \"exportedAt\": … }",
       "invalidJson": "Ce contenu n'est pas du JSON valide.",
+      "invalidFile": "Collez l'export JSON ou CSV produit par Focus.",
       "submit": "Importer",
       "running": "Import en cours…",
       "done": "{{projects}} projet(s), {{tags}} tag(s) et {{tasks}} tâche(s) créés · {{skipped}} tâche(s) déjà présente(s)"

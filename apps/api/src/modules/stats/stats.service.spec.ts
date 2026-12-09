@@ -1,6 +1,7 @@
 import { habitAddDays, habitTodayInTimeZone, weekStartOf } from "@focus/contracts";
 import { describe, expect, it } from "vitest";
 import type { AuthContext } from "../auth/auth-context";
+import type { Mailer } from "../auth/mailer";
 import type {
   DayCount,
   DaySeconds,
@@ -20,7 +21,11 @@ class FakeStatsRepository implements StatsRepository {
   completed: readonly DayCount[] = [];
   tracked: readonly DaySeconds[] = [];
   postponed = 0;
-  context: StatsUserContext = { timezone: "UTC", weekStartsOn: "MONDAY" };
+  context: StatsUserContext = {
+    timezone: "UTC",
+    weekStartsOn: "MONDAY",
+    email: "stats@focus.local",
+  };
 
   async findUserContext(userId: string): Promise<StatsUserContext | null> {
     return userId === USER_ID ? this.context : null;
@@ -39,9 +44,15 @@ class FakeStatsRepository implements StatsRepository {
   }
 }
 
+const MAILER: Mailer = {
+  sendPasswordReset: async () => undefined,
+  sendAccountDeleted: async () => undefined,
+  sendWeeklyReview: async () => undefined,
+};
+
 function createService(): { service: StatsService; repo: FakeStatsRepository } {
   const repo = new FakeStatsRepository();
-  return { service: new StatsService(repo), repo };
+  return { service: new StatsService(repo, MAILER), repo };
 }
 
 describe("StatsService — bilan hebdomadaire (RF-45)", () => {
@@ -100,7 +111,7 @@ describe("StatsService — bilan hebdomadaire (RF-45)", () => {
 
   it("respecte un début de semaine le dimanche", async () => {
     const { service, repo } = createService();
-    repo.context = { timezone: "UTC", weekStartsOn: "SUNDAY" };
+    repo.context = { timezone: "UTC", weekStartsOn: "SUNDAY", email: "stats@focus.local" };
 
     const review = await service.weekly(AUTH);
 
