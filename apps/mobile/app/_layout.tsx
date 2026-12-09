@@ -178,18 +178,20 @@ export default function RootLayout() {
               </View>
             </View>}
           <FocusCycleBridge />
-          {/* Zone de déplacement native Tauri */}
-          {createElement("div", {
-            "data-tauri-drag-region": "",
-            style: {
-              height: 20,
-              maxWidth: "91%",
-              cursor: "default",
-              userSelect: "none",
-              marginBottom: -20,
-              zIndex: 50
-            },
-          })}
+          {/* Zone de déplacement native Tauri : `div` n'existe pas sur mobile,
+              donc elle n'est montée que dans la coque desktop. */}
+          {isDesktopApp &&
+            createElement("div", {
+              "data-tauri-drag-region": "",
+              style: {
+                height: 20,
+                maxWidth: "91%",
+                cursor: "default",
+                userSelect: "none",
+                marginBottom: -20,
+                zIndex: 50
+              },
+            })}
           {withWebShell ? (
             <WebShell>{stack}</WebShell>
           ) : (
