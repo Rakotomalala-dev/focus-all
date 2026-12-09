@@ -11,6 +11,9 @@ const config: ExpoConfig = {
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   platforms: ["android", "ios", "web"],
+  // Expo Go active déjà la New Architecture (pont « bridgeless ») ; la déclarer
+  // rend les builds autonomes identiques au mode de développement.
+  newArchEnabled: true,
 
   icon: "./assets/images/icon.png",
 
