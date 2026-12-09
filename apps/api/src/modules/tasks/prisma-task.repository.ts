@@ -42,6 +42,109 @@ function orderByFor(sort: TaskSort): Prisma.TaskOrderByWithRelationInput[] {
   }
 }
 
+// RNF-05 : quand la recherche est active, la page se calcule en SQL. Sinon
+// `q=tache` renvoyait ~10 000 ids et le `IN (...)` géant faisait varier le plan
+// de 136 ms à 2 248 ms (JIT et tri sur disque). La requête ne rend plus que
+// `limit + 1` ids, avec les mêmes filtres, le même tri et le même curseur.
+function searchOrderBy(sort: TaskSort): Prisma.Sql {
+  switch (sort) {
+    case "DUE_DATE":
+      return Prisma.sql`"dueDate" ASC NULLS LAST, "id" ASC`;
+    case "PRIORITY":
+      return Prisma.sql`"priority" DESC, "id" ASC`;
+    case "CREATED_AT":
+      return Prisma.sql`"createdAt" DESC, "id" ASC`;
+    case "TITLE":
+      return Prisma.sql`"title" ASC, "id" ASC`;
+    case "MANUAL":
+      return Prisma.sql`"sortOrder" ASC, "id" ASC`;
+  }
+}
+
+// Miroir exact de `cursorWhere` : toute évolution du curseur doit toucher les
+// deux fonctions, sinon une page de recherche sauterait ou répéterait une ligne.
+function searchCursor(sort: TaskSort, after: TaskCursor | undefined): Prisma.Sql {
+  if (after === undefined) {
+    return Prisma.empty;
+  }
+
+  const id = after.id;
+  switch (sort) {
+    case "MANUAL": {
+      const value = after.value ?? "";
+      return Prisma.sql`AND ("sortOrder" > ${value}::numeric OR ("sortOrder" = ${value}::numeric AND "id" > ${id}::uuid))`;
+    }
+    case "DUE_DATE":
+      return after.value === null
+        ? Prisma.sql`AND ("dueDate" IS NULL AND "id" > ${id}::uuid)`
+        : Prisma.sql`AND ("dueDate" > ${after.value}::date OR ("dueDate" = ${after.value}::date AND "id" > ${id}::uuid) OR "dueDate" IS NULL)`;
+    case "PRIORITY": {
+      const current = after.value ?? "URGENT";
+      return Prisma.sql`AND ("priority" < ${current}::"TaskPriority" OR ("priority" = ${current}::"TaskPriority" AND "id" > ${id}::uuid))`;
+    }
+    case "CREATED_AT": {
+      const value = after.value ?? "1970-01-01T00:00:00.000Z";
+      return Prisma.sql`AND ("createdAt" < ${value}::timestamptz OR ("createdAt" = ${value}::timestamptz AND "id" > ${id}::uuid))`;
+    }
+    case "TITLE": {
+      const value = after.value ?? "";
+      return Prisma.sql`AND ("title" > ${value} OR ("title" = ${value} AND "id" > ${id}::uuid))`;
+    }
+  }
+}
+
+function searchFilters(filters: TaskFilters, workspaceId: string): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [
+    Prisma.sql`"workspaceId" = ${workspaceId}::uuid`,
+    Prisma.sql`"deletedAt" IS NULL`,
+  ];
+
+  if (filters.status !== undefined) {
+    conditions.push(Prisma.sql`"status" = ${filters.status}::"TaskStatus"`);
+  } else if (filters.includeCompleted !== true) {
+    conditions.push(Prisma.sql`"status" NOT IN ('DONE', 'CANCELLED')`);
+  }
+
+  if (filters.priority !== undefined) {
+    conditions.push(Prisma.sql`"priority" = ${filters.priority}::"TaskPriority"`);
+  }
+  if (filters.projectId !== undefined) {
+    conditions.push(Prisma.sql`"projectId" = ${filters.projectId}::uuid`);
+  }
+  if (filters.inbox === true) {
+    conditions.push(Prisma.sql`"projectId" IS NULL`);
+  }
+  if (filters.parentId !== undefined) {
+    conditions.push(Prisma.sql`"parentId" = ${filters.parentId}::uuid`);
+  }
+  if (filters.tagIds !== undefined && filters.tagIds.length > 0) {
+    const tags = Prisma.join(
+      [...filters.tagIds].map((tagId) => Prisma.sql`${tagId}::uuid`),
+    );
+    conditions.push(Prisma.sql`"tagIds" @> ARRAY[${tags}]::uuid[]`);
+  }
+
+  if (filters.due !== undefined) {
+    const today = toDateOnly(filters.today ?? new Date().toISOString().slice(0, 10));
+    if (filters.due === "NONE") {
+      conditions.push(Prisma.sql`"dueDate" IS NULL`);
+    } else if (filters.due === "OVERDUE") {
+      conditions.push(Prisma.sql`"dueDate" < ${today}::date`);
+    } else if (filters.due === "TODAY") {
+      conditions.push(Prisma.sql`"dueDate" = ${today}::date`);
+    } else {
+      conditions.push(
+        Prisma.sql`"dueDate" >= ${today}::date AND "dueDate" <= ${addDays(today, 7)}::date`,
+      );
+    }
+  }
+
+  conditions.push(
+    Prisma.sql`"searchVector" @@ plainto_tsquery('simple', focus_unaccent(${filters.q ?? ""}))`,
+  );
+  return Prisma.join(conditions, " AND ");
+}
+
 function cursorWhere(sort: TaskSort, after: TaskCursor): Prisma.TaskWhereInput {
   const id = after.id;
   switch (sort) {
@@ -623,18 +726,21 @@ export class PrismaTaskRepository implements TaskRepository {
 
     if (filters.q !== undefined) {
       // PostgreSQL FTS : `plainto_tsquery` + colonne générée non accentuée,
-      // indexée GIN. Les ids filtrés restent soumis au scope workspace.
-      const ids = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
-        FROM "Task"
-        WHERE "workspaceId" = ${workspaceId}::uuid
-          AND "deletedAt" IS NULL
-          AND "searchVector" @@ plainto_tsquery('simple', focus_unaccent(${filters.q}))
-      `;
-      where.id = { in: ids.map((row) => row.id) };
+      // indexée GIN. La page est bornée en SQL, donc un terme très courant
+      // (`tache`, ~10 000 lignes) ne construit plus de liste d'ids géante.
+      const ids = await this.searchPageIds(filters, workspaceId, page, sort);
       if (ids.length === 0) {
         return { items: [], hasMore: false };
       }
+      const rows = await this.prisma.task.findMany({ where: { id: { in: [...ids] } } });
+      const position = new Map(ids.map((id, index) => [id, index] as const));
+      return {
+        items: [...rows]
+          .sort((left, right) => (position.get(left.id) ?? 0) - (position.get(right.id) ?? 0))
+          .slice(0, page.limit)
+          .map(toTask),
+        hasMore: ids.length > page.limit,
+      };
     }
 
     if (page.after !== undefined) {
@@ -651,6 +757,27 @@ export class PrismaTaskRepository implements TaskRepository {
       items: rows.slice(0, page.limit).map(toTask),
       hasMore: rows.length > page.limit,
     };
+  }
+
+  // RNF-05 : la page de recherche est calculée en base, filtres, tri et curseur
+  // compris. Le `SELECT` ne rend que `limit + 1` ids, jamais les 10 000
+  // correspondances, ce qui garde le plan court et stable.
+  private async searchPageIds(
+    filters: TaskFilters,
+    workspaceId: string,
+    page: TaskPage,
+    sort: TaskSort,
+  ): Promise<readonly string[]> {
+    const limit = Prisma.raw(String(page.limit + 1));
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "Task"
+      WHERE ${searchFilters(filters, workspaceId)}
+        ${searchCursor(sort, page.after)}
+      ORDER BY ${searchOrderBy(sort)}
+      LIMIT ${limit}
+    `;
+    return rows.map((row) => row.id);
   }
 
   async snapshot(workspaceId: string): Promise<readonly Task[]> {

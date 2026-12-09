@@ -342,6 +342,34 @@ describe("RF-26/27 — gestion des tags", () => {
   });
 });
 
+describe("RF-27 — recherche filtrée et paginée", () => {
+  it("applique les filtres et le curseur à la recherche plein texte", async () => {
+    await createTask({ title: "Curseur-fts alpha", priority: "LOW" });
+    await createTask({ title: "Curseur-fts beta", priority: "HIGH" });
+    await createTask({ title: "Curseur-fts gamma", priority: "LOW" });
+    const done = await createTask({ title: "Curseur-fts terminee", priority: "LOW" });
+    await request(`/api/v1/tasks/${done.id}`, {
+      method: "PATCH",
+      body: { status: "DONE", version: done.version },
+    });
+
+    const pageOne = await list("?q=Curseur-fts&status=TODO&sort=TITLE&limit=2");
+    expect(pageOne.items.map((task) => task.title)).toEqual([
+      "Curseur-fts alpha",
+      "Curseur-fts beta",
+    ]);
+    expect(pageOne.nextCursor).not.toBeNull();
+
+    const cursor = encodeURIComponent(pageOne.nextCursor ?? "");
+    const pageTwo = await list(
+      `?q=Curseur-fts&status=TODO&sort=TITLE&limit=2&cursor=${cursor}`,
+    );
+    expect(pageTwo.items.map((task) => task.title)).toEqual(["Curseur-fts gamma"]);
+    expect(pageTwo.nextCursor).toBeNull();
+    expect([...pageOne.items, ...pageTwo.items].some((task) => task.id === done.id)).toBe(false);
+  });
+});
+
 describe("RF-12/28 — tris alternatifs et récurrence après complétion", () => {
   it("trie par priorité décroissante", async () => {
     await createTask({ title: "Tri-priorite basse", priority: "LOW" });
