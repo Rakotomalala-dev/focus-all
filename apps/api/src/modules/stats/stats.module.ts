@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
+import { DigestWorker } from "./digest.worker";
 import { PrismaStatsRepository } from "./prisma-stats.repository";
 import { STATS_REPOSITORY } from "./stats.repository";
 import { StatsController } from "./stats.controller";
@@ -12,6 +13,7 @@ import { StatsService } from "./stats.service";
   controllers: [StatsController],
   providers: [
     StatsService,
+    DigestWorker,
     { provide: STATS_REPOSITORY, useClass: PrismaStatsRepository },
   ],
   exports: [StatsService],

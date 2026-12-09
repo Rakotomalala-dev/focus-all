@@ -14,7 +14,14 @@ export type Mailer = {
     readonly expiresMinutes: number;
   }) => Promise<void>;
   readonly sendAccountDeleted: (input: { readonly to: string }) => Promise<void>;
-  // RF-45 : bilan hebdomadaire envoyé à la demande de l'utilisateur.
+  // RF-52 : résumé quotidien automatique (activé par l'utilisateur).
+  readonly sendDailySummary: (input: {
+    readonly to: string;
+    readonly date: string;
+    readonly tasksDue: number;
+    readonly estimateMinutes: number;
+  }) => Promise<void>;
+  // RF-45 : bilan hebdomadaire, à la demande ou par le worker du lundi.
   readonly sendWeeklyReview: (input: {
     readonly to: string;
     readonly weekStart: string;
@@ -108,6 +115,26 @@ export class SmtpMailer implements Mailer {
         input.link,
         "",
         "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+      ].join("\n"),
+    );
+  }
+
+  async sendDailySummary(input: {
+    to: string;
+    date: string;
+    tasksDue: number;
+    estimateMinutes: number;
+  }): Promise<void> {
+    await this.send(
+      input.to,
+      `Votre journée Focus — ${input.date}`,
+      [
+        `Résumé du ${input.date}.`,
+        "",
+        `Tâches à faire aujourd'hui : ${input.tasksDue}`,
+        `Charge estimée : ${input.estimateMinutes} min`,
+        "",
+        "Ouvrez Focus pour voir le détail.",
       ].join("\n"),
     );
   }

@@ -6,6 +6,7 @@ import { AppModule } from "../../src/app.module";
 import { AccountPurgeService } from "../../src/modules/auth/account-purge.service";
 import { TrashPurgeService, type TrashPurgeCounts } from "../../src/modules/tasks/trash-purge.service";
 import { ExportService } from "../../src/modules/exports/export.service";
+import { StatsService } from "../../src/modules/stats/stats.service";
 import { APP_ENV } from "../../src/config/app-config.module";
 import type { Env } from "../../src/config/env.schema";
 import { applyHttpConfig } from "../../src/config/http";
@@ -66,12 +67,20 @@ export type TestApi = {
   readonly purgeAccounts: (now: Date) => Promise<number>;
   // Force la purge de la corbeille d'un workspace à la date donnée (RF-29).
   readonly purgeTrash: (workspaceId: string, now: Date) => Promise<TrashPurgeCounts>;
+  // Force l'envoi des résumés à un instant donné (RF-45/RF-52).
+  readonly stats: StatsService;
   readonly close: () => Promise<void>;
 };
 
 export type TestMailbox = Mailer & {
   readonly passwordResets: { to: string; link: string; expiresMinutes: number }[];
   readonly deletions: { to: string }[];
+  readonly dailySummaries: {
+    to: string;
+    date: string;
+    tasksDue: number;
+    estimateMinutes: number;
+  }[];
   readonly weeklyReviews: {
     to: string;
     weekStart: string;
@@ -86,6 +95,12 @@ export type TestMailbox = Mailer & {
 function createTestMailbox(): TestMailbox {
   const passwordResets: { to: string; link: string; expiresMinutes: number }[] = [];
   const deletions: { to: string }[] = [];
+  const dailySummaries: {
+    to: string;
+    date: string;
+    tasksDue: number;
+    estimateMinutes: number;
+  }[] = [];
   const weeklyReviews: {
     to: string;
     weekStart: string;
@@ -98,6 +113,7 @@ function createTestMailbox(): TestMailbox {
   return {
     passwordResets,
     deletions,
+    dailySummaries,
     weeklyReviews,
     lastPasswordReset: () => passwordResets[passwordResets.length - 1],
     sendPasswordReset: async (input) => {
@@ -105,6 +121,9 @@ function createTestMailbox(): TestMailbox {
     },
     sendAccountDeleted: async (input) => {
       deletions.push(input);
+    },
+    sendDailySummary: async (input) => {
+      dailySummaries.push(input);
     },
     sendWeeklyReview: async (input) => {
       weeklyReviews.push(input);
@@ -164,6 +183,7 @@ export async function startTestApi(): Promise<TestApi> {
   const exportService = app.get(ExportService);
   const accountPurge = app.get(AccountPurgeService);
   const trashPurge = app.get(TrashPurgeService);
+  const stats = app.get(StatsService);
   const workspaceIds: string[] = [];
   const userIds: string[] = [];
 
@@ -269,6 +289,7 @@ export async function startTestApi(): Promise<TestApi> {
     processExports: () => exportService.processPending(),
     purgeAccounts: (now) => accountPurge.purgeExpired(now),
     purgeTrash: (workspaceId, now) => trashPurge.purgeExpired(now, workspaceId),
+    stats,
     close,
   };
 }

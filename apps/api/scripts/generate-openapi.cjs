@@ -62,6 +62,7 @@ const COMPONENTS = {
   Connection: contracts.connectionSchema,
   ConnectionListResponse: contracts.connectionListResponseSchema,
   AccountExport: contracts.accountExportSchema,
+  WeeklyReview: contracts.weeklyReviewSchema,
   SyncMutation: contracts.syncMutationSchema,
   SyncPushRequest: contracts.syncPushRequestSchema,
   SyncPushResponse: contracts.syncPushResponseSchema,
@@ -918,6 +919,38 @@ function buildDocument() {
             204: { description: "Tag supprimé, sans corps" },
             401: UNAUTHORIZED,
             404: problemResponse("Tag introuvable"),
+          },
+        },
+      },
+      "/api/v1/stats/weekly": {
+        get: {
+          summary: "Bilan de la semaine (accompli, reporté, temps suivi)",
+          parameters: [
+            {
+              name: "weekStart",
+              in: "query",
+              required: false,
+              description:
+                "Premier jour (`AAAA-MM-JJ`) ; par défaut le début de semaine de l'utilisateur.",
+              schema: { type: "string", format: "date" },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Bilan sur sept jours",
+              content: { [JSON_CONTENT]: { schema: ref("WeeklyReview") } },
+            },
+            400: problemResponse("Date de semaine invalide"),
+            401: UNAUTHORIZED,
+          },
+        },
+      },
+      "/api/v1/stats/weekly/email": {
+        post: {
+          summary: "Envoyer le bilan de la semaine par e-mail au compte connecté",
+          responses: {
+            202: { description: "Envoi confié au port e-mail, sans corps" },
+            401: UNAUTHORIZED,
           },
         },
       },

@@ -4,7 +4,9 @@ import type { AuthContext } from "../auth/auth-context";
 import type { Mailer } from "../auth/mailer";
 import type {
   DayCount,
+  DayLoad,
   DaySeconds,
+  DigestRecipient,
   StatsRepository,
   StatsUserContext,
 } from "./stats.repository";
@@ -21,6 +23,8 @@ class FakeStatsRepository implements StatsRepository {
   completed: readonly DayCount[] = [];
   tracked: readonly DaySeconds[] = [];
   postponed = 0;
+  recipients: readonly DigestRecipient[] = [];
+  dayLoad: DayLoad = { tasksDue: 0, estimateMinutes: 0 };
   context: StatsUserContext = {
     timezone: "UTC",
     weekStartsOn: "MONDAY",
@@ -42,13 +46,56 @@ class FakeStatsRepository implements StatsRepository {
   async trackedSecondsByDay(): Promise<readonly DaySeconds[]> {
     return this.tracked;
   }
+
+  async listDigestRecipients(): Promise<readonly DigestRecipient[]> {
+    return this.recipients;
+  }
+
+  async dueTasksForDay(): Promise<DayLoad> {
+    return this.dayLoad;
+  }
 }
 
-const MAILER: Mailer = {
-  sendPasswordReset: async () => undefined,
-  sendAccountDeleted: async () => undefined,
-  sendWeeklyReview: async () => undefined,
+type CapturedMailer = {
+  readonly mailer: Mailer;
+  readonly dailySummaries: { to: string; date: string; tasksDue: number; estimateMinutes: number }[];
+  readonly weeklyReviews: {
+    to: string;
+    weekStart: string;
+    weekEnd: string;
+    completedTasks: number;
+    postponedReminders: number;
+    trackedSeconds: number;
+  }[];
 };
+
+function captureMailer(): CapturedMailer {
+  const dailySummaries: { to: string; date: string; tasksDue: number; estimateMinutes: number }[] = [];
+  const weeklyReviews: {
+    to: string;
+    weekStart: string;
+    weekEnd: string;
+    completedTasks: number;
+    postponedReminders: number;
+    trackedSeconds: number;
+  }[] = [];
+  return {
+    dailySummaries,
+    weeklyReviews,
+    mailer: {
+      sendPasswordReset: async () => undefined,
+      sendAccountDeleted: async () => undefined,
+      sendDailySummary: async (input) => {
+        dailySummaries.push(input);
+      },
+      sendWeeklyReview: async (input) => {
+        weeklyReviews.push(input);
+      },
+    },
+  };
+}
+
+const MAILER: Mailer = captureMailer().mailer;
 
 function createService(): { service: StatsService; repo: FakeStatsRepository } {
   const repo = new FakeStatsRepository();
@@ -116,5 +163,78 @@ describe("StatsService — bilan hebdomadaire (RF-45)", () => {
     const review = await service.weekly(AUTH);
 
     expect(review.weekStart).toBe(weekStartOf(TODAY, "SUNDAY"));
+  });
+});
+
+describe("StatsService — résumés automatiques (RF-45/RF-52)", () => {
+  const RECIPIENT: DigestRecipient = {
+    userId: USER_ID,
+    workspaceId: WORKSPACE_ID,
+    email: "stats@focus.local",
+    timezone: "UTC",
+    weekStartsOn: "MONDAY",
+    dailySummaryEnabled: true,
+  };
+  // 7 décembre 2026 est un lundi.
+  const MONDAY_8 = new Date("2026-12-07T08:00:00.000Z");
+
+  function serviceWithRecipient(): ReturnType<typeof captureMailer> & {
+    service: StatsService;
+    repo: FakeStatsRepository;
+  } {
+    const captured = captureMailer();
+    const repo = new FakeStatsRepository();
+    repo.recipients = [RECIPIENT];
+    repo.dayLoad = { tasksDue: 3, estimateMinutes: 90 };
+    return { ...captured, service: new StatsService(repo, captured.mailer), repo };
+  }
+
+  it("envoie le résumé quotidien et le bilan le lundi à 8 h locales", async () => {
+    const { service, dailySummaries, weeklyReviews } = serviceWithRecipient();
+
+    expect(await service.sendDueDigests(MONDAY_8)).toEqual({
+      dailySummaries: 1,
+      weeklyReviews: 1,
+    });
+    expect(dailySummaries[0]).toMatchObject({
+      to: "stats@focus.local",
+      date: "2026-12-07",
+      tasksDue: 3,
+      estimateMinutes: 90,
+    });
+    expect(weeklyReviews).toHaveLength(1);
+  });
+
+  it("n'envoie qu'une fois les mêmes résumés", async () => {
+    const { service, dailySummaries, weeklyReviews } = serviceWithRecipient();
+
+    await service.sendDueDigests(MONDAY_8);
+    expect(await service.sendDueDigests(MONDAY_8)).toEqual({
+      dailySummaries: 0,
+      weeklyReviews: 0,
+    });
+    expect(dailySummaries).toHaveLength(1);
+    expect(weeklyReviews).toHaveLength(1);
+  });
+
+  it("n'envoie rien hors de 8 h locales", async () => {
+    const { service, dailySummaries, weeklyReviews } = serviceWithRecipient();
+
+    expect(await service.sendDueDigests(new Date("2026-12-07T09:00:00.000Z"))).toEqual({
+      dailySummaries: 0,
+      weeklyReviews: 0,
+    });
+    expect(dailySummaries).toHaveLength(0);
+    expect(weeklyReviews).toHaveLength(0);
+  });
+
+  it("n'envoie le bilan qu'un lundi", async () => {
+    const { service, weeklyReviews } = serviceWithRecipient();
+
+    expect(await service.sendDueDigests(new Date("2026-12-08T08:00:00.000Z"))).toEqual({
+      dailySummaries: 1,
+      weeklyReviews: 0,
+    });
+    expect(weeklyReviews).toHaveLength(0);
   });
 });

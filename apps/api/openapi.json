@@ -2377,6 +2377,75 @@
           }
         }
       }
+    },
+    "/api/v1/stats/weekly": {
+      "get": {
+        "summary": "Bilan de la semaine (accompli, reporté, temps suivi)",
+        "parameters": [
+          {
+            "name": "weekStart",
+            "in": "query",
+            "required": false,
+            "description": "Premier jour (`AAAA-MM-JJ`) ; par défaut le début de semaine de l'utilisateur.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bilan sur sept jours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de semaine invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stats/weekly/email": {
+      "post": {
+        "summary": "Envoyer le bilan de la semaine par e-mail au compte connecté",
+        "responses": {
+          "202": {
+            "description": "Envoi confié au port e-mail, sans corps"
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6836,6 +6905,68 @@
           "projects",
           "tasks",
           "tags"
+        ],
+        "additionalProperties": false
+      },
+      "WeeklyReview": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "weekEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "completedTasks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "postponedReminders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "trackedSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "completedTasks": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "trackedSeconds": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "date",
+                "completedTasks",
+                "trackedSeconds"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 7,
+            "maxItems": 7
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "completedTasks",
+          "postponedReminders",
+          "trackedSeconds",
+          "days"
         ],
         "additionalProperties": false
       },
