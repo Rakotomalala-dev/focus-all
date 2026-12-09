@@ -1,4 +1,10 @@
-import { attachmentContentSchema, attachmentListResponseSchema, attachmentSchema } from "@focus/contracts";
+import {
+  attachmentContentSchema,
+  attachmentListResponseSchema,
+  attachmentSchema,
+  authTokensSchema,
+  meResponseSchema,
+} from "@focus/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApi, type HttpResult, type RequestOptions, type TestApi } from "../../../test/helpers/test-api";
 
@@ -120,6 +126,54 @@ describe("pièces jointes", () => {
 
     const later = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
     await api.purgeTrash(workspaceId, later);
+
+    await expect(api.attachmentStorage.read(key)).rejects.toThrow();
+  });
+
+  it("supprime les fichiers à la purge d'un compte supprimé", async () => {
+    const email = `purge-${Date.now()}@focus.local`;
+    const password = "MotDePasse123!";
+    const register = await api.request("/api/v1/auth/register", {
+      method: "POST",
+      body: { email, password, displayName: "Compte à purger" },
+    });
+    expect(register.status).toBe(201);
+    const { accessToken } = authTokensSchema.parse(register.body);
+    const account = `Bearer ${accessToken}`;
+
+    const me = meResponseSchema.parse(
+      (await api.request("/api/v1/me", { authorization: account })).body,
+    );
+    const personal = me.workspaces.find((workspace) => workspace.isPersonal);
+    expect(personal).toBeDefined();
+    const accountWorkspaceId = personal?.id ?? "";
+
+    const task = await api.request("/api/v1/tasks", {
+      method: "POST",
+      authorization: account,
+      body: { title: "Tâche du compte purgé" },
+    });
+    expect(task.status).toBe(201);
+    const accountTaskId = (task.body as { id: string }).id;
+
+    const upload = await api.request(`/api/v1/tasks/${accountTaskId}/attachments`, {
+      method: "POST",
+      authorization: account,
+      body: { fileName: "compte.txt", mimeType: "text/plain", contentBase64: CONTENT },
+    });
+    const attachment = attachmentSchema.parse(upload.body);
+    const key = `${accountWorkspaceId}/${attachment.id}`;
+    await expect(api.attachmentStorage.read(key)).resolves.toBeInstanceOf(Buffer);
+
+    const deleted = await api.request("/api/v1/me", {
+      method: "DELETE",
+      authorization: account,
+      body: { password, confirmation: "DELETE" },
+    });
+    expect(deleted.status).toBe(204);
+
+    // Au-delà des 30 jours de rétention, la purge supprime le compte.
+    await api.purgeAccounts(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
 
     await expect(api.attachmentStorage.read(key)).rejects.toThrow();
   });

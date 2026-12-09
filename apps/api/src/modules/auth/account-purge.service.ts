@@ -1,5 +1,13 @@
-import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
+import { AttachmentCleanupService } from "../attachments/attachment-cleanup.service";
 
 export const ACCOUNT_PURGE_STORE = "ACCOUNT_PURGE_STORE";
 export const ACCOUNT_RETENTION_DAYS = 30;
@@ -26,10 +34,33 @@ export class PrismaAccountPurgeStore implements AccountPurgeStore {
 
 @Injectable()
 export class AccountPurgeService {
-  constructor(@Inject(ACCOUNT_PURGE_STORE) private readonly store: AccountPurgeStore) {}
+  private readonly logger = new Logger(AccountPurgeService.name);
+
+  constructor(
+    @Inject(ACCOUNT_PURGE_STORE) private readonly store: AccountPurgeStore,
+    // Optionnel : les tests unitaires du store n'ont pas de stockage à nettoyer.
+    @Optional()
+    @Inject(AttachmentCleanupService)
+    private readonly attachments?: AttachmentCleanupService,
+  ) {}
 
   async purgeExpired(now: Date = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - ACCOUNT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+    // Les fichiers partent avant la cascade : après la suppression des comptes,
+    // leurs clés de stockage n'existent plus et les octets seraient orphelins.
+    if (this.attachments !== undefined) {
+      try {
+        await this.attachments.removeForPurgedAccounts(cutoff);
+      } catch (error) {
+        this.logger.warn(
+          `Nettoyage des pièces jointes interrompu: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
     return this.store.purgeDeletedBefore(cutoff);
   }
 }

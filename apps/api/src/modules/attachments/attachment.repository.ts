@@ -27,6 +27,9 @@ export interface AttachmentRepository {
     cutoff: Date,
     workspaceId?: string,
   ): Promise<readonly string[]>;
+  // RF-06 : clés des fichiers des espaces personnels dont le propriétaire sera
+  // purgé (la cascade User → Workspace → Task → Attachment les supprime).
+  storageKeysForPurgedAccounts(cutoff: Date): Promise<readonly string[]>;
 }
 
 export const ATTACHMENT_REPOSITORY = "ATTACHMENT_REPOSITORY";

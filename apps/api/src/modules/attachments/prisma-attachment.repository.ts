@@ -102,4 +102,14 @@ export class PrismaAttachmentRepository implements AttachmentRepository {
     });
     return rows.map((row) => row.storageKey);
   }
+
+  async storageKeysForPurgedAccounts(cutoff: Date): Promise<readonly string[]> {
+    const rows = await this.prisma.attachment.findMany({
+      where: {
+        workspace: { owner: { deletedAt: { not: null, lte: cutoff } } },
+      },
+      select: { storageKey: true },
+    });
+    return rows.map((row) => row.storageKey);
+  }
 }

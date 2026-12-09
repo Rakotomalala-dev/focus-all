@@ -16,7 +16,16 @@ export class AttachmentCleanupService {
   ) {}
 
   async removeForPurgedTasks(cutoff: Date, workspaceId?: string): Promise<number> {
-    const keys = await this.attachments.storageKeysForPurgedTasks(cutoff, workspaceId);
+    return this.removeKeys(await this.attachments.storageKeysForPurgedTasks(cutoff, workspaceId));
+  }
+
+  // RF-06 : même nettoyage quand un compte supprimé est purgé ; la cascade
+  // emporte ses espaces, ses tâches et ses pièces jointes.
+  async removeForPurgedAccounts(cutoff: Date): Promise<number> {
+    return this.removeKeys(await this.attachments.storageKeysForPurgedAccounts(cutoff));
+  }
+
+  private async removeKeys(keys: readonly string[]): Promise<number> {
 
     let removed = 0;
     for (const key of keys) {

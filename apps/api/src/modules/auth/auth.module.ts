@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { AppConfigModule, APP_ENV } from "../../config/app-config.module";
+import { AttachmentsModule } from "../attachments/attachments.module";
 import type { Env } from "../../config/env.schema";
 import {
   ACCOUNT_PURGE_STORE,
@@ -23,6 +24,9 @@ import { PrismaMfaRepository } from "./prisma-mfa.repository";
 // vérification : secret, issuer, audience et algorithme.
 @Module({
   imports: [
+    // La purge des comptes supprime les fichiers de pièces jointes avant la
+    // cascade de la base (RF-06/RF-21).
+    AttachmentsModule,
     // Nécessaire pour que `AuthService` et `PasswordHasher` injectent APP_ENV :
     // les imports internes de `JwtModule.registerAsync` ne sont pas exportés.
     AppConfigModule,
