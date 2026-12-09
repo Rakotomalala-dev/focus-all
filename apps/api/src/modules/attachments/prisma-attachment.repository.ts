@@ -87,4 +87,19 @@ export class PrismaAttachmentRepository implements AttachmentRepository {
     const result = await this.prisma.attachment.deleteMany({ where: { id, workspaceId } });
     return result.count > 0;
   }
+
+  async storageKeysForPurgedTasks(
+    cutoff: Date,
+    workspaceId?: string,
+  ): Promise<readonly string[]> {
+    const trashed = { deletedAt: { not: null, lte: cutoff } };
+    const rows = await this.prisma.attachment.findMany({
+      where: {
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+        task: { OR: [trashed, { parent: trashed }] },
+      },
+      select: { storageKey: true },
+    });
+    return rows.map((row) => row.storageKey);
+  }
 }

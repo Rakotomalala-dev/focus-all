@@ -6,6 +6,7 @@ import { startTestApi, type HttpResult, type RequestOptions, type TestApi } from
 // invisible depuis un autre workspace.
 let api: TestApi;
 let authorization = "";
+let workspaceId = "";
 let taskId = "";
 
 const CONTENT = Buffer.from("bonjour le focus", "utf8").toString("base64");
@@ -19,7 +20,9 @@ function request(
 
 beforeAll(async () => {
   api = await startTestApi();
-  authorization = await api.bearerToken(await api.createWorkspace("attachments"));
+  const workspace = await api.createWorkspace("attachments");
+  workspaceId = workspace.workspaceId;
+  authorization = await api.bearerToken(workspace);
 
   const task = await request("/api/v1/tasks", {
     method: "POST",
@@ -65,6 +68,60 @@ describe("pièces jointes", () => {
     );
     expect(after.items).toHaveLength(0);
     expect((await request(`/api/v1/attachments/${attachment.id}`)).status).toBe(404);
+  });
+
+  it("accepte un fichier de plus de 1 Mo", async () => {
+    // 1,5 Mo : au-dessus de la limite Fastify par défaut (1 Mio) mais sous le
+    // plafond de 2 Mo du contrat.
+    const big = Buffer.alloc(1_500_000, 97).toString("base64");
+    const upload = await request(`/api/v1/tasks/${taskId}/attachments`, {
+      method: "POST",
+      body: { fileName: "gros.bin", mimeType: "application/octet-stream", contentBase64: big },
+    });
+    expect(upload.status).toBe(201);
+    const attachment = attachmentSchema.parse(upload.body);
+    expect(attachment.sizeBytes).toBe(1_500_000);
+
+    const download = await request(`/api/v1/attachments/${attachment.id}`);
+    expect(download.status).toBe(200);
+    expect(attachmentContentSchema.parse(download.body).contentBase64).toBe(big);
+
+    expect((await request(`/api/v1/attachments/${attachment.id}`, { method: "DELETE" })).status).toBe(204);
+  });
+
+  it("supprime le fichier du stockage à la suppression de la pièce jointe", async () => {
+    const upload = await request(`/api/v1/tasks/${taskId}/attachments`, {
+      method: "POST",
+      body: { fileName: "fichier.txt", mimeType: "text/plain", contentBase64: CONTENT },
+    });
+    const attachment = attachmentSchema.parse(upload.body);
+    const key = `${workspaceId}/${attachment.id}`;
+    await expect(api.attachmentStorage.read(key)).resolves.toBeInstanceOf(Buffer);
+
+    expect((await request(`/api/v1/attachments/${attachment.id}`, { method: "DELETE" })).status).toBe(204);
+    await expect(api.attachmentStorage.read(key)).rejects.toThrow();
+  });
+
+  it("supprime les fichiers quand la tâche est purgée de la corbeille", async () => {
+    const task = await request("/api/v1/tasks", {
+      method: "POST",
+      body: { title: "Tâche à purger" },
+    });
+    const purgeTaskId = (task.body as { id: string }).id;
+    const upload = await request(`/api/v1/tasks/${purgeTaskId}/attachments`, {
+      method: "POST",
+      body: { fileName: "purge.txt", mimeType: "text/plain", contentBase64: CONTENT },
+    });
+    const attachment = attachmentSchema.parse(upload.body);
+    const key = `${workspaceId}/${attachment.id}`;
+
+    const remove = await request(`/api/v1/tasks/${purgeTaskId}?version=0`, { method: "DELETE" });
+    expect(remove.status).toBe(204);
+
+    const later = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
+    await api.purgeTrash(workspaceId, later);
+
+    await expect(api.attachmentStorage.read(key)).rejects.toThrow();
   });
 
   it("refuse un contenu qui n'est pas du base64", async () => {

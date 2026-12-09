@@ -1,5 +1,13 @@
-import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
+import { AttachmentCleanupService } from "../attachments/attachment-cleanup.service";
 
 export const TRASH_PURGE_STORE = "TRASH_PURGE_STORE";
 export const TRASH_RETENTION_DAYS = 30;
@@ -38,10 +46,34 @@ export class PrismaTrashPurgeStore implements TrashPurgeStore {
 
 @Injectable()
 export class TrashPurgeService {
-  constructor(@Inject(TRASH_PURGE_STORE) private readonly store: TrashPurgeStore) {}
+  private readonly logger = new Logger(TrashPurgeService.name);
+
+  constructor(
+    @Inject(TRASH_PURGE_STORE) private readonly store: TrashPurgeStore,
+    // Optionnel : les tests unitaires du store n'ont pas de stockage de pièces
+    // jointes à nettoyer.
+    @Optional()
+    @Inject(AttachmentCleanupService)
+    private readonly attachments?: AttachmentCleanupService,
+  ) {}
 
   async purgeExpired(now: Date = new Date(), workspaceId?: string): Promise<TrashPurgeCounts> {
     const cutoff = new Date(now.getTime() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+    // Les fichiers partent avant les lignes : après la cascade, leur clé de
+    // stockage n'existe plus et ils seraient introuvables (RF-21).
+    if (this.attachments !== undefined) {
+      try {
+        await this.attachments.removeForPurgedTasks(cutoff, workspaceId);
+      } catch (error) {
+        this.logger.warn(
+          `Nettoyage des pièces jointes interrompu: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
     return this.store.purgeTrashedBefore(cutoff, workspaceId);
   }
 }

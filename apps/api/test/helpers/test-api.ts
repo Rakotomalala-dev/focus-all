@@ -6,11 +6,15 @@ import { AppModule } from "../../src/app.module";
 import { AccountPurgeService } from "../../src/modules/auth/account-purge.service";
 import { TrashPurgeService, type TrashPurgeCounts } from "../../src/modules/tasks/trash-purge.service";
 import { ExportService } from "../../src/modules/exports/export.service";
+import {
+  ATTACHMENT_STORAGE,
+  type AttachmentStorage,
+} from "../../src/modules/attachments/attachment.storage";
 import { NotificationsService } from "../../src/modules/notifications/notifications.service";
 import { StatsService } from "../../src/modules/stats/stats.service";
 import { APP_ENV } from "../../src/config/app-config.module";
 import type { Env } from "../../src/config/env.schema";
-import { applyHttpConfig } from "../../src/config/http";
+import { HTTP_BODY_LIMIT_BYTES, applyHttpConfig } from "../../src/config/http";
 import { loadRootEnv } from "../../src/config/load-env";
 import { uuidV7 } from "../../src/common/uuid-v7";
 import { MAILER, type Mailer } from "../../src/modules/auth/mailer";
@@ -72,6 +76,8 @@ export type TestApi = {
   readonly stats: StatsService;
   // Écrit une notification comme le ferait un producteur serveur (RF-53).
   readonly notifications: NotificationsService;
+  // Permet de vérifier qu'un fichier a bien été supprimé du stockage (RF-21).
+  readonly attachmentStorage: AttachmentStorage;
   readonly close: () => Promise<void>;
 };
 
@@ -170,7 +176,7 @@ export async function startTestApi(): Promise<TestApi> {
     .overrideProvider(MAILER)
     .useValue(mailbox)
     .compile();
-  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ bodyLimit: HTTP_BODY_LIMIT_BYTES }), {
     logger: ["error"],
   });
   // Même configuration HTTP que `main.ts` : préfixe et CORS viennent de l'env.
@@ -188,6 +194,7 @@ export async function startTestApi(): Promise<TestApi> {
   const trashPurge = app.get(TrashPurgeService);
   const stats = app.get(StatsService);
   const notifications = app.get(NotificationsService);
+  const attachmentStorage = app.get<AttachmentStorage>(ATTACHMENT_STORAGE);
   const workspaceIds: string[] = [];
   const userIds: string[] = [];
 
@@ -295,6 +302,7 @@ export async function startTestApi(): Promise<TestApi> {
     purgeTrash: (workspaceId, now) => trashPurge.purgeExpired(now, workspaceId),
     stats,
     notifications,
+    attachmentStorage,
     close,
   };
 }

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AttachmentsModule } from "../attachments/attachments.module";
 import { ProjectsModule } from "../projects/projects.module";
 import { RemindersModule } from "../reminders/reminders.module";
 import { TagsModule } from "../tags/tags.module";
@@ -14,7 +15,7 @@ import {
 } from "./trash-purge.service";
 
 @Module({
-  imports: [ProjectsModule, TagsModule, RemindersModule],
+  imports: [AttachmentsModule, ProjectsModule, TagsModule, RemindersModule],
   controllers: [TasksController],
   providers: [
     TasksService,

@@ -21,6 +21,12 @@ export interface AttachmentRepository {
   listByTask(workspaceId: string, taskId: string): Promise<readonly StoredAttachment[]>;
   find(workspaceId: string, id: string): Promise<StoredAttachment | null>;
   remove(workspaceId: string, id: string): Promise<boolean>;
+  // RF-29 : clés des fichiers dont la tâche sera purgée définitivement (ou son
+  // parent : la cascade du schéma supprime aussi les sous-tâches).
+  storageKeysForPurgedTasks(
+    cutoff: Date,
+    workspaceId?: string,
+  ): Promise<readonly string[]>;
 }
 
 export const ATTACHMENT_REPOSITORY = "ATTACHMENT_REPOSITORY";
