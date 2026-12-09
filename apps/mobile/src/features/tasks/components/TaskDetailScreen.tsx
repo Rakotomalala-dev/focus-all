@@ -37,6 +37,7 @@ import {
   useTasks,
   useUpdateTask,
 } from "../api/use-tasks";
+import { TaskAttachments } from "./TaskAttachments";
 import { dateShortcut, type DateShortcut } from "../utils/date-shortcuts";
 import {
   applyMarkdownAction,
@@ -397,6 +398,10 @@ function TaskEditForm({ task }: { readonly task: Task }) {
             <AppText tone="muted">{t("tasks.detail.richTextHint")}</AppText>
           </View>
           {description.trim().length > 0 ? <DescriptionPreview text={description} /> : null}
+        </Section>
+
+        <Section title={t("tasks.detail.attachments.title")}>
+          <TaskAttachments taskId={task.id} />
         </Section>
 
         <Section title={t("tasks.detail.fields.status")}>

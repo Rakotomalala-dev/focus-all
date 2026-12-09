@@ -207,6 +207,19 @@
   },
   "notifications": {
     "title": "Notifications",
+    "center": {
+      "title": "Centre de notifications",
+      "open": "Ouvrir le centre de notifications",
+      "empty": "Aucune notification.",
+      "loading": "Chargement des notifications…",
+      "error": "Les notifications n'ont pas pu être chargées.",
+      "retry": "Réessayer",
+      "markAll": "Tout marquer comme lu",
+      "loadMore": "Charger plus",
+      "unread": "Non lue",
+      "read": "Lue",
+      "unreadCount": "{{count}} non lue(s)"
+    },
     "hint": "Rappels à l'heure, décalés hors de votre plage silencieuse.",
     "channel": "Rappels",
     "body": "Une tâche arrive à échéance.",
@@ -624,6 +637,18 @@
     "dueDate": "Échéance : {{date}}",
     "detail": {
       "title": "Modifier la tâche",
+      "attachments": {
+        "title": "Pièces jointes",
+        "add": "Ajouter un fichier",
+        "adding": "Envoi…",
+        "remove": "Supprimer",
+        "empty": "Aucune pièce jointe.",
+        "loading": "Chargement des pièces jointes…",
+        "error": "Les pièces jointes n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "pickFailed": "Le fichier n'a pas pu être lu.",
+        "tooLarge": "Le fichier dépasse 2 Mo."
+      },
       "cancel": "Annuler",
       "save": "Enregistrer",
       "dueDatePlaceholder": "AAAA-MM-JJ",

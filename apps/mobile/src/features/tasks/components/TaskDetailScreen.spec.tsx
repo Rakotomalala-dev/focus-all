@@ -19,6 +19,12 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ back: mocks.back }),
 }));
 
+// Les pièces jointes ont leur propre spec : ce module natif (expo-document-picker)
+// ne se charge pas dans l'environnement de test, et le détail n'a pas à le prouver.
+vi.mock("./TaskAttachments", () => ({
+  TaskAttachments: () => null,
+}));
+
 vi.mock("../../projects/api/use-projects", () => ({
   useProjects: () => ({ status: "success", data: [] }),
   useProjectSections: () => ({ status: "success", data: [] }),

@@ -207,6 +207,19 @@
   },
   "notifications": {
     "title": "Notifications",
+    "center": {
+      "title": "Notification center",
+      "open": "Open the notification center",
+      "empty": "No notifications.",
+      "loading": "Loading notifications…",
+      "error": "Notifications could not be loaded.",
+      "retry": "Retry",
+      "markAll": "Mark all as read",
+      "loadMore": "Load more",
+      "unread": "Unread",
+      "read": "Read",
+      "unreadCount": "{{count}} unread"
+    },
     "hint": "Reminders on time, moved out of your quiet hours.",
     "channel": "Reminders",
     "body": "A task is due soon.",
@@ -624,6 +637,18 @@
     },
     "detail": {
       "title": "Edit task",
+      "attachments": {
+        "title": "Attachments",
+        "add": "Add a file",
+        "adding": "Uploading…",
+        "remove": "Remove",
+        "empty": "No attachments.",
+        "loading": "Loading attachments…",
+        "error": "Attachments could not be loaded.",
+        "retry": "Retry",
+        "pickFailed": "The file could not be read.",
+        "tooLarge": "The file is larger than 2 MB."
+      },
       "cancel": "Cancel",
       "save": "Save",
       "dueDatePlaceholder": "YYYY-MM-DD",

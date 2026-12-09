@@ -321,6 +321,7 @@ export class PrismaReminderRepository implements ReminderRepository {
     workspaceId: string,
     userId: string,
     plans: readonly ReminderPlan[],
+    _taskTitle: string,
   ): Promise<void> {
     const wanted = plans.map((plan) => plan.triggerAt);
     await this.prisma.$transaction(async (tx) => {

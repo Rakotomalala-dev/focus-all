@@ -63,6 +63,13 @@ const COMPONENTS = {
   ConnectionListResponse: contracts.connectionListResponseSchema,
   AccountExport: contracts.accountExportSchema,
   WeeklyReview: contracts.weeklyReviewSchema,
+  Attachment: contracts.attachmentSchema,
+  AttachmentUpload: contracts.attachmentUploadSchema,
+  AttachmentContent: contracts.attachmentContentSchema,
+  AttachmentListResponse: contracts.attachmentListResponseSchema,
+  NotificationItem: contracts.notificationSchema,
+  NotificationListResponse: contracts.notificationListResponseSchema,
+  NotificationReadAllResponse: contracts.notificationReadAllResponseSchema,
   SyncMutation: contracts.syncMutationSchema,
   SyncPushRequest: contracts.syncPushRequestSchema,
   SyncPushResponse: contracts.syncPushResponseSchema,
@@ -919,6 +926,117 @@ function buildDocument() {
             204: { description: "Tag supprimé, sans corps" },
             401: UNAUTHORIZED,
             404: problemResponse("Tag introuvable"),
+          },
+        },
+      },
+      "/api/v1/tasks/{id}/attachments": {
+        get: {
+          summary: "Lister les pièces jointes d'une tâche",
+          parameters: [ID_PARAMETER],
+          responses: {
+            200: {
+              description: "Pièces jointes, de la plus récente à la plus ancienne",
+              content: { [JSON_CONTENT]: { schema: ref("AttachmentListResponse") } },
+            },
+            401: UNAUTHORIZED,
+            404: problemResponse("Tâche introuvable"),
+          },
+        },
+        post: {
+          summary: "Ajouter une pièce jointe (contenu base64, 2 Mo maximum)",
+          parameters: [ID_PARAMETER],
+          requestBody: {
+            required: true,
+            content: { [JSON_CONTENT]: { schema: ref("AttachmentUpload") } },
+          },
+          responses: {
+            201: {
+              description: "Pièce jointe créée",
+              content: { [JSON_CONTENT]: { schema: ref("Attachment") } },
+            },
+            400: problemResponse("Contenu invalide ou trop volumineux"),
+            401: UNAUTHORIZED,
+            404: problemResponse("Tâche introuvable"),
+          },
+        },
+      },
+      "/api/v1/attachments/{id}": {
+        get: {
+          summary: "Télécharger le contenu d'une pièce jointe",
+          parameters: [ID_PARAMETER],
+          responses: {
+            200: {
+              description: "Contenu base64 et métadonnées",
+              content: { [JSON_CONTENT]: { schema: ref("AttachmentContent") } },
+            },
+            401: UNAUTHORIZED,
+            404: problemResponse("Pièce jointe introuvable"),
+          },
+        },
+        delete: {
+          summary: "Supprimer une pièce jointe",
+          parameters: [ID_PARAMETER],
+          responses: {
+            204: { description: "Pièce jointe supprimée, sans corps" },
+            401: UNAUTHORIZED,
+            404: problemResponse("Pièce jointe introuvable"),
+          },
+        },
+      },
+      "/api/v1/notifications": {
+        get: {
+          summary: "Lister l'historique des notifications du compte",
+          parameters: [
+            {
+              name: "cursor",
+              in: "query",
+              required: false,
+              description: "Dernier id de la page précédente",
+              schema: UUID,
+            },
+            {
+              name: "unreadOnly",
+              in: "query",
+              required: false,
+              schema: { type: "boolean" },
+            },
+            {
+              name: "limit",
+              in: "query",
+              required: false,
+              schema: { type: "integer", minimum: 1, maximum: 100, default: 25 },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Page de notifications et compteur de non-lues",
+              content: { [JSON_CONTENT]: { schema: ref("NotificationListResponse") } },
+            },
+            400: problemResponse("Curseur ou limite invalide"),
+            401: UNAUTHORIZED,
+          },
+        },
+      },
+      "/api/v1/notifications/{id}/read": {
+        patch: {
+          summary: "Marquer une notification comme lue (idempotent)",
+          parameters: [ID_PARAMETER],
+          responses: {
+            204: { description: "Notification lue, sans corps" },
+            401: UNAUTHORIZED,
+            404: problemResponse("Notification introuvable"),
+          },
+        },
+      },
+      "/api/v1/notifications/read-all": {
+        post: {
+          summary: "Marquer toutes les notifications du compte comme lues",
+          responses: {
+            200: {
+              description: "Nombre de notifications mises à jour",
+              content: { [JSON_CONTENT]: { schema: ref("NotificationReadAllResponse") } },
+            },
+            401: UNAUTHORIZED,
           },
         },
       },

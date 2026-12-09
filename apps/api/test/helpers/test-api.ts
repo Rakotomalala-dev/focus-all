@@ -6,6 +6,7 @@ import { AppModule } from "../../src/app.module";
 import { AccountPurgeService } from "../../src/modules/auth/account-purge.service";
 import { TrashPurgeService, type TrashPurgeCounts } from "../../src/modules/tasks/trash-purge.service";
 import { ExportService } from "../../src/modules/exports/export.service";
+import { NotificationsService } from "../../src/modules/notifications/notifications.service";
 import { StatsService } from "../../src/modules/stats/stats.service";
 import { APP_ENV } from "../../src/config/app-config.module";
 import type { Env } from "../../src/config/env.schema";
@@ -69,6 +70,8 @@ export type TestApi = {
   readonly purgeTrash: (workspaceId: string, now: Date) => Promise<TrashPurgeCounts>;
   // Force l'envoi des résumés à un instant donné (RF-45/RF-52).
   readonly stats: StatsService;
+  // Écrit une notification comme le ferait un producteur serveur (RF-53).
+  readonly notifications: NotificationsService;
   readonly close: () => Promise<void>;
 };
 
@@ -184,6 +187,7 @@ export async function startTestApi(): Promise<TestApi> {
   const accountPurge = app.get(AccountPurgeService);
   const trashPurge = app.get(TrashPurgeService);
   const stats = app.get(StatsService);
+  const notifications = app.get(NotificationsService);
   const workspaceIds: string[] = [];
   const userIds: string[] = [];
 
@@ -290,6 +294,7 @@ export async function startTestApi(): Promise<TestApi> {
     purgeAccounts: (now) => accountPurge.purgeExpired(now),
     purgeTrash: (workspaceId, now) => trashPurge.purgeExpired(now, workspaceId),
     stats,
+    notifications,
     close,
   };
 }

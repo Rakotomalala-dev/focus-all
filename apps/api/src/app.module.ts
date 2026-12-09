@@ -9,8 +9,10 @@ import { HabitsModule } from "./modules/habits/habits.module";
 import { TimeTrackingModule } from "./modules/time-tracking/time-tracking.module";
 import { TelemetryModule } from "./modules/telemetry/telemetry.module";
 import { AuthGuard } from "./modules/auth/auth.guard";
+import { AttachmentsModule } from "./modules/attachments/attachments.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { ProjectsModule } from "./modules/projects/projects.module";
 import { RemindersModule } from "./modules/reminders/reminders.module";
 import { SavedViewsModule } from "./modules/saved-views/saved-views.module";
@@ -24,6 +26,7 @@ import { ViewsModule } from "./modules/views/views.module";
   imports: [
     AppConfigModule,
     DatabaseModule,
+    AttachmentsModule,
     AuthModule,
     ExportsModule,
     FocusSessionsModule,
@@ -31,6 +34,7 @@ import { ViewsModule } from "./modules/views/views.module";
     TimeTrackingModule,
     TelemetryModule,
     HealthModule,
+    NotificationsModule,
     ProjectsModule,
     RemindersModule,
     SavedViewsModule,

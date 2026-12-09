@@ -459,6 +459,17 @@ export function SettingsScreen() {
         </Card>
 
         <Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("notifications.center.open")}
+            onPress={() => router.push("/notifications")}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <AppText>{t("notifications.center.open")}</AppText>
+          </Pressable>
+        </Card>
+
+        <Card>
           <ConflictSection />
         </Card>
 

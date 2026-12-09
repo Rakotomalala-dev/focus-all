@@ -57,6 +57,8 @@ export interface ReminderRepository {
     workspaceId: string,
     userId: string,
     plans: readonly ReminderPlan[],
+    // Titre porté par le journal en mémoire ; PostgreSQL le lit via la relation.
+    taskTitle: string,
   ): Promise<void>;
   cancelTaskDeliveries(taskId: string): Promise<void>;
   pendingDeliveries(taskId: string): Promise<readonly StoredDelivery[]>;
@@ -205,6 +207,7 @@ export class InMemoryReminderRepository implements ReminderRepository {
     workspaceId: string,
     userId: string,
     plans: readonly ReminderPlan[],
+    taskTitle: string,
   ): Promise<void> {
     const wanted = new Set(plans.map((plan) => plan.triggerAt.toISOString()));
     for (const [id, delivery] of this.deliveries) {
@@ -235,7 +238,7 @@ export class InMemoryReminderRepository implements ReminderRepository {
         workspaceId,
         userId,
         taskId,
-        taskTitle: taskId,
+        taskTitle,
         triggerAt,
         scheduledFor: plan.scheduledFor.toISOString(),
         offsetMinutes: plan.offsetMinutes,

@@ -14,6 +14,10 @@ import {
 import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
+import {
+  NOTIFICATION_RECORDER,
+  type NotificationRecorder,
+} from "../notifications/notifications.service";
 import { PUSH_SENDER, type PushSender } from "./expo-push.sender";
 import type { ReminderPlan, ReminderRepository } from "./reminder.repository";
 import { REMINDER_REPOSITORY } from "./reminder.repository";
@@ -68,6 +72,11 @@ export class RemindersService {
     @Optional()
     @Inject(WEB_PUSH_SENDER)
     private readonly webPush?: WebPushSender,
+    // RF-53 : l'historique in-app est optionnel dans les tests unitaires, qui
+    // construisent le service sans le module de notifications.
+    @Optional()
+    @Inject(NOTIFICATION_RECORDER)
+    private readonly history?: NotificationRecorder,
   ) {}
 
   // Appelé après chaque création/mise à jour de tâche : la replanification est
@@ -81,6 +90,7 @@ export class RemindersService {
       owner.workspaceId,
       owner.userId,
       plans,
+      task.title,
     );
   }
 
@@ -142,6 +152,7 @@ export class RemindersService {
             data: { taskId: reminder.taskId },
           });
         }
+        await this.recordHistory(reminder, title, body);
         delivered += 1;
       } catch (error) {
         // Un push en échec n'est pas rejoué indéfiniment : le rappel local de
@@ -150,6 +161,30 @@ export class RemindersService {
       }
     }
     return delivered;
+  }
+
+  // RF-53 : chaque rappel livré laisse une trace consultable dans l'app. Un
+  // échec d'écriture ne remet pas en cause la livraison déjà faite.
+  private async recordHistory(
+    reminder: { readonly workspaceId: string; readonly userId: string; readonly taskId: string },
+    title: string,
+    body: string,
+  ): Promise<void> {
+    if (this.history === undefined) {
+      return;
+    }
+    try {
+      await this.history.record({
+        workspaceId: reminder.workspaceId,
+        userId: reminder.userId,
+        kind: "REMINDER",
+        title,
+        body,
+        taskId: reminder.taskId,
+      });
+    } catch (error) {
+      this.logger.warn(`Historique de notification non écrit: ${String(error)}`);
+    }
   }
 
   webPushPublicKey(): string | null {

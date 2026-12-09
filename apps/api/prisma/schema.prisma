@@ -92,6 +92,14 @@ enum ReminderStatus {
   CANCELLED
 }
 
+// RF-53 : catégorie d'une notification du centre in-app.
+enum NotificationKind {
+  REMINDER
+  INVITATION
+  MENTION
+  SUMMARY
+}
+
 model User {
   id                     String          @id @db.Uuid
   // `citext` rend l'unicité insensible à la casse sans dépendre du client
@@ -133,6 +141,7 @@ model User {
   focusSessions          FocusSession[]
   timeEntries            TimeEntry[]
   habits                 Habit[]
+  notifications          Notification[]
 
   @@index([deletedAt])
 }
@@ -208,6 +217,8 @@ model Workspace {
   syncChanges        SyncChange[]
   reminderDeliveries ReminderDelivery[]
   savedViews         SavedView[]
+  attachments        Attachment[]
+  notifications      Notification[]
 
   @@index([ownerId])
 }
@@ -317,6 +328,8 @@ model Task {
   reminderDeliveries ReminderDelivery[]
   focusSessions      FocusSession[]
   timeEntries        TimeEntry[]
+  attachments        Attachment[]
+  notifications      Notification[]
 
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, projectId, status, sortOrder])
@@ -549,4 +562,43 @@ model SavedView {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, name])
+}
+
+// RF-21 : pièce jointe d'une tâche. Les octets vivent dans le port de stockage
+// (`AttachmentStorage`) ; la base ne garde que les métadonnées et la clé d'objet.
+model Attachment {
+  id          String   @id @db.Uuid
+  workspaceId String   @db.Uuid
+  taskId      String   @db.Uuid
+  fileName    String   @db.VarChar(255)
+  mimeType    String   @db.VarChar(100)
+  sizeBytes   Int
+  storageKey  String   @unique @db.VarChar(255)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, taskId])
+}
+
+// RF-53 : historique in-app des notifications. `readAt` nul = non lue ; la
+// suppression d'une tâche ne supprime pas l'historique, elle le détache.
+model Notification {
+  id          String           @id @db.Uuid
+  workspaceId String           @db.Uuid
+  userId      String           @db.Uuid
+  kind        NotificationKind
+  title       String           @db.VarChar(200)
+  body        String           @db.VarChar(500)
+  taskId      String?          @db.Uuid
+  readAt      DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }

@@ -38,14 +38,28 @@ class FakePushSender implements PushSender {
   }
 }
 
+type RecordedHistory = {
+  workspaceId: string;
+  userId: string;
+  kind: string;
+  title: string;
+  body: string;
+  taskId: string | null;
+};
+
 function setup() {
   const repository = InMemoryReminderRepository.create({
     timezone: TIMEZONE,
     locale: "fr",
   });
   const push = new FakePushSender();
-  const service = new RemindersService(repository, push);
-  return { repository, push, service };
+  const history: RecordedHistory[] = [];
+  const service = new RemindersService(repository, push, undefined, {
+    record: async (input) => {
+      history.push({ ...input });
+    },
+  });
+  return { repository, push, service, history };
 }
 
 describe("planReminders", () => {
@@ -204,5 +218,30 @@ describe("RemindersService", () => {
 
     await service.removeDevice(AUTH, device.id);
     expect(await service.listDevices(AUTH)).toHaveLength(0);
+  });
+
+  it("inscrit chaque rappel livré dans le centre de notifications (RF-53)", async () => {
+    const { repository, service, history } = setup();
+    await service.registerDevice(AUTH, {
+      platform: "ANDROID",
+      pushToken: "ExponentPushToken[abc]",
+    });
+
+    const task = buildTask({ reminders: ["2026-11-28T10:05:00.000Z"] });
+    await service.scheduleTask(task, { userId: AUTH.userId, workspaceId: AUTH.workspaceId });
+    const pending = await repository.pendingDeliveries(task.id);
+    const scheduledFor = pending[0]?.scheduledFor;
+    expect(scheduledFor).toBeDefined();
+    if (scheduledFor === undefined) return;
+
+    expect(await service.dispatchDue(new Date(scheduledFor))).toBe(1);
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      workspaceId: AUTH.workspaceId,
+      userId: AUTH.userId,
+      kind: "REMINDER",
+      taskId: task.id,
+      title: task.title,
+    });
   });
 });

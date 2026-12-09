@@ -17,6 +17,9 @@ type DomainErrorParams = {
   readonly "task.reminder_limit": { readonly max: number };
   readonly "task.reminder_requires_due_date": undefined;
   readonly "notification.device_not_found": undefined;
+  readonly "notification.not_found": undefined;
+  readonly "attachment.not_found": undefined;
+  readonly "attachment.too_large": { readonly maxBytes: number };
   readonly "project.not_found": undefined;
   readonly "project.name_taken": undefined;
   readonly "project.archived": undefined;
@@ -85,6 +88,9 @@ const CATALOG: Readonly<
   "task.reminder_limit": { code: "VALIDATION_FAILED", status: 400 },
   "task.reminder_requires_due_date": { code: "VALIDATION_FAILED", status: 400 },
   "notification.device_not_found": { code: "NOT_FOUND", status: 404 },
+  "notification.not_found": { code: "NOT_FOUND", status: 404 },
+  "attachment.not_found": { code: "NOT_FOUND", status: 404 },
+  "attachment.too_large": { code: "VALIDATION_FAILED", status: 400 },
   "project.not_found": { code: "NOT_FOUND", status: 404 },
   "project.name_taken": { code: "REQUEST_REJECTED", status: 409 },
   "project.archived": { code: "REQUEST_REJECTED", status: 409 },
