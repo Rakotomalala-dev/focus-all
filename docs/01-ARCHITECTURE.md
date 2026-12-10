@@ -811,6 +811,9 @@ Codes applicatifs stables : `VALIDATION_ERROR`, `UNAUTHENTICATED`, `SESSION_EXPI
 | `POST` | `/telemetry/events` | événement anonyme, ignoré sans consentement (204) |
 | `GET` | `/workspaces` | liste des workspaces de l'utilisateur |
 | `GET` | `/workspaces/:id` | détail + membres |
+| `GET` | `/workspaces/:id/members` | membres et rôles (RF-80) |
+| `PATCH` | `/workspaces/:id/members/:userId` | changement de rôle (RF-80) |
+| `DELETE` | `/workspaces/:id/members/:userId` | retrait d'un membre (RF-80) |
 | `POST` | `/workspaces/:id/invitations` | invitation (V1.3) |
 | `GET` | `/projects` | projets du workspace (`?archived=false`) |
 | `POST` | `/projects` | création |

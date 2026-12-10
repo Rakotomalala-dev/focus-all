@@ -68,6 +68,11 @@ export type TestApi = {
   readonly bearerToken: (claims: TokenClaims) => Promise<string>;
   // Crée un utilisateur + workspace personnel isolé et renvoie leurs ids.
   readonly createWorkspace: (label?: string) => Promise<TestWorkspace>;
+  // RF-80 : ajoute un membre avec un rôle donné à un workspace existant.
+  readonly addMember: (
+    workspaceId: string,
+    role: "ADMIN" | "MEMBER" | "VIEWER",
+  ) => Promise<TestWorkspace>;
   // Supprime un compte créé par une inscription (cascade sur ses workspaces).
   readonly deleteAccount: (email: string) => Promise<void>;
   // Boîte mémoire : les tests de réinitialisation lisent le lien envoyé sans
@@ -280,6 +285,25 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
     return { userId, workspaceId };
   }
 
+  async function addMember(
+    workspaceId: string,
+    role: "ADMIN" | "MEMBER" | "VIEWER",
+  ): Promise<TestWorkspace> {
+    const userId = uuidV7();
+    await prisma.user.create({
+      data: {
+        id: userId,
+        email: `member-${userId}@focus.local`,
+        passwordHash: "test-account-without-login",
+        displayName: `Membre ${role}`,
+        timezone: "UTC",
+      },
+    });
+    await prisma.workspaceMember.create({ data: { workspaceId, userId, role } });
+    userIds.push(userId);
+    return { userId, workspaceId };
+  }
+
   async function deleteAccount(email: string): Promise<void> {
     // La cascade User → Workspace → Task/SyncChange est déclarée au schéma.
     await prisma.user.deleteMany({ where: { email } });
@@ -331,6 +355,7 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
     request,
     bearerToken,
     createWorkspace,
+    addMember,
     deleteAccount,
     mailbox,
     processExports: () => exportService.processPending(),

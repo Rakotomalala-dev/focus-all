@@ -1,0 +1,121 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { workspaceMemberListResponseSchema, workspaceMemberSchema } from "@focus/contracts";
+import { startTestApi, type TestApi, type TestWorkspace } from "../../../test/helpers/test-api";
+
+// RF-80 : rôles vérifiés côté serveur. Chaque test ajoute le membre dont il a
+// besoin pour que l'ordre d'exécution ne change rien au résultat.
+describe("Membres de workspace (RF-80)", () => {
+  let api: TestApi;
+  let owner: TestWorkspace;
+
+  function token(member: TestWorkspace): Promise<string> {
+    return api.bearerToken({ userId: member.userId, workspaceId: member.workspaceId });
+  }
+
+  beforeAll(async () => {
+    api = await startTestApi();
+    owner = await api.createWorkspace("collab");
+  });
+
+  afterAll(async () => {
+    await api.close();
+  });
+
+  it("liste les membres pour un viewer", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+
+    const response = await api.request(`/api/v1/workspaces/${owner.workspaceId}/members`, {
+      authorization: await token(viewer),
+    });
+
+    expect(response.status).toBe(200);
+    const list = workspaceMemberListResponseSchema.parse(response.body);
+    expect(list.items).toHaveLength(2);
+    expect(list.items.map((member) => member.role).sort()).toEqual(["OWNER", "VIEWER"]);
+  });
+
+  it("refuse un non-membre sans révéler l'espace", async () => {
+    const stranger = await api.createWorkspace("etranger");
+
+    const response = await api.request(`/api/v1/workspaces/${owner.workspaceId}/members`, {
+      authorization: await token(stranger),
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("laisse le propriétaire nommer un administrateur", async () => {
+    const member = await api.addMember(owner.workspaceId, "MEMBER");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${member.userId}`,
+      { method: "PATCH", authorization: await token(owner), body: { role: "ADMIN" } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(workspaceMemberSchema.parse(response.body).role).toBe("ADMIN");
+  });
+
+  it("refuse à un membre de changer un rôle", async () => {
+    const member = await api.addMember(owner.workspaceId, "MEMBER");
+    const target = await api.addMember(owner.workspaceId, "VIEWER");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${target.userId}`,
+      { method: "PATCH", authorization: await token(member), body: { role: "MEMBER" } },
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it("refuse à un administrateur de nommer un autre administrateur", async () => {
+    const admin = await api.addMember(owner.workspaceId, "ADMIN");
+    const target = await api.addMember(owner.workspaceId, "MEMBER");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${target.userId}`,
+      { method: "PATCH", authorization: await token(admin), body: { role: "ADMIN" } },
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it("ne modifie jamais le rôle du propriétaire", async () => {
+    const admin = await api.addMember(owner.workspaceId, "ADMIN");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${owner.userId}`,
+      { method: "PATCH", authorization: await token(admin), body: { role: "MEMBER" } },
+    );
+
+    expect(response.status).toBe(409);
+  });
+
+  it("refuse à un viewer de retirer un membre", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const target = await api.addMember(owner.workspaceId, "MEMBER");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${target.userId}`,
+      { method: "DELETE", authorization: await token(viewer) },
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it("laisse le propriétaire retirer un membre", async () => {
+    const target = await api.addMember(owner.workspaceId, "MEMBER");
+
+    const response = await api.request(
+      `/api/v1/workspaces/${owner.workspaceId}/members/${target.userId}`,
+      { method: "DELETE", authorization: await token(owner) },
+    );
+    expect(response.status).toBe(204);
+
+    const list = await api.request(`/api/v1/workspaces/${owner.workspaceId}/members`, {
+      authorization: await token(owner),
+    });
+    const members = workspaceMemberListResponseSchema.parse(list.body).items;
+    expect(members.some((member) => member.userId === target.userId)).toBe(false);
+  });
+});

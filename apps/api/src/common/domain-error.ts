@@ -50,6 +50,10 @@ type DomainErrorParams = {
   readonly "auth.oauth_failed": undefined;
   readonly "auth.oauth_state_invalid": undefined;
   readonly "auth.oauth_email_unverified": undefined;
+  readonly "workspace.not_found": undefined;
+  readonly "workspace.member_not_found": undefined;
+  readonly "workspace.forbidden": undefined;
+  readonly "workspace.owner_immutable": undefined;
   readonly "export.not_found": undefined;
   readonly "export.not_ready": undefined;
   readonly "export.expired": undefined;
@@ -125,6 +129,10 @@ const CATALOG: Readonly<
   "auth.oauth_failed": { code: "VALIDATION_FAILED", status: 400 },
   "auth.oauth_state_invalid": { code: "VALIDATION_FAILED", status: 400 },
   "auth.oauth_email_unverified": { code: "REQUEST_REJECTED", status: 409 },
+  "workspace.not_found": { code: "NOT_FOUND", status: 404 },
+  "workspace.member_not_found": { code: "NOT_FOUND", status: 404 },
+  "workspace.forbidden": { code: "FORBIDDEN", status: 403 },
+  "workspace.owner_immutable": { code: "REQUEST_REJECTED", status: 409 },
   "export.not_found": { code: "NOT_FOUND", status: 404 },
   "export.not_ready": { code: "REQUEST_REJECTED", status: 409 },
   "export.expired": { code: "REQUEST_REJECTED", status: 410 },

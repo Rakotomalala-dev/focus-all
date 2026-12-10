@@ -21,6 +21,7 @@ import { SyncModule } from "./modules/sync/sync.module";
 import { TagsModule } from "./modules/tags/tags.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
 import { ViewsModule } from "./modules/views/views.module";
+import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { ViewsModule } from "./modules/views/views.module";
     TagsModule,
     TasksModule,
     ViewsModule,
+    WorkspacesModule,
     SyncModule,
   ],
   providers: [
