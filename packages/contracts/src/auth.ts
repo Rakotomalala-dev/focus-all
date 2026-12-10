@@ -146,7 +146,9 @@ export const profileUpdateSchema = z
 export type ProfileUpdate = z.output<typeof profileUpdateSchema>;
 
 export const passwordChangeSchema = z.object({
-  currentPassword: z.string().min(1).max(MAX_PASSWORD_LENGTH),
+  // RF-05 : un compte Google n'a pas de mot de passe courant ; il en définit
+  // un avec le seul `newPassword`.
+  currentPassword: z.string().min(1).max(MAX_PASSWORD_LENGTH).optional(),
   newPassword: passwordSchema,
 });
 

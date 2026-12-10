@@ -9,6 +9,8 @@ const stamp = Date.now();
 const linkedEmail = `oauth-lie-${stamp}@focus.local`;
 const createdEmail = `oauth-neuf-${stamp}@focus.local`;
 const passwordEmail = `oauth-mdp-${stamp}@focus.local`;
+const setPasswordEmail = `oauth-set-${stamp}@focus.local`;
+const changePasswordEmail = `oauth-change-${stamp}@focus.local`;
 
 async function stateOf(api: TestApi): Promise<string> {
   const start = await api.request("/api/v1/auth/oauth/google", { redirect: "manual" });
@@ -31,6 +33,7 @@ async function oauthCodeOf(api: TestApi, code = "code-google-valide"): Promise<U
 describe("OAuth Google (RF-05)", () => {
   let linked: TestApi;
   let created: TestApi;
+  let setPassword: TestApi;
 
   beforeAll(async () => {
     linked = await startTestApi({
@@ -49,14 +52,25 @@ describe("OAuth Google (RF-05)", () => {
         avatarUrl: null,
       },
     });
+    setPassword = await startTestApi({
+      googleProfile: {
+        subject: `google-set-${stamp}`,
+        email: setPasswordEmail,
+        displayName: "Compte sans mot de passe",
+        avatarUrl: null,
+      },
+    });
   });
 
   afterAll(async () => {
     await linked.deleteAccount(linkedEmail);
     await created.deleteAccount(createdEmail);
     await created.deleteAccount(passwordEmail);
+    await setPassword.deleteAccount(setPasswordEmail);
+    await created.deleteAccount(changePasswordEmail);
     await linked.close();
     await created.close();
+    await setPassword.close();
   });
 
   it("démarre le flux avec un state signé", async () => {
@@ -164,6 +178,51 @@ describe("OAuth Google (RF-05)", () => {
     });
 
     expect(deletion.status).toBe(400);
+  });
+
+  it("exige le mot de passe actuel d'un compte classique", async () => {
+    const register = await created.request("/api/v1/auth/register", {
+      method: "POST",
+      body: { email: changePasswordEmail, password: "MotDePasse123!" },
+    });
+    expect(register.status).toBe(201);
+    const tokens = authTokensSchema.parse(register.body);
+
+    const change = await created.request("/api/v1/auth/password/change", {
+      method: "POST",
+      authorization: `Bearer ${tokens.accessToken}`,
+      body: { newPassword: "NouveauMotDePasse123!" },
+    });
+
+    expect(change.status).toBe(400);
+  });
+
+  it("définit un premier mot de passe sans mot de passe actuel", async () => {
+    const target = await oauthCodeOf(setPassword);
+    const exchange = await setPassword.request("/api/v1/auth/oauth/exchange", {
+      method: "POST",
+      body: { code: target.searchParams.get("oauthCode") ?? "" },
+    });
+    const tokens = authTokensSchema.parse(exchange.body);
+    const authorization = `Bearer ${tokens.accessToken}`;
+
+    const change = await setPassword.request("/api/v1/auth/password/change", {
+      method: "POST",
+      authorization,
+      body: { newPassword: "MotDePasse123!" },
+    });
+    expect(change.status).toBe(204);
+
+    // Le compte a maintenant un mot de passe utilisable.
+    const login = await setPassword.request("/api/v1/auth/login", {
+      method: "POST",
+      body: { email: setPasswordEmail, password: "MotDePasse123!" },
+    });
+    expect(login.status).toBe(200);
+    const me = await setPassword.request("/api/v1/me", {
+      authorization: `Bearer ${authTokensSchema.parse(login.body).accessToken}`,
+    });
+    expect(meResponseSchema.parse(me.body).hasPassword).toBe(true);
   });
 
   // Doit rester en dernier : ce test supprime le compte Google de `created`.

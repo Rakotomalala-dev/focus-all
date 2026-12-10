@@ -143,6 +143,7 @@
     "security": {
       "title": "Password",
       "passwordHint": "Changing it revokes every other session.",
+      "setPasswordHint": "Your Google account has no password. Set one to sign in without Google; this revokes the other sessions.",
       "changePassword": "Change password",
       "passwordChanged": "Password changed."
     },

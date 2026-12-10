@@ -346,14 +346,22 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={t("settings.security.title")}>
-          <AppText tone="muted">{t("settings.security.passwordHint")}</AppText>
-          <TextInput
-            accessibilityLabel={t("settings.fields.currentPassword")}
-            secureTextEntry
-            value={currentPassword}
-            onChangeText={setCurrentPassword}
-            style={fieldStyle(theme)}
-          />
+          <AppText tone="muted">
+            {t(
+              requiresPassword
+                ? "settings.security.passwordHint"
+                : "settings.security.setPasswordHint",
+            )}
+          </AppText>
+          {requiresPassword ? (
+            <TextInput
+              accessibilityLabel={t("settings.fields.currentPassword")}
+              secureTextEntry
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              style={fieldStyle(theme)}
+            />
+          ) : null}
           <TextInput
             accessibilityLabel={t("settings.fields.newPassword")}
             secureTextEntry
@@ -366,7 +374,10 @@ export function SettingsScreen() {
             pending={changePassword.isPending}
             onPress={() => {
               changePassword.mutate(
-                { currentPassword, newPassword },
+                {
+                  ...(requiresPassword ? { currentPassword } : {}),
+                  newPassword,
+                },
                 {
                   onSuccess: () => {
                     setCurrentPassword("");

@@ -143,6 +143,7 @@
     "security": {
       "title": "Mot de passe",
       "passwordHint": "Le changement révoque toutes les autres sessions.",
+      "setPasswordHint": "Votre compte Google n'a pas de mot de passe. Définissez-en un pour vous connecter sans Google ; cela révoque les autres sessions.",
       "changePassword": "Changer le mot de passe",
       "passwordChanged": "Mot de passe modifié."
     },

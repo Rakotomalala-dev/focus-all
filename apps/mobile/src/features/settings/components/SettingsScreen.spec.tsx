@@ -187,8 +187,10 @@ describe("SettingsScreen", () => {
 
     renderSettings();
 
-    // Seul le champ du changement de mot de passe reste.
-    expect(screen.getAllByLabelText("Mot de passe actuel")).toHaveLength(1);
+    // Ni le changement de mot de passe ni la suppression ne demandent l'ancien.
+    expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
+    // Le nouveau mot de passe reste proposé : le compte peut en définir un.
+    expect(screen.getByLabelText("Nouveau mot de passe")).toBeTruthy();
     expect(screen.getByLabelText("Saisissez DELETE pour confirmer")).toBeTruthy();
   });
 

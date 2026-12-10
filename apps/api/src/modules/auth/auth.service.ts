@@ -714,11 +714,12 @@ export class AuthService {
     if (user === null) {
       throw new DomainError("auth.invalid_token");
     }
-    // Un compte créé par Google n'a pas de mot de passe courant : la
-    // réinitialisation par e-mail reste le seul chemin pour en définir un.
+    // RF-05 : un compte Google n'a pas de mot de passe courant, il en définit
+    // un directement. Un compte classique doit prouver l'ancien.
     if (
-      user.passwordHash === null ||
-      !(await this.passwords.verify(user.passwordHash, parsed.data.currentPassword))
+      user.passwordHash !== null &&
+      (parsed.data.currentPassword === undefined ||
+        !(await this.passwords.verify(user.passwordHash, parsed.data.currentPassword)))
     ) {
       throw new DomainError("auth.current_password_invalid");
     }

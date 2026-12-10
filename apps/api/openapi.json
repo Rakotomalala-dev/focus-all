@@ -6788,7 +6788,6 @@
           }
         },
         "required": [
-          "currentPassword",
           "newPassword"
         ],
         "additionalProperties": false
