@@ -1,12 +1,13 @@
 import { Module } from "@nestjs/common";
 import { TasksModule } from "../tasks/tasks.module";
+import { WorkspacesModule } from "../workspaces/workspaces.module";
 import { PrismaViewsRepository } from "./prisma-views.repository";
 import { ViewsController } from "./views.controller";
 import { VIEWS_REPOSITORY } from "./views.repository";
 import { ViewsService } from "./views.service";
 
 @Module({
-  imports: [TasksModule],
+  imports: [TasksModule, WorkspacesModule],
   controllers: [ViewsController],
   providers: [
     ViewsService,

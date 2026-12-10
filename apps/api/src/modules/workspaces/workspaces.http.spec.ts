@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  habitListResponseSchema,
   projectSchema,
+  savedViewListResponseSchema,
+  savedViewSchema,
   tagListResponseSchema,
   tagSchema,
   taskSchema,
@@ -175,6 +178,56 @@ describe("Membres de workspace (RF-80)", () => {
       (item) => item.id === tag.id,
     );
     expect(unchanged?.name).toBe("lecture");
+  });
+
+  it("refuse un VIEWER sur une habitude et ne modifie rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/habits", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { name: "Lire 10 pages" },
+    });
+    expect(created.status).toBe(201);
+    const habit = habitListResponseSchema.parse(
+      (await api.request("/api/v1/habits", { authorization: await token(owner) })).body,
+    ).items.find((item) => item.name === "Lire 10 pages");
+    expect(habit).toBeDefined();
+    if (habit === undefined) return;
+
+    const patch = await api.request(`/api/v1/habits/${habit.id}`, {
+      method: "PATCH",
+      authorization: await token(viewer),
+      body: { name: "Renommée" },
+    });
+    expect(patch.status).toBe(403);
+
+    const reread = habitListResponseSchema.parse(
+      (await api.request("/api/v1/habits", { authorization: await token(owner) })).body,
+    ).items.find((item) => item.id === habit.id);
+    expect(reread?.name).toBe("Lire 10 pages");
+  });
+
+  it("refuse un VIEWER sur une vue sauvegardée et ne modifie rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/saved-views", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { name: "Vue lecture", filters: {} },
+    });
+    expect(created.status).toBe(201);
+    const view = savedViewSchema.parse(created.body);
+
+    const patch = await api.request(`/api/v1/saved-views/${view.id}`, {
+      method: "PATCH",
+      authorization: await token(viewer),
+      body: { name: "Vue modifiée" },
+    });
+    expect(patch.status).toBe(403);
+
+    const reread = savedViewListResponseSchema
+      .parse((await api.request("/api/v1/saved-views", { authorization: await token(owner) })).body)
+      .items.find((item) => item.id === view.id);
+    expect(reread?.name).toBe("Vue lecture");
   });
 
   it("refuse à un viewer de retirer un membre", async () => {

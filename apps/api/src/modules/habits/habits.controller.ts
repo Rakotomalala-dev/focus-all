@@ -9,13 +9,17 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from "@nestjs/common";
 import type { HabitListResponse, HabitSummary } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { HabitsService } from "./habits.service";
 
+// RF-80 : un `VIEWER` reçoit 403 sur toute écriture, la lecture reste permise.
 @Controller("habits")
+@UseGuards(WorkspaceWriteGuard)
 export class HabitsController {
   constructor(
     @Inject(HabitsService) private readonly service: HabitsService,

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Post, Query, UseGuards } from "@nestjs/common";
 import type {
   CalendarView,
   KanbanView,
@@ -8,11 +8,13 @@ import type {
 } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { ViewsService } from "./views.service";
 
 // Controller = transport uniquement (N-1) : parsing et règles vivent dans le
 // service. Toutes les vues sont en lecture, sauf le déplacement d'une carte.
 @Controller("views")
+@UseGuards(WorkspaceWriteGuard)
 export class ViewsController {
   constructor(@Inject(ViewsService) private readonly views: ViewsService) {}
 
