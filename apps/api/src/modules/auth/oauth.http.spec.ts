@@ -8,6 +8,7 @@ import { startTestApi, type TestApi } from "../../../test/helpers/test-api";
 const stamp = Date.now();
 const linkedEmail = `oauth-lie-${stamp}@focus.local`;
 const createdEmail = `oauth-neuf-${stamp}@focus.local`;
+const passwordEmail = `oauth-mdp-${stamp}@focus.local`;
 
 async function stateOf(api: TestApi): Promise<string> {
   const start = await api.request("/api/v1/auth/oauth/google", { redirect: "manual" });
@@ -53,6 +54,7 @@ describe("OAuth Google (RF-05)", () => {
   afterAll(async () => {
     await linked.deleteAccount(linkedEmail);
     await created.deleteAccount(createdEmail);
+    await created.deleteAccount(passwordEmail);
     await linked.close();
     await created.close();
   });
@@ -139,5 +141,44 @@ describe("OAuth Google (RF-05)", () => {
     });
 
     expect(exchange.status).toBe(401);
+  });
+
+  it("exige le mot de passe pour un compte classique", async () => {
+    const register = await created.request("/api/v1/auth/register", {
+      method: "POST",
+      body: { email: passwordEmail, password: "MotDePasse123!" },
+    });
+    expect(register.status).toBe(201);
+    const tokens = authTokensSchema.parse(register.body);
+
+    const deletion = await created.request("/api/v1/me", {
+      method: "DELETE",
+      authorization: `Bearer ${tokens.accessToken}`,
+      body: { confirmation: "DELETE" },
+    });
+
+    expect(deletion.status).toBe(400);
+  });
+
+  // Doit rester en dernier : ce test supprime le compte Google de `created`.
+  it("supprime un compte Google sans mot de passe", async () => {
+    const target = await oauthCodeOf(created);
+    const exchange = await created.request("/api/v1/auth/oauth/exchange", {
+      method: "POST",
+      body: { code: target.searchParams.get("oauthCode") ?? "" },
+    });
+    expect(exchange.status).toBe(200);
+    const tokens = authTokensSchema.parse(exchange.body);
+    const authorization = `Bearer ${tokens.accessToken}`;
+
+    const deletion = await created.request("/api/v1/me", {
+      method: "DELETE",
+      authorization,
+      body: { confirmation: "DELETE" },
+    });
+    expect(deletion.status).toBe(204);
+
+    // La session est révoquée et le compte est sorti des lectures (RF-06).
+    expect((await created.request("/api/v1/me", { authorization })).status).toBe(401);
   });
 });

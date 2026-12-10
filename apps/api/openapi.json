@@ -6837,7 +6837,6 @@
           }
         },
         "required": [
-          "password",
           "confirmation"
         ],
         "additionalProperties": false

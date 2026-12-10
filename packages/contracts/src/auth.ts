@@ -170,7 +170,9 @@ export const oauthExchangeInputSchema = z.object({
 export type OAuthExchangeInput = z.output<typeof oauthExchangeInputSchema>;
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
+  // RF-05 : un compte créé par Google n'a pas de mot de passe ; la confirmation
+  // forte reste exigée, le mot de passe n'est vérifié que s'il en existe un.
+  password: z.string().min(1).max(MAX_PASSWORD_LENGTH).optional(),
   confirmation: z.literal("DELETE"),
 });
 

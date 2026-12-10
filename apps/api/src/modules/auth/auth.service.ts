@@ -844,11 +844,15 @@ export class AuthService {
     if (user === null) {
       throw new DomainError("auth.invalid_token");
     }
-    if (
-      user.passwordHash === null ||
-      !(await this.passwords.verify(user.passwordHash, parsed.data.password))
-    ) {
-      throw new DomainError("auth.current_password_invalid");
+    // RF-06 : confirmation forte. Un compte avec mot de passe doit le fournir ;
+    // un compte Google n'en a pas, la phrase DELETE et la session suffisent.
+    if (user.passwordHash !== null) {
+      if (
+        parsed.data.password === undefined ||
+        !(await this.passwords.verify(user.passwordHash, parsed.data.password))
+      ) {
+        throw new DomainError("auth.current_password_invalid");
+      }
     }
 
     const now = new Date();
