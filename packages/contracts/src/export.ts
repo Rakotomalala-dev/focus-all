@@ -32,7 +32,9 @@ export type ExportJob = z.output<typeof exportJobSchema>;
 // secret (hash de mot de passe, jeton de session, jeton push) n'y figure.
 export const accountExportSchema = z.object({
   exportedAt: z.string().datetime(),
-  user: meResponseSchema,
+  // `hasPassword` est arrivé après les premiers exports : un fichier antérieur
+  // reste réimportable, le champ n'y est simplement pas lu.
+  user: meResponseSchema.extend({ hasPassword: z.boolean().optional() }),
   workspaces: z.array(z.record(z.string(), z.unknown())),
   projects: z.array(z.record(z.string(), z.unknown())),
   tasks: z.array(z.record(z.string(), z.unknown())),

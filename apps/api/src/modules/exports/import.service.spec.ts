@@ -125,6 +125,17 @@ describe("ImportService — réimportation d'export (RF-71)", () => {
     expect(task?.completedAt?.toISOString()).toBe("2026-12-07T19:00:00.000Z");
   });
 
+  it("accepte un export antérieur au champ hasPassword", async () => {
+    const { service, repo } = createService();
+    const { hasPassword, ...legacyUser } = exportPayload().user;
+    void hasPassword;
+
+    const summary = await service.import(AUTH, { ...exportPayload(), user: legacyUser });
+
+    expect(summary.tasksCreated).toBe(1);
+    expect(repo.tasks.has(TASK_ID)).toBe(true);
+  });
+
   it("est idempotent : réimporter le même fichier ne crée rien", async () => {
     const { service } = createService();
     await service.import(AUTH, exportPayload());

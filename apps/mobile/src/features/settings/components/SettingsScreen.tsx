@@ -124,13 +124,8 @@ export function SettingsScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [deletionPassword, setDeletionPassword] = useState("");
   const [deletionConfirmation, setDeletionConfirmation] = useState("");
-  // RF-05 : un compte Google n'a pas de mot de passe, le champ disparaît et la
-  // phrase DELETE reste la seule confirmation.
   const [exportJobId, setExportJobId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const requiresPassword = user?.hasPassword !== false;
-  const canDeleteAccount =
-    deletionConfirmation === "DELETE" && (!requiresPassword || deletionPassword.length > 0);
   const exportJob = useExportJob(exportJobId);
 
   if (user === null) {
@@ -140,6 +135,12 @@ export function SettingsScreen() {
       </Screen>
     );
   }
+
+  // RF-05 : un compte Google n'a pas de mot de passe, le champ disparaît et la
+  // phrase DELETE reste la seule confirmation.
+  const requiresPassword = user.hasPassword;
+  const canDeleteAccount =
+    deletionConfirmation === "DELETE" && (!requiresPassword || deletionPassword.length > 0);
 
   function formatDate(iso: string): string {
     return new Intl.DateTimeFormat(i18n.language, {
@@ -601,7 +602,7 @@ export function SettingsScreen() {
               if (!canDeleteAccount) {
                 return;
               }
-              deleteAccount.mutate(requiresPassword ? deletionPassword : "", {
+              deleteAccount.mutate(requiresPassword ? deletionPassword : undefined, {
                 onSuccess: () => {
                   router.replace("/login");
                 },

@@ -7208,7 +7208,6 @@
               "theme",
               "quickAddParsingEnabled",
               "telemetryEnabled",
-              "hasPassword",
               "workspaces"
             ],
             "additionalProperties": false
