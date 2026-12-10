@@ -54,6 +54,10 @@
       "back": "Retour à la connexion",
       "invalidEmail": "Saisissez une adresse e-mail valide."
     },
+    "google": {
+      "button": "Continuer avec Google",
+      "failed": "La connexion Google a échoué. Réessayez."
+    },
     "reset": {
       "title": "Nouveau mot de passe",
       "subtitle": "Choisissez un mot de passe d'au moins 10 caractères, avec deux types de caractères.",

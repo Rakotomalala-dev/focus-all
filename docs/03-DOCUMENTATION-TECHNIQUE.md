@@ -501,6 +501,10 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `SMTP_USER` / `SMTP_PASSWORD` | non | vide | Authentification ; une paire incomplète n'active aucune authentification |
 | `MAIL_FROM` | non | `Focus <no-reply@focus.local>` | expéditeur des e-mails transactionnels |
 | `APP_PUBLIC_URL` | non | `http://localhost:8081` | base des liens de réinitialisation |
+| `GOOGLE_CLIENT_ID` | non | — | OAuth Google (RF-05), client « Web ». Absent ⇒ routes OAuth en `503` |
+| `GOOGLE_CLIENT_SECRET` | non | — | secret du client Google, jamais envoyé au client |
+| `GOOGLE_REDIRECT_URI` | non | — | URL de retour déclarée dans Google Cloud, p. ex. `http://localhost:4000/api/v1/auth/oauth/google/callback` |
+| `OAUTH_APP_REDIRECT` | non | `APP_PUBLIC_URL` + `/login` | page ou deep link qui reçoit `?oauthCode=` |
 | `MAIL_FROM` | non | `Focus <no-reply@focus.local>` | expéditeur |
 | `EXPO_ACCESS_TOKEN` | non | — | envoi de push via Expo (prod) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | non | — | Web Push (V1.1) |
@@ -509,7 +513,7 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `SYNC_RETENTION_DAYS` | non | `90` | rétention du journal de sync |
 | `FEATURE_FLAGS` | non | — | `eisenhower=false,pomodoro=false` (V1.x) |
 
-**Sous-ensemble validé au démarrage (état réel).** `apps/api/src/config/env.schema.ts` valide, via Zod, les seules variables que l'API lit aujourd'hui : `NODE_ENV`, `PORT`, `API_PREFIX`, `CORS_ORIGINS`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, `SMTP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `APP_PUBLIC_URL`. `DATABASE_URL` est lue directement par Prisma (client et CLI) et n'est pas dupliquée dans le schéma. Le chargement a lieu une fois, à la création de l'application (`AppConfigModule`) :
+**Sous-ensemble validé au démarrage (état réel).** `apps/api/src/config/env.schema.ts` valide, via Zod, les seules variables que l'API lit aujourd'hui : `NODE_ENV`, `PORT`, `API_PREFIX`, `CORS_ORIGINS`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`, `SMTP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `OAUTH_APP_REDIRECT`. `DATABASE_URL` est lue directement par Prisma (client et CLI) et n'est pas dupliquée dans le schéma. Le chargement a lieu une fois, à la création de l'application (`AppConfigModule`) :
 
 - une valeur invalide empêche le boot (fail-fast, R4) ; le message cite la variable et la règle, **jamais sa valeur** (S-5/S-12) ;
 - `PORT` vide retombe sur `4000`, mais un `PORT` non numérique échoue (jamais de port arbitraire) ;
@@ -701,6 +705,8 @@ sequenceDiagram
 **Centre de notifications (RF-53).** Chaque rappel livré écrit une ligne `Notification` (`kind = REMINDER`) via le port `NOTIFICATION_RECORDER` ; un échec d'écriture ne remet pas en cause la livraison. `GET /notifications` pagine par curseur (UUID v7), accepte `unreadOnly` et renvoie `unreadCount` ; `PATCH /notifications/:id/read` est idempotent ; `POST /notifications/read-all` renvoie le nombre de lignes mises à jour. L'écran mobile `/notifications` couvre les quatre états et marque lu au toucher. Les routes et les schémas sont dans `openapi.json`. Couverture : `notifications.http.spec.ts` et `reminders.spec.ts` (un test vérifie l'écriture de l'historique).
 
 **Télémétrie opt-in (RF-72).** `User.telemetryEnabled` vaut `false` par défaut et s'expose dans `GET /me` / `PATCH /me`. `POST /telemetry/events` n'accepte qu'une liste fermée d'événements et des propriétés scalaires courtes ; sans consentement, la réponse reste `204` mais aucune ligne n'est écrite. `TelemetryEvent` ne contient ni `userId`, ni `workspaceId`, ni IP : l'anonymat est structurel. Le mobile n'émet `app_open` que si le réglage est activé, et un échec réseau est silencieux. Couverture : `telemetry.service.spec.ts`, `telemetry.spec.ts` et `exports.http.spec.ts`.
+
+**Connexion Google (RF-05).** `GET /auth/oauth/google` redirige vers le consentement Google avec un `state` signé (10 min). Le retour `GET /auth/oauth/google/callback` échange le code côté serveur avec `GOOGLE_CLIENT_SECRET`, lit le profil sur `openidconnect.googleapis.com` et refuse un e-mail non vérifié. La liaison se fait d'abord par l'identité stable (`sub`), puis par l'e-mail vérifié ; sinon un compte est créé avec un mot de passe nul et un espace personnel. Le navigateur repart vers `OAUTH_APP_REDIRECT` avec un jeton d'échange de deux minutes, que `POST /auth/oauth/exchange` convertit en session (ou en défi MFA). Un compte sans mot de passe ne peut pas utiliser `POST /auth/login` ni le changement de mot de passe authentifié : la réinitialisation par e-mail reste le seul chemin. Couverture : `oauth.http.spec.ts`, `google-oauth.client.spec.ts`, `AuthScreen.spec.tsx`.
 
 **Limites assumées.** La MFA et l'OAuth restent en V1.2/V1.1. L'envoi d'e-mail est synchrone après la réponse HTTP (pas encore de job BullMQ) ; le worker d'export utilise le même polling de 30 s que les rappels, remplaçable par BullMQ. `pnpm api:token` reste disponible en développement pour signer un jeton hors ligne.
 

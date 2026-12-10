@@ -1,9 +1,10 @@
 import type { LoginInput, ProfileUpdate, RegisterInput } from "@focus/contracts";
+import { Linking, Platform } from "react-native";
 import i18n from "../../i18n";
 import { pushRegistration } from "../notifications/push-registration-instance";
 import { reminderSync } from "../notifications/reminder-sync-instance";
 import { queryClient } from "../query-client";
-import { authApi } from "./auth-instance";
+import { authApi, googleConsentUrl } from "./auth-instance";
 import { useSessionStore } from "./session-store";
 import { readTokens } from "./token-storage";
 
@@ -41,6 +42,28 @@ export async function signInMfa(code: string): Promise<void> {
   }
   const tokens = await authApi.mfaLogin({ challengeToken: challenge, code });
   useSessionStore.getState().setTokens(tokens);
+  await loadUser();
+}
+
+// RF-05 : le navigateur (ou la fenêtre Tauri) suit le consentement Google, qui
+// revient sur l'API puis sur la page de connexion avec `?oauthCode=`.
+export function openGoogleConsent(): void {
+  const url = googleConsentUrl();
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    window.location.assign(url);
+    return;
+  }
+  void Linking.openURL(url);
+}
+
+/** Termine la connexion Google : le jeton d'échange devient une session. */
+export async function completeGoogleSignIn(code: string): Promise<void> {
+  const result = await authApi.exchangeOAuth(code);
+  if ("mfaRequired" in result) {
+    useSessionStore.getState().setMfaChallenge(result.challengeToken);
+    return;
+  }
+  useSessionStore.getState().setTokens(result);
   await loadUser();
 }
 

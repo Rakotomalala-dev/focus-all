@@ -8,6 +8,8 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Redirect,
   Req,
 } from "@nestjs/common";
 import type {
@@ -71,6 +73,32 @@ export class AuthController {
   @HttpCode(204)
   changePassword(@CurrentAuth() auth: AuthContext, @Body() body: unknown): Promise<void> {
     return this.auth.changePassword(auth, body);
+  }
+
+  // RF-05 : début du flux Google. L'URL est construite côté serveur pour que
+  // le `client_id` et le `state` signé ne viennent jamais du navigateur.
+  @Public()
+  @Get("oauth/google")
+  @Redirect()
+  googleStart(): Promise<{ url: string; statusCode: number }> {
+    return this.auth.googleAuthorizationUrl();
+  }
+
+  @Public()
+  @Get("oauth/google/callback")
+  @Redirect()
+  googleCallback(
+    @Query("code") code: string | undefined,
+    @Query("state") state: string | undefined,
+  ): Promise<{ url: string; statusCode: number }> {
+    return this.auth.completeGoogleLogin(code, state);
+  }
+
+  @Public()
+  @Post("oauth/exchange")
+  @HttpCode(200)
+  exchangeOAuthCode(@Body() body: unknown, @Req() request: FastifyRequest): Promise<LoginResult> {
+    return this.auth.exchangeOAuthCode(body, sessionMetaFrom(request));
   }
 
   @Get("sessions")

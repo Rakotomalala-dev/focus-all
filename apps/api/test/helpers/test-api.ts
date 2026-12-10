@@ -10,6 +10,11 @@ import {
   ATTACHMENT_STORAGE,
   type AttachmentStorage,
 } from "../../src/modules/attachments/attachment.storage";
+import {
+  GOOGLE_OAUTH_CLIENT,
+  type GoogleOAuthClient,
+  type GoogleProfile,
+} from "../../src/modules/auth/google-oauth.client";
 import { NotificationsService } from "../../src/modules/notifications/notifications.service";
 import { StatsService } from "../../src/modules/stats/stats.service";
 import { APP_ENV } from "../../src/config/app-config.module";
@@ -41,6 +46,8 @@ export type RequestOptions = {
   // volontairement invalide).
   readonly body?: unknown;
   readonly rawBody?: string;
+  // `manual` empêche `fetch` de suivre une redirection (flux OAuth, RF-05).
+  readonly redirect?: "follow" | "error" | "manual";
 };
 
 export type TokenClaims = {
@@ -157,7 +164,14 @@ function withTestConnectionLimits(raw: string): string {
   return url.toString();
 }
 
-export async function startTestApi(): Promise<TestApi> {
+export type TestApiOptions = {
+  /** Profil renvoyé par le faux fournisseur Google (RF-05). */
+  readonly googleProfile?: GoogleProfile;
+  /** Code d'autorisation accepté par le faux fournisseur. */
+  readonly googleCode?: string;
+};
+
+export async function startTestApi(options: TestApiOptions = {}): Promise<TestApi> {
   loadRootEnv();
   if (process.env.DATABASE_URL === undefined) {
     throw new Error("DATABASE_URL est requis pour les tests d'intégration.");
@@ -170,11 +184,32 @@ export async function startTestApi(): Promise<TestApi> {
   delete process.env.PORT;
 
   const mailbox = createTestMailbox();
-  // Même module que la production, avec le port e-mail remplacé : aucun envoi
-  // réel et le jeton du lien reste lisible par le test.
+  const googleCode = options.googleCode ?? "code-google-valide";
+  const googleProfile: GoogleProfile = options.googleProfile ?? {
+    subject: "google-sub-test",
+    email: "oauth-user@focus.local",
+    displayName: "Compte Google",
+    avatarUrl: null,
+  };
+  // Aucun test HTTP ne sort sur le réseau : le fournisseur Google est remplacé
+  // par ce port, comme le port e-mail.
+  const googleClient: GoogleOAuthClient = {
+    authorizationUrl: (state) =>
+      `https://accounts.google.test/authorize?state=${encodeURIComponent(state)}`,
+    exchange: async (code) => {
+      if (code !== googleCode) {
+        throw new Error("code Google refusé par le faux fournisseur");
+      }
+      return googleProfile;
+    },
+  };
+  // Même module que la production, avec les ports e-mail et Google remplacés :
+  // aucun envoi réel et le jeton du lien reste lisible par le test.
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MAILER)
     .useValue(mailbox)
+    .overrideProvider(GOOGLE_OAUTH_CLIENT)
+    .useValue(googleClient)
     .compile();
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ bodyLimit: HTTP_BODY_LIMIT_BYTES }), {
     logger: ["error"],
@@ -265,6 +300,7 @@ export async function startTestApi(): Promise<TestApi> {
     const response = await fetch(`${baseUrl}${path}`, {
       method: options.method ?? "GET",
       headers,
+      ...(options.redirect === undefined ? {} : { redirect: options.redirect }),
       ...(body === undefined ? {} : { body }),
     });
     const text = await response.text();

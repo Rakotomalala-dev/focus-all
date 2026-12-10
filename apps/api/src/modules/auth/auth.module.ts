@@ -11,6 +11,7 @@ import {
 } from "./account-purge.service";
 import { AuthController, MeController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { GOOGLE_OAUTH_CLIENT, HttpGoogleOAuthClient } from "./google-oauth.client";
 import { MAILER, SmtpMailer } from "./mailer";
 import { MfaCrypto } from "./mfa-crypto";
 import { MfaController } from "./mfa.controller";
@@ -62,6 +63,8 @@ import { PrismaMfaRepository } from "./prisma-mfa.repository";
     AccountPurgeService,
     AccountPurgeWorker,
     { provide: ACCOUNT_PURGE_STORE, useClass: PrismaAccountPurgeStore },
+    HttpGoogleOAuthClient,
+    { provide: GOOGLE_OAUTH_CLIENT, useExisting: HttpGoogleOAuthClient },
     PasswordHasher,
     // Port de livraison remplaçable en test par une boîte mémoire.
     { provide: MAILER, useClass: SmtpMailer },

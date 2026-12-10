@@ -799,7 +799,9 @@ Codes applicatifs stables : `VALIDATION_ERROR`, `UNAUTHENTICATED`, `SESSION_EXPI
 | `DELETE` | `/auth/sessions` | révoque toutes les sessions |
 | `DELETE` | `/auth/sessions/:id` | révoque une session |
 | `GET` | `/auth/connections` | dernières connexions par famille |
-| `GET` | `/auth/oauth/:provider` | démarrage du flux OAuth (V1.1) |
+| `GET` | `/auth/oauth/google` | démarrage du flux Google (RF-05), redirection 302 |
+| `GET` | `/auth/oauth/google/callback` | retour Google : échange du code, redirection vers l'application |
+| `POST` | `/auth/oauth/exchange` | jeton d'échange → session (ou défi MFA) |
 | `GET` | `/me` | profil + préférences + workspaces |
 | `PATCH` | `/me` | profil et préférences (nom, avatar, fuseau, langue, semaine, heure, thème, télémétrie opt-in) |
 | `DELETE` | `/me` | suppression de compte (soft + purge différée à 30 jours) |

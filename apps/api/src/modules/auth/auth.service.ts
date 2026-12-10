@@ -9,6 +9,7 @@ import {
   logoutInputSchema,
   meResponseSchema,
   mfaLoginSchema,
+  oauthExchangeInputSchema,
   passwordChangeSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
@@ -30,6 +31,11 @@ import { describeIssues } from "../../common/zod-issues";
 import { PrismaService } from "../../database/prisma.service";
 import type { AuthContext } from "./auth-context";
 import { MAILER, type Mailer } from "./mailer";
+import {
+  GOOGLE_OAUTH_CLIENT,
+  type GoogleOAuthClient,
+  type GoogleProfile,
+} from "./google-oauth.client";
 import { MfaService } from "./mfa.service";
 import { PasswordHasher } from "./password-hasher";
 import type { SessionMeta } from "./session-meta";
@@ -75,6 +81,7 @@ export class AuthService {
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(MfaService) private readonly mfa: MfaService,
     @Inject(APP_ENV) private readonly env: Env,
+    @Inject(GOOGLE_OAUTH_CLIENT) private readonly google: GoogleOAuthClient,
   ) {}
 
   private accessTtlSeconds(): number {
@@ -255,7 +262,13 @@ export class AuthService {
 
     // Même refus pour un e-mail inconnu et un mot de passe faux : aucun
     // oracle d'existence de compte (RF-02/RF-03).
-    if (user === null || !(await this.passwords.verify(user.passwordHash, parsed.data.password))) {
+    // Un compte créé par Google n'a pas de mot de passe : il ne peut pas
+    // servir d'oracle, le refus est le même qu'un mot de passe faux.
+    if (
+      user === null ||
+      user.passwordHash === null ||
+      !(await this.passwords.verify(user.passwordHash, parsed.data.password))
+    ) {
       const delay = await this.recordFailure(email);
       if (delay !== null) {
         throw new DomainError("auth.too_many_attempts", { retryAfterSeconds: delay });
@@ -282,6 +295,187 @@ export class AuthService {
         ...(parsed.data.deviceName === undefined ? {} : { deviceName: parsed.data.deviceName }),
       },
     );
+  }
+
+  // RF-05 : redirection vers Google. Le `state` est signé par l'API et expire
+  // en dix minutes ; il empêche un retour forgé depuis un autre site.
+  async googleAuthorizationUrl(): Promise<{ url: string; statusCode: number }> {
+    const state = await this.jwt.signAsync({ purpose: "oauth_state" }, { expiresIn: "10m" });
+    return { url: this.google.authorizationUrl(state), statusCode: 302 };
+  }
+
+  private appRedirect(): URL {
+    const target =
+      this.env.OAUTH_APP_REDIRECT ??
+      `${this.env.APP_PUBLIC_URL.replace(/\/+$/, "")}/login`;
+    return new URL(target);
+  }
+
+  // Le code Google ne sort jamais de l'API : le navigateur repart vers
+  // l'application avec un jeton d'échange signé, valable deux minutes.
+  async completeGoogleLogin(
+    code: string | undefined,
+    state: string | undefined,
+  ): Promise<{ url: string; statusCode: number }> {
+    const target = this.appRedirect();
+    try {
+      if (code === undefined || code === "" || state === undefined) {
+        throw new DomainError("auth.oauth_failed");
+      }
+      const payload = await this.jwt.verifyAsync<{ readonly purpose?: string }>(state);
+      if (payload.purpose !== "oauth_state") {
+        throw new DomainError("auth.oauth_state_invalid");
+      }
+      const profile = await this.google.exchange(code);
+      const userId = await this.linkGoogleAccount(profile);
+      const oauthCode = await this.jwt.signAsync(
+        { purpose: "oauth_exchange" },
+        { subject: userId, expiresIn: "2m" },
+      );
+      target.searchParams.set("oauthCode", oauthCode);
+    } catch (error) {
+      target.searchParams.set(
+        "oauthError",
+        error instanceof DomainError ? error.messageKey : "auth.oauth_failed",
+      );
+    }
+    return { url: target.toString(), statusCode: 302 };
+  }
+
+  /** Troisième étape : le jeton d'échange devient une session, ou un défi MFA. */
+  async exchangeOAuthCode(rawBody: unknown, meta: SessionMeta = {}): Promise<LoginResult> {
+    const parsed = oauthExchangeInputSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    let payload: { readonly purpose?: string; readonly sub?: string };
+    try {
+      payload = await this.jwt.verifyAsync<{ readonly purpose?: string; readonly sub?: string }>(
+        parsed.data.code,
+      );
+    } catch {
+      throw new DomainError("auth.invalid_token");
+    }
+    if (payload.purpose !== "oauth_exchange" || payload.sub === undefined) {
+      throw new DomainError("auth.invalid_token");
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: { id: payload.sub, deletedAt: null },
+      select: { id: true, mfaEnabledAt: true },
+    });
+    if (user === null) {
+      throw new DomainError("auth.invalid_token");
+    }
+
+    // RF-70 : la MFA reste obligatoire quel que soit le moyen de connexion.
+    if (user.mfaEnabledAt !== null) {
+      const challengeToken = await this.jwt.signAsync(
+        { purpose: "mfa" },
+        { subject: user.id, expiresIn: MFA_CHALLENGE_TTL },
+      );
+      return { mfaRequired: true, challengeToken };
+    }
+
+    return this.issueTokens(user.id, await this.personalWorkspaceId(user.id), meta);
+  }
+
+  // Liaison comptable RF-05 : identité stable d'abord, e-mail vérifié ensuite,
+  // création sinon. Un compte supprimé n'est jamais ressuscité.
+  private async linkGoogleAccount(profile: GoogleProfile): Promise<string> {
+    const link = await this.prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerAccountId: {
+          provider: "GOOGLE",
+          providerAccountId: profile.subject,
+        },
+      },
+      select: { userId: true, user: { select: { deletedAt: true } } },
+    });
+    if (link !== null) {
+      if (link.user.deletedAt !== null) {
+        throw new DomainError("auth.invalid_credentials");
+      }
+      return link.userId;
+    }
+
+    const existing = await this.prisma.user.findFirst({
+      where: { email: profile.email },
+      select: { id: true, deletedAt: true, emailVerifiedAt: true },
+    });
+    if (existing !== null) {
+      if (existing.deletedAt !== null) {
+        throw new DomainError("auth.invalid_credentials");
+      }
+      try {
+        await this.prisma.$transaction([
+          this.prisma.oAuthAccount.create({
+            data: {
+              id: uuidV7(),
+              provider: "GOOGLE",
+              providerAccountId: profile.subject,
+              userId: existing.id,
+            },
+          }),
+          this.prisma.user.update({
+            where: { id: existing.id },
+            data: { emailVerifiedAt: existing.emailVerifiedAt ?? new Date() },
+          }),
+        ]);
+      } catch (error) {
+        // Deux retours simultanés : la contrainte unique tranche, le compte
+        // reste le même.
+        if (!isUniqueViolation(error)) throw error;
+      }
+      return existing.id;
+    }
+
+    const userId = uuidV7();
+    const workspaceId = uuidV7();
+    const displayName = profile.displayName ?? profile.email.split("@")[0] ?? "Focus";
+
+    try {
+      await this.prisma.$transaction(
+        async (tx) => {
+          await tx.user.create({
+            data: {
+              id: userId,
+              email: profile.email,
+              displayName,
+              emailVerifiedAt: new Date(),
+              ...(profile.avatarUrl === null ? {} : { avatarUrl: profile.avatarUrl }),
+              oauthAccounts: {
+                create: {
+                  id: uuidV7(),
+                  provider: "GOOGLE",
+                  providerAccountId: profile.subject,
+                },
+              },
+            },
+          });
+          await tx.workspace.create({
+            data: {
+              id: workspaceId,
+              name: `Espace de ${displayName}`,
+              ownerId: userId,
+              isPersonal: true,
+            },
+          });
+          await tx.workspaceMember.create({
+            data: { workspaceId, userId, role: "OWNER" },
+          });
+        },
+        { maxWait: 10_000, timeout: 20_000 },
+      );
+    } catch (error) {
+      // Création concurrente sur le même e-mail : la seconde passe retrouve le
+      // compte par son e-mail plutôt que d'échouer.
+      if (isUniqueViolation(error)) return this.linkGoogleAccount(profile);
+      throw error;
+    }
+
+    return userId;
   }
 
   /** Second étape de connexion : le défi porte l'identité, jamais le client. */
@@ -518,7 +712,12 @@ export class AuthService {
     if (user === null) {
       throw new DomainError("auth.invalid_token");
     }
-    if (!(await this.passwords.verify(user.passwordHash, parsed.data.currentPassword))) {
+    // Un compte créé par Google n'a pas de mot de passe courant : la
+    // réinitialisation par e-mail reste le seul chemin pour en définir un.
+    if (
+      user.passwordHash === null ||
+      !(await this.passwords.verify(user.passwordHash, parsed.data.currentPassword))
+    ) {
       throw new DomainError("auth.current_password_invalid");
     }
 
@@ -645,7 +844,10 @@ export class AuthService {
     if (user === null) {
       throw new DomainError("auth.invalid_token");
     }
-    if (!(await this.passwords.verify(user.passwordHash, parsed.data.password))) {
+    if (
+      user.passwordHash === null ||
+      !(await this.passwords.verify(user.passwordHash, parsed.data.password))
+    ) {
       throw new DomainError("auth.current_password_invalid");
     }
 

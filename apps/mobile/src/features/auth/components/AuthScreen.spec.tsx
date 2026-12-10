@@ -8,6 +8,11 @@ vi.mock("../../../data/device/timezone", () => ({
   detectTimezone: () => "Europe/Paris",
 }));
 
+// Hors routeur, aucun paramètre OAuth n'est présent (RF-05).
+vi.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({}),
+}));
+
 const mocks = vi.hoisted(() => ({
   loginMutateAsync: vi.fn(),
   registerMutateAsync: vi.fn(),
@@ -28,6 +33,7 @@ const mocks = vi.hoisted(() => ({
     isSuccess: false,
     error: null as unknown,
   },
+  googleStart: vi.fn(),
 }));
 
 // Les mutations sont mockées : l'écran doit être vérifiable sans réseau, sans
@@ -46,10 +52,23 @@ vi.mock("../api/use-auth", () => ({
     ...mocks.resetResult,
     mutateAsync: mocks.resetMutateAsync,
   }),
+  // RF-05 : le consentement Google quitte l'écran ; ici seul le déclencheur est
+  // observé, le retour est couvert par la spec HTTP de l'API.
+  useStartGoogleSignIn: () => ({ isPending: false, mutate: mocks.googleStart }),
+  useCompleteGoogleSignIn: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 
 describe("AuthScreen", () => {
+  it("propose la connexion Google (RF-05)", () => {
+    render(<AuthScreen />);
+
+    fireEvent.press(screen.getByLabelText("Continuer avec Google"));
+
+    expect(mocks.googleStart).toHaveBeenCalledTimes(1);
+  });
+
   beforeEach(() => {
+    mocks.googleStart.mockReset();
     mocks.loginMutateAsync.mockReset();
     mocks.registerMutateAsync.mockReset();
     mocks.resetMutateAsync.mockReset();

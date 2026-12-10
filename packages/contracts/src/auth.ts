@@ -161,6 +161,14 @@ export type PasswordResetConfirm = z.output<typeof passwordResetConfirmSchema>;
 
 // Confirmation forte (RF-06) : le mot de passe est revérifié et le client doit
 // envoyer un littéral stable, jamais une simple pression sur un bouton.
+// RF-05 : retour du flux Google. Le client ne transmet que le code à usage
+// unique reçu par redirection ; l'échange avec Google reste côté serveur.
+export const oauthExchangeInputSchema = z.object({
+  code: z.string().trim().min(20).max(4096),
+});
+
+export type OAuthExchangeInput = z.output<typeof oauthExchangeInputSchema>;
+
 export const deleteAccountSchema = z.object({
   password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
   confirmation: z.literal("DELETE"),

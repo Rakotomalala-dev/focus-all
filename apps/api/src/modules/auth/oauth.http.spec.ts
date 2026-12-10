@@ -1,0 +1,143 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { authTokensSchema, meResponseSchema } from "@focus/contracts";
+import { startTestApi, type TestApi } from "../../../test/helpers/test-api";
+
+// RF-05 : le faux fournisseur Google remplace le port HTTP ; aucun test ne sort
+// sur le réseau. Chaque instance d'API porte un profil distinct pour couvrir la
+// liaison d'un compte existant et la création d'un compte neuf.
+const stamp = Date.now();
+const linkedEmail = `oauth-lie-${stamp}@focus.local`;
+const createdEmail = `oauth-neuf-${stamp}@focus.local`;
+
+async function stateOf(api: TestApi): Promise<string> {
+  const start = await api.request("/api/v1/auth/oauth/google", { redirect: "manual" });
+  expect(start.status).toBe(302);
+  const location = start.headers.get("location") ?? "";
+  expect(location.startsWith("https://accounts.google.test/authorize")).toBe(true);
+  return new URL(location).searchParams.get("state") ?? "";
+}
+
+async function oauthCodeOf(api: TestApi, code = "code-google-valide"): Promise<URL> {
+  const state = await stateOf(api);
+  const callback = await api.request(
+    `/api/v1/auth/oauth/google/callback?code=${code}&state=${encodeURIComponent(state)}`,
+    { redirect: "manual" },
+  );
+  expect(callback.status).toBe(302);
+  return new URL(callback.headers.get("location") ?? "");
+}
+
+describe("OAuth Google (RF-05)", () => {
+  let linked: TestApi;
+  let created: TestApi;
+
+  beforeAll(async () => {
+    linked = await startTestApi({
+      googleProfile: {
+        subject: `google-lie-${stamp}`,
+        email: linkedEmail,
+        displayName: "Compte lié",
+        avatarUrl: null,
+      },
+    });
+    created = await startTestApi({
+      googleProfile: {
+        subject: `google-neuf-${stamp}`,
+        email: createdEmail,
+        displayName: "Compte neuf",
+        avatarUrl: null,
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await linked.deleteAccount(linkedEmail);
+    await created.deleteAccount(createdEmail);
+    await linked.close();
+    await created.close();
+  });
+
+  it("démarre le flux avec un state signé", async () => {
+    const state = await stateOf(linked);
+
+    expect(state.length).toBeGreaterThan(20);
+  });
+
+  it("crée un compte et une session au premier retour", async () => {
+    const target = await oauthCodeOf(created);
+    expect(`${target.origin}${target.pathname}`).toBe("http://localhost:8081/login");
+    const oauthCode = target.searchParams.get("oauthCode") ?? "";
+    expect(oauthCode.length).toBeGreaterThan(20);
+
+    const exchange = await created.request("/api/v1/auth/oauth/exchange", {
+      method: "POST",
+      body: { code: oauthCode },
+    });
+    expect(exchange.status).toBe(200);
+    const tokens = authTokensSchema.parse(exchange.body);
+
+    const me = await created.request("/api/v1/me", {
+      authorization: `Bearer ${tokens.accessToken}`,
+    });
+    expect(me.status).toBe(200);
+    expect(meResponseSchema.parse(me.body).email).toBe(createdEmail);
+  });
+
+  it("relie un compte existant par e-mail vérifié", async () => {
+    const register = await linked.request("/api/v1/auth/register", {
+      method: "POST",
+      body: { email: linkedEmail, password: "MotDePasse123!" },
+    });
+    expect(register.status).toBe(201);
+    const registered = authTokensSchema.parse(register.body);
+    const before = meResponseSchema.parse(
+      (
+        await linked.request("/api/v1/me", {
+          authorization: `Bearer ${registered.accessToken}`,
+        })
+      ).body,
+    );
+
+    const target = await oauthCodeOf(linked);
+    const exchange = await linked.request("/api/v1/auth/oauth/exchange", {
+      method: "POST",
+      body: { code: target.searchParams.get("oauthCode") ?? "" },
+    });
+    expect(exchange.status).toBe(200);
+    const tokens = authTokensSchema.parse(exchange.body);
+
+    const after = meResponseSchema.parse(
+      (await linked.request("/api/v1/me", { authorization: `Bearer ${tokens.accessToken}` })).body,
+    );
+    // Même compte, pas de doublon : l'e-mail Google est vérifié.
+    expect(after.id).toBe(before.id);
+  });
+
+  it("refuse un state absent et renvoie l'erreur à l'application", async () => {
+    const callback = await linked.request(
+      "/api/v1/auth/oauth/google/callback?code=code-google-valide",
+      { redirect: "manual" },
+    );
+
+    expect(callback.status).toBe(302);
+    const target = new URL(callback.headers.get("location") ?? "");
+    expect(target.searchParams.get("oauthError")).toBe("auth.oauth_failed");
+    expect(target.searchParams.get("oauthCode")).toBeNull();
+  });
+
+  it("refuse un code Google invalide", async () => {
+    const target = await oauthCodeOf(created, "code-inconnu");
+
+    expect(target.searchParams.get("oauthError")).toBe("auth.oauth_failed");
+    expect(target.searchParams.get("oauthCode")).toBeNull();
+  });
+
+  it("refuse un jeton d'échange forgé", async () => {
+    const exchange = await created.request("/api/v1/auth/oauth/exchange", {
+      method: "POST",
+      body: { code: "jeton-forge-000000000000000000000000" },
+    });
+
+    expect(exchange.status).toBe(401);
+  });
+});

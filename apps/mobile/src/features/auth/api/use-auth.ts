@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import {
+  completeGoogleSignIn,
   confirmPasswordReset,
   deleteAccount,
+  openGoogleConsent,
   requestPasswordReset,
   signIn,
   signInMfa,
@@ -20,6 +22,16 @@ export function useLogin() {
 
 export function useRegister() {
   return useMutation({ mutationFn: signUp });
+}
+
+// RF-05 : deux mutations distinctes, car le consentement Google quitte l'écran
+// et le retour arrive avec un code à échanger.
+export function useStartGoogleSignIn() {
+  return useMutation({ mutationFn: async () => openGoogleConsent() });
+}
+
+export function useCompleteGoogleSignIn() {
+  return useMutation({ mutationFn: completeGoogleSignIn });
 }
 
 export function useVerifyMfa() {

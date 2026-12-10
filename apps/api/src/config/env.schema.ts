@@ -83,6 +83,14 @@ export const envSchema = z.object({
     emptyAsUndefined,
     z.string().url().default("http://localhost:8081"),
   ),
+  // RF-05 : OAuth Google avec un client « Web ». Sans identifiants ou sans
+  // redirection déclarée, les routes OAuth répondent 503 et le reste de
+  // l'authentification continue de fonctionner.
+  GOOGLE_CLIENT_ID: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  GOOGLE_CLIENT_SECRET: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  GOOGLE_REDIRECT_URI: z.preprocess(emptyAsUndefined, z.string().url().optional()),
+  // Page ou deep link qui reçoit `?oauthCode=` au retour de Google.
+  OAUTH_APP_REDIRECT: z.preprocess(emptyAsUndefined, z.string().url().optional()),
 });
 
 export type Env = z.output<typeof envSchema>;

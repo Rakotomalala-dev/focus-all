@@ -5,6 +5,7 @@ import {
   mfaEnrollResponseSchema,
   mfaLoginSchema,
   mfaStatusSchema,
+  oauthExchangeInputSchema,
   mfaVerifyResponseSchema,
   mfaVerifySchema,
   connectionListResponseSchema,
@@ -47,6 +48,8 @@ export type AuthApi = {
   readonly mfaVerify: (code: string) => Promise<MfaVerifyResponse>;
   readonly mfaDisable: (code: string) => Promise<void>;
   readonly register: (input: RegisterInput) => Promise<AuthTokens>;
+  // RF-05 : le code reçu par redirection devient une session (ou un défi MFA).
+  readonly exchangeOAuth: (code: string) => Promise<LoginResult>;
   readonly refresh: (refreshToken: string) => Promise<AuthTokens>;
   readonly logout: (refreshToken: string) => Promise<void>;
   readonly me: () => Promise<MeResponse>;
@@ -96,6 +99,13 @@ export function createAuthApi(
 
     register: (input) =>
       publicHttp.post("/auth/register", registerInputSchema.parse(input), authTokensSchema),
+
+    exchangeOAuth: (code) =>
+      publicHttp.post(
+        "/auth/oauth/exchange",
+        oauthExchangeInputSchema.parse({ code }),
+        loginResultSchema,
+      ),
 
     refresh: (refreshToken) =>
       publicHttp.post("/auth/refresh", { refreshToken }, authTokensSchema),

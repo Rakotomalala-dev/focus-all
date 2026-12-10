@@ -55,6 +55,11 @@ enum TimeFormat {
   H12
 }
 
+// RF-05 : fournisseurs d'identité externes pris en charge.
+enum OAuthProvider {
+  GOOGLE
+}
+
 enum ThemePreference {
   LIGHT
   DARK
@@ -105,7 +110,8 @@ model User {
   // `citext` rend l'unicité insensible à la casse sans dépendre du client
   // (RF-01) ; l'extension est créée par la migration initiale.
   email                  String          @unique @db.Citext
-  passwordHash           String          @db.VarChar(255)
+  // RF-05 : un compte créé par Google n'a pas de mot de passe.
+  passwordHash           String?         @db.VarChar(255)
   displayName            String          @db.VarChar(80)
   avatarUrl              String?         @db.VarChar(2048)
   timezone               String          @default("Europe/Paris") @db.VarChar(64)
@@ -142,6 +148,7 @@ model User {
   timeEntries            TimeEntry[]
   habits                 Habit[]
   notifications          Notification[]
+  oauthAccounts          OAuthAccount[]
 
   @@index([deletedAt])
 }
@@ -601,4 +608,19 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+}
+
+// RF-05 : identité chez un fournisseur externe. `providerAccountId` est le
+// `sub` Google, stable même si l'adresse e-mail change.
+model OAuthAccount {
+  id                String        @id @db.Uuid
+  provider          OAuthProvider
+  providerAccountId String        @db.VarChar(255)
+  userId            String        @db.Uuid
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }

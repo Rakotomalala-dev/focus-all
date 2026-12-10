@@ -2,7 +2,8 @@ import { emailSchema, loginInputSchema, registerInputSchema } from "@focus/contr
 
 import { AppText, useFocusTheme } from "@focus/ui";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Controller, useForm, type Control } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -31,11 +32,13 @@ import { detectTimezone } from "../../../data/device/timezone";
 import Logo from "../../../../assets/images/logo.png";
 
 import {
+  useCompleteGoogleSignIn,
   useLogin,
   useMfaChallenge,
   useRegister,
   useRequestPasswordReset,
   useSetMfaChallenge,
+  useStartGoogleSignIn,
   useVerifyMfa,
 } from "../api/use-auth";
 
@@ -54,6 +57,7 @@ type MessageKey =
   | "auth.errors.emailTaken"
   | "auth.errors.validation"
   | "auth.forgot.invalidEmail"
+  | "auth.google.failed"
   | "auth.mfa.invalid";
 
 type FieldName = keyof AuthForm;
@@ -75,6 +79,13 @@ export function AuthScreen() {
   const register = useRegister();
   const reset = useRequestPasswordReset();
 
+  // RF-05 : le retour Google arrive sur cette page avec `?oauthCode=` (succès)
+  // ou `?oauthError=` (refus). Le code n'est échangé qu'une fois.
+  const googleStart = useStartGoogleSignIn();
+  const googleComplete = useCompleteGoogleSignIn();
+  const oauthParams = useLocalSearchParams<{ oauthCode?: string; oauthError?: string }>();
+  const oauthHandled = useRef(false);
+
   // RF-70 : après un mot de passe valide, le serveur peut demander un code ;
   // le formulaire bascule alors sur la seconde étape.
   const verifyMfa = useVerifyMfa();
@@ -90,6 +101,22 @@ export function AuthScreen() {
         : mode === "register"
           ? register
           : reset;
+
+  useEffect(() => {
+    if (oauthHandled.current) return;
+    const code = typeof oauthParams.oauthCode === "string" ? oauthParams.oauthCode : undefined;
+    const failure =
+      typeof oauthParams.oauthError === "string" ? oauthParams.oauthError : undefined;
+    if (code === undefined && failure === undefined) return;
+    oauthHandled.current = true;
+    if (code === undefined) {
+      setValidationKey("auth.google.failed");
+      return;
+    }
+    void googleComplete.mutateAsync(code).catch(() => {
+      setValidationKey("auth.google.failed");
+    });
+  }, [oauthParams.oauthCode, oauthParams.oauthError, googleComplete]);
 
   const {
     control,
@@ -554,6 +581,30 @@ export function AuthScreen() {
               </>
             )}
           </Pressable>
+
+          {/* GOOGLE (RF-05) */}
+
+          {mode === "login" && mfaChallenge === null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("auth.google.button")}
+              accessibilityState={{ disabled: googleStart.isPending }}
+              disabled={googleStart.isPending}
+              onPress={() => googleStart.mutate()}
+              style={({ pressed }) => ({
+                minHeight: 54,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: theme.radii.pill,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                backgroundColor: theme.colors.bg.surface,
+                transform: [{ scale: pressed ? 0.99 : 1 }],
+              })}
+            >
+              <AppText style={{ fontSize: 15 }}>{t("auth.google.button")}</AppText>
+            </Pressable>
+          ) : null}
 
           {/* MFA : retour à l'étape identifiants */}
 

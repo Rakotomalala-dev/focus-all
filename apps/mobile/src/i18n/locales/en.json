@@ -54,6 +54,10 @@
       "back": "Back to sign in",
       "invalidEmail": "Enter a valid email address."
     },
+    "google": {
+      "button": "Continue with Google",
+      "failed": "Google sign-in failed. Try again."
+    },
     "reset": {
       "title": "New password",
       "subtitle": "Choose a password of at least 10 characters, with two character types.",

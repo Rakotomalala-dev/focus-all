@@ -86,4 +86,10 @@ export const authenticatedHttp = createHttpClient({
   },
 });
 
+// RF-05 : le flux Google démarre côté API, qui porte le `client_id` et le
+// `state` signé. Le client ne reçoit que l'URL de consentement.
+export function googleConsentUrl(): string {
+  return `${API_BASE_URL}/auth/oauth/google`;
+}
+
 export const authApi = createAuthApi(publicHttp, authenticatedHttp);
