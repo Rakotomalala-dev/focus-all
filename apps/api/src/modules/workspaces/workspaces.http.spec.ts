@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { workspaceMemberListResponseSchema, workspaceMemberSchema } from "@focus/contracts";
+import {
+  taskSchema,
+  workspaceMemberListResponseSchema,
+  workspaceMemberSchema,
+} from "@focus/contracts";
 import { startTestApi, type TestApi, type TestWorkspace } from "../../../test/helpers/test-api";
 
 // RF-80 : rôles vérifiés côté serveur. Chaque test ajoute le membre dont il a
@@ -89,6 +93,33 @@ describe("Membres de workspace (RF-80)", () => {
     );
 
     expect(response.status).toBe(409);
+  });
+
+  it("refuse un VIEWER sur PATCH /tasks/:id et ne modifie rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/tasks", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { title: "Intouchable" },
+    });
+    expect(created.status).toBe(201);
+    const task = taskSchema.parse(created.body);
+
+    const patch = await api.request(`/api/v1/tasks/${task.id}`, {
+      method: "PATCH",
+      authorization: await token(viewer),
+      headers: { "if-match": `"${task.version}"` },
+      body: { title: "Modifiée" },
+    });
+    expect(patch.status).toBe(403);
+
+    const reread = await api.request(`/api/v1/tasks/${task.id}`, {
+      authorization: await token(owner),
+    });
+    expect(reread.status).toBe(200);
+    const unchanged = taskSchema.parse(reread.body);
+    expect(unchanged.title).toBe("Intouchable");
+    expect(unchanged.version).toBe(task.version);
   });
 
   it("refuse à un viewer de retirer un membre", async () => {

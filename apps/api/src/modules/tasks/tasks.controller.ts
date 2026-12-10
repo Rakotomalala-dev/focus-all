@@ -11,11 +11,13 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import type { Task, TaskBulkResult, TaskListResponse, TrashResponse } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { TasksService } from "./tasks.service";
 
 // La version est publiée en `ETag` : c'est la source que le client renvoie
@@ -25,8 +27,10 @@ function publishVersion(reply: FastifyReply, task: Task): void {
 }
 
 // Controller = transport uniquement (N-1) : aucune règle métier, aucune
-// validation ici, tout est délégué au service.
+// validation ici, tout est délégué au service. RF-80 : un `VIEWER` reçoit 403
+// sur toute écriture, la lecture reste permise.
 @Controller("tasks")
+@UseGuards(WorkspaceWriteGuard)
 export class TasksController {
   // Jeton explicite, même raison que dans HealthController (TS-4).
   constructor(@Inject(TasksService) private readonly tasks: TasksService) {}
