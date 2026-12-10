@@ -621,6 +621,7 @@ export class AuthService {
         theme: true,
         quickAddParsingEnabled: true,
         telemetryEnabled: true,
+        passwordHash: true,
         memberships: {
           select: {
             role: true,
@@ -646,6 +647,7 @@ export class AuthService {
       theme: user.theme,
       quickAddParsingEnabled: user.quickAddParsingEnabled,
       telemetryEnabled: user.telemetryEnabled,
+      hasPassword: user.passwordHash !== null,
       workspaces: user.memberships.map((membership) => ({
         id: membership.workspace.id,
         name: membership.workspace.name,

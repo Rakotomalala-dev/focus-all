@@ -72,6 +72,7 @@ function exportPayload(overrides?: {
       theme: "SYSTEM",
       quickAddParsingEnabled: true,
       telemetryEnabled: false,
+      hasPassword: true,
       workspaces: [
         { id: WORKSPACE_ID, name: "Perso", isPersonal: true, role: "OWNER" },
       ],

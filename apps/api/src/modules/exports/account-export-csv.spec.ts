@@ -16,6 +16,7 @@ const EXPORT = accountExportSchema.parse({
     theme: "SYSTEM",
     quickAddParsingEnabled: true,
     telemetryEnabled: false,
+    hasPassword: true,
     workspaces: [],
   },
   workspaces: [{ id: "workspace-1", name: "Espace d'Ada" }],

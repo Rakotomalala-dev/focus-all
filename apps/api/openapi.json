@@ -6654,6 +6654,9 @@
           "telemetryEnabled": {
             "type": "boolean"
           },
+          "hasPassword": {
+            "type": "boolean"
+          },
           "workspaces": {
             "type": "array",
             "items": {
@@ -6702,6 +6705,7 @@
           "theme",
           "quickAddParsingEnabled",
           "telemetryEnabled",
+          "hasPassword",
           "workspaces"
         ],
         "additionalProperties": false
@@ -7153,6 +7157,9 @@
               "telemetryEnabled": {
                 "type": "boolean"
               },
+              "hasPassword": {
+                "type": "boolean"
+              },
               "workspaces": {
                 "type": "array",
                 "items": {
@@ -7201,6 +7208,7 @@
               "theme",
               "quickAddParsingEnabled",
               "telemetryEnabled",
+              "hasPassword",
               "workspaces"
             ],
             "additionalProperties": false

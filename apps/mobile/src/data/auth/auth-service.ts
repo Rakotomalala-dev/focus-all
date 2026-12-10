@@ -135,8 +135,13 @@ export async function confirmPasswordReset(token: string, password: string): Pro
 
 // Suppression logique côté serveur : la session locale tombe immédiatement,
 // même si l'e-mail de confirmation échoue.
+// RF-05 : un compte Google n'a pas de mot de passe ; le corps l'omet alors
+// complètement, la confirmation forte restant obligatoire.
 export async function deleteAccount(password: string): Promise<void> {
-  await authApi.deleteAccount({ password, confirmation: "DELETE" });
+  await authApi.deleteAccount({
+    ...(password.length === 0 ? {} : { password }),
+    confirmation: "DELETE",
+  });
   useSessionStore.getState().clear();
   queryClient.clear();
 }

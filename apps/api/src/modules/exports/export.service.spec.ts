@@ -116,6 +116,7 @@ function setup() {
       theme: "SYSTEM" as const,
       quickAddParsingEnabled: true,
       telemetryEnabled: false,
+      hasPassword: true,
       workspaces: [
         {
           id: AUTH.workspaceId,

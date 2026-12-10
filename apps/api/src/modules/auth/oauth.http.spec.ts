@@ -83,6 +83,8 @@ describe("OAuth Google (RF-05)", () => {
     });
     expect(me.status).toBe(200);
     expect(meResponseSchema.parse(me.body).email).toBe(createdEmail);
+    // RF-05 : le client doit savoir qu'il n'y a pas de mot de passe.
+    expect(meResponseSchema.parse(me.body).hasPassword).toBe(false);
   });
 
   it("relie un compte existant par e-mail vérifié", async () => {
@@ -150,6 +152,10 @@ describe("OAuth Google (RF-05)", () => {
     });
     expect(register.status).toBe(201);
     const tokens = authTokensSchema.parse(register.body);
+    const me = await created.request("/api/v1/me", {
+      authorization: `Bearer ${tokens.accessToken}`,
+    });
+    expect(meResponseSchema.parse(me.body).hasPassword).toBe(true);
 
     const deletion = await created.request("/api/v1/me", {
       method: "DELETE",

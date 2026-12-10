@@ -117,6 +117,9 @@ export const meResponseSchema = z.object({
   quickAddParsingEnabled: z.boolean(),
   // RF-72 : opt-in explicite, désactivé par défaut.
   telemetryEnabled: z.boolean(),
+  // RF-05 : un compte créé par Google n'a pas de mot de passe ; le client
+  // masque alors la confirmation par mot de passe (suppression RF-06).
+  hasPassword: z.boolean(),
   workspaces: z.array(meWorkspaceSchema),
 });
 

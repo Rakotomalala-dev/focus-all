@@ -124,8 +124,13 @@ export function SettingsScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [deletionPassword, setDeletionPassword] = useState("");
   const [deletionConfirmation, setDeletionConfirmation] = useState("");
+  // RF-05 : un compte Google n'a pas de mot de passe, le champ disparaît et la
+  // phrase DELETE reste la seule confirmation.
   const [exportJobId, setExportJobId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const requiresPassword = user?.hasPassword !== false;
+  const canDeleteAccount =
+    deletionConfirmation === "DELETE" && (!requiresPassword || deletionPassword.length > 0);
   const exportJob = useExportJob(exportJobId);
 
   if (user === null) {
@@ -567,13 +572,15 @@ export function SettingsScreen() {
           {exportError === null ? null : <AppText tone="muted">{exportError}</AppText>}
 
           <AppText tone="muted">{t("settings.danger.deleteHint")}</AppText>
-          <TextInput
-            accessibilityLabel={t("settings.fields.deletionPassword")}
-            secureTextEntry
-            value={deletionPassword}
-            onChangeText={setDeletionPassword}
-            style={fieldStyle(theme)}
-          />
+          {requiresPassword ? (
+            <TextInput
+              accessibilityLabel={t("settings.fields.deletionPassword")}
+              secureTextEntry
+              value={deletionPassword}
+              onChangeText={setDeletionPassword}
+              style={fieldStyle(theme)}
+            />
+          ) : null}
           <TextInput
             accessibilityLabel={t("settings.fields.deletionConfirmation")}
             autoCapitalize="characters"
@@ -587,14 +594,14 @@ export function SettingsScreen() {
             label={t("settings.danger.delete")}
             danger
             pending={deleteAccount.isPending}
-            disabled={deletionConfirmation !== "DELETE" || deletionPassword.length === 0}
+            disabled={!canDeleteAccount}
             onPress={() => {
               // Double garde : l'état désactivé ne doit pas dépendre du seul
               // rendu de la plateforme (web, lecteur d'écran).
-              if (deletionConfirmation !== "DELETE" || deletionPassword.length === 0) {
+              if (!canDeleteAccount) {
                 return;
               }
-              deleteAccount.mutate(deletionPassword, {
+              deleteAccount.mutate(requiresPassword ? deletionPassword : "", {
                 onSuccess: () => {
                   router.replace("/login");
                 },

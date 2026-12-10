@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   changeMutate: vi.fn(),
   deleteMutate: vi.fn(),
   requestExport: vi.fn(),
+  // RF-05 : un compte Google n'a pas de mot de passe ; le spec fait varier ce
+  // drapeau pour vérifier le masquage du champ.
+  hasPassword: true,
   exportJobData: null as null | {
     id: string;
     status: "PENDING" | "PROCESSING" | "READY" | "FAILED" | "EXPIRED";
@@ -86,6 +89,7 @@ vi.mock("../../auth/api/use-auth", () => ({
       theme: "SYSTEM",
       quickAddParsingEnabled: true,
       telemetryEnabled: false,
+      hasPassword: mocks.hasPassword,
       workspaces: [],
     },
   }),
@@ -169,7 +173,27 @@ vi.mock("../api/use-settings", () => ({
 }));
 
 describe("SettingsScreen", () => {
+  it("demande le mot de passe d'un compte classique (RF-05)", () => {
+    mocks.hasPassword = true;
+
+    renderSettings();
+
+    // Champ du changement de mot de passe + champ de la suppression.
+    expect(screen.getAllByLabelText("Mot de passe actuel")).toHaveLength(2);
+  });
+
+  it("masque le mot de passe d'un compte Google (RF-05)", () => {
+    mocks.hasPassword = false;
+
+    renderSettings();
+
+    // Seul le champ du changement de mot de passe reste.
+    expect(screen.getAllByLabelText("Mot de passe actuel")).toHaveLength(1);
+    expect(screen.getByLabelText("Saisissez DELETE pour confirmer")).toBeTruthy();
+  });
+
   beforeEach(() => {
+    mocks.hasPassword = true;
     mocks.revoke.mockReset();
     mocks.revokeAll.mockReset();
     mocks.routerReplace.mockReset();
