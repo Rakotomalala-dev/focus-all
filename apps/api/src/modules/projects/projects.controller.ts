@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import type {
@@ -21,14 +22,17 @@ import type {
 } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { ProjectsService } from "./projects.service";
 
 function publishVersion(reply: FastifyReply, project: Project): void {
   reply.header("etag", `"${project.version}"`);
 }
 
-// Controller = transport uniquement (N-1).
+// Controller = transport uniquement (N-1). RF-80 : un `VIEWER` reçoit 403
+// sur toute écriture, la lecture reste permise.
 @Controller("projects")
+@UseGuards(WorkspaceWriteGuard)
 export class ProjectsController {
   constructor(@Inject(ProjectsService) private readonly projects: ProjectsService) {}
 

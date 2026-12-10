@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  projectSchema,
+  tagListResponseSchema,
+  tagSchema,
   taskSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberSchema,
@@ -120,6 +123,58 @@ describe("Membres de workspace (RF-80)", () => {
     const unchanged = taskSchema.parse(reread.body);
     expect(unchanged.title).toBe("Intouchable");
     expect(unchanged.version).toBe(task.version);
+  });
+
+  it("refuse un VIEWER sur /projects et ne modifie rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/projects", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { name: "Projet lecture" },
+    });
+    expect(created.status).toBe(201);
+    const project = projectSchema.parse(created.body);
+
+    const patch = await api.request(`/api/v1/projects/${project.id}`, {
+      method: "PATCH",
+      authorization: await token(viewer),
+      headers: { "if-match": `"${project.version}"` },
+      body: { name: "Projet modifié" },
+    });
+    expect(patch.status).toBe(403);
+
+    const reread = await api.request(`/api/v1/projects/${project.id}`, {
+      authorization: await token(owner),
+    });
+    expect(reread.status).toBe(200);
+    const unchanged = projectSchema.parse(reread.body);
+    expect(unchanged.name).toBe("Projet lecture");
+    expect(unchanged.version).toBe(project.version);
+  });
+
+  it("refuse un VIEWER sur /tags et ne modifie rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/tags", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { name: "lecture", color: "blue" },
+    });
+    expect(created.status).toBe(201);
+    const tag = tagSchema.parse(created.body);
+
+    const patch = await api.request(`/api/v1/tags/${tag.id}`, {
+      method: "PATCH",
+      authorization: await token(viewer),
+      body: { name: "renomme" },
+    });
+    expect(patch.status).toBe(403);
+
+    const list = await api.request("/api/v1/tags", { authorization: await token(owner) });
+    expect(list.status).toBe(200);
+    const unchanged = tagListResponseSchema.parse(list.body).items.find(
+      (item) => item.id === tag.id,
+    );
+    expect(unchanged?.name).toBe("lecture");
   });
 
   it("refuse à un viewer de retirer un membre", async () => {

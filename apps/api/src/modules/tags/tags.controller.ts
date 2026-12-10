@@ -1,10 +1,13 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import type { Tag, TagListResponse } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { TagsService } from "./tags.service";
 
+// RF-80 : un `VIEWER` reçoit 403 sur toute écriture, la lecture reste permise.
 @Controller("tags")
+@UseGuards(WorkspaceWriteGuard)
 export class TagsController {
   constructor(@Inject(TagsService) private readonly tags: TagsService) {}
 
