@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from "expo";
 import * as Notifications from "expo-notifications";
 import type { PushAdapter, PushPermission } from "./push-registration";
 
@@ -13,6 +14,9 @@ export const platformPushAdapter: PushAdapter = {
     toPermission((await Notifications.requestPermissionsAsync()).status),
 
   getExpoPushToken: async () => {
+    // Expo Go retire le push distant en SDK 53 : inutile de demander un jeton
+    // qui ne servira pas. La notification locale, elle, reste planifiée.
+    if (isRunningInExpoGo()) return null;
     try {
       const { data } = await Notifications.getExpoPushTokenAsync();
       return data;
