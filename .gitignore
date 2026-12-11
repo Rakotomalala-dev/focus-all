@@ -2,6 +2,7 @@
 .freebuff
 .agents
 .tauri
+tmp-verif
 # --- Dépendances ---
 node_modules/
 .pnpm-store/
