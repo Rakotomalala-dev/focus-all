@@ -68,6 +68,8 @@ export type TaskPatch = {
   readonly description?: string | null;
   readonly projectId?: string | null;
   readonly sectionId?: string | null;
+  // RF-80 : `null` retire l'assignation.
+  readonly assigneeId?: string | null;
   readonly parentId?: string | null;
   readonly dueDate?: string | null;
   readonly dueTime?: string | null;
@@ -340,6 +342,13 @@ export class InMemoryTaskRepository implements TaskRepository {
       id: existing.id,
       workspaceId: existing.workspaceId,
       sectionId: optional(patch.sectionId, existing.sectionId) ?? null,
+      ...(patch.assigneeId === undefined
+        ? existing.assigneeId === undefined
+          ? {}
+          : { assigneeId: existing.assigneeId }
+        : patch.assigneeId === null
+          ? {}
+          : { assigneeId: patch.assigneeId }),
       title: patch.title ?? existing.title,
       priority: patch.priority ?? existing.priority,
       status: patch.status ?? existing.status,

@@ -17,6 +17,7 @@ export * from "./sync";
 export * from "./telemetry";
 export * from "./tag";
 export * from "./task";
+export * from "./task-comment";
 export * from "./views";
 export * from "./weekly-review";
 export * from "./workspace";

@@ -149,6 +149,11 @@ model User {
   habits                 Habit[]
   notifications          Notification[]
   oauthAccounts          OAuthAccount[]
+  // RF-80 : collaboration.
+  invitationsSent        WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  presences              WorkspacePresence[]
+  comments               TaskComment[]
+  assignedTasks          Task[]               @relation("TaskAssignee")
 
   @@index([deletedAt])
 }
@@ -226,8 +231,65 @@ model Workspace {
   savedViews         SavedView[]
   attachments        Attachment[]
   notifications      Notification[]
+  invitations        WorkspaceInvitation[]
+  presences          WorkspacePresence[]
+  comments           TaskComment[]
 
   @@index([ownerId])
+}
+
+// RF-80 : invitation par e-mail à un workspace. Seule l'empreinte du jeton est
+// stockée ; l'API ne renvoie jamais le jeton, il ne vit que dans l'e-mail.
+model WorkspaceInvitation {
+  id          String        @id @db.Uuid
+  workspaceId String        @db.Uuid
+  email       String        @db.Citext
+  // `OWNER` n'est jamais proposé par l'API : la validation du service le refuse.
+  role        WorkspaceRole @default(MEMBER)
+  tokenHash   String        @unique @db.VarChar(64)
+  invitedById String        @db.Uuid
+  expiresAt   DateTime      @db.Timestamptz(3)
+  acceptedAt  DateTime?     @db.Timestamptz(3)
+  revokedAt   DateTime?     @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("WorkspaceInvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, email])
+}
+
+// RF-80 : dernier battement de cœur d'un membre. La ligne est réécrite, jamais
+// empilée, donc la table reste petite ; l'expiration est calculée à la lecture.
+model WorkspacePresence {
+  workspaceId String   @db.Uuid
+  userId      String   @db.Uuid
+  lastSeenAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([workspaceId, lastSeenAt])
+}
+
+// RF-80 : commentaire d'une tâche partagée. La suppression d'une tâche ou d'un
+// compte emporte ses commentaires (cascade).
+model TaskComment {
+  id          String   @id @db.Uuid
+  workspaceId String   @db.Uuid
+  taskId      String   @db.Uuid
+  authorId    String   @db.Uuid
+  body        String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([workspaceId])
 }
 
 model WorkspaceMember {
@@ -288,6 +350,8 @@ model Task {
   id              String         @id @db.Uuid
   workspaceId     String         @db.Uuid
   projectId       String?        @db.Uuid
+  // RF-80 : membre du workspace chargé de la tâche. `SetNull` au départ du membre.
+  assigneeId      String?        @db.Uuid
   // RF-13 : section du projet, nullable ; `SetNull` à la suppression de la section.
   sectionId       String?        @db.Uuid
   parentId        String?        @db.Uuid
@@ -329,6 +393,7 @@ model Task {
 
   workspace          Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project            Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignee           User?              @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   section            ProjectSection?    @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   parent             Task?              @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
   subtasks           Task[]             @relation("Subtasks")
@@ -337,8 +402,10 @@ model Task {
   timeEntries        TimeEntry[]
   attachments        Attachment[]
   notifications      Notification[]
+  comments           TaskComment[]
 
   @@index([workspaceId, deletedAt])
+  @@index([workspaceId, assigneeId])
   @@index([workspaceId, projectId, status, sortOrder])
   @@index([workspaceId, projectId, status, boardOrder])
   @@index([workspaceId, projectId, sectionId, sortOrder])

@@ -13,6 +13,8 @@ type DomainErrorParams = {
   readonly "task.subtask_due_date": undefined;
   readonly "task.project_archived": undefined;
   readonly "task.section_invalid": undefined;
+  readonly "task.assignee_invalid": undefined;
+  readonly "task.comment_not_found": undefined;
   readonly "task.recurrence_invalid": undefined;
   readonly "task.reminder_limit": { readonly max: number };
   readonly "task.reminder_requires_due_date": undefined;
@@ -54,6 +56,10 @@ type DomainErrorParams = {
   readonly "workspace.member_not_found": undefined;
   readonly "workspace.forbidden": undefined;
   readonly "workspace.owner_immutable": undefined;
+  readonly "workspace.member_exists": undefined;
+  readonly "workspace.invitation_not_found": undefined;
+  readonly "workspace.invitation_expired": undefined;
+  readonly "workspace.invitation_email_mismatch": undefined;
   readonly "export.not_found": undefined;
   readonly "export.not_ready": undefined;
   readonly "export.expired": undefined;
@@ -92,6 +98,8 @@ const CATALOG: Readonly<
   "task.subtask_due_date": { code: "VALIDATION_FAILED", status: 400 },
   "task.project_archived": { code: "REQUEST_REJECTED", status: 409 },
   "task.section_invalid": { code: "VALIDATION_FAILED", status: 400 },
+  "task.assignee_invalid": { code: "VALIDATION_FAILED", status: 400 },
+  "task.comment_not_found": { code: "NOT_FOUND", status: 404 },
   "task.recurrence_invalid": { code: "VALIDATION_FAILED", status: 400 },
   "task.reminder_limit": { code: "VALIDATION_FAILED", status: 400 },
   "task.reminder_requires_due_date": { code: "VALIDATION_FAILED", status: 400 },
@@ -133,6 +141,10 @@ const CATALOG: Readonly<
   "workspace.member_not_found": { code: "NOT_FOUND", status: 404 },
   "workspace.forbidden": { code: "FORBIDDEN", status: 403 },
   "workspace.owner_immutable": { code: "REQUEST_REJECTED", status: 409 },
+  "workspace.member_exists": { code: "REQUEST_REJECTED", status: 409 },
+  "workspace.invitation_not_found": { code: "NOT_FOUND", status: 404 },
+  "workspace.invitation_expired": { code: "REQUEST_REJECTED", status: 410 },
+  "workspace.invitation_email_mismatch": { code: "FORBIDDEN", status: 403 },
   "export.not_found": { code: "NOT_FOUND", status: 404 },
   "export.not_ready": { code: "REQUEST_REJECTED", status: 409 },
   "export.expired": { code: "REQUEST_REJECTED", status: 410 },

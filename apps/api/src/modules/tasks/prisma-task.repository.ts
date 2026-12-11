@@ -338,6 +338,7 @@ export class PrismaTaskRepository implements TaskRepository {
           ...(patch.description === undefined ? {} : { description: patch.description }),
           ...(patch.projectId === undefined ? {} : { projectId: patch.projectId }),
           ...(patch.sectionId === undefined ? {} : { sectionId: patch.sectionId }),
+          ...(patch.assigneeId === undefined ? {} : { assigneeId: patch.assigneeId }),
           ...(patch.parentId === undefined ? {} : { parentId: patch.parentId }),
           ...(patch.dueDate === undefined
             ? {}

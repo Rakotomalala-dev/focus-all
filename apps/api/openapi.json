@@ -2892,6 +2892,17 @@
             "type": "string",
             "format": "uuid"
           },
+          "assigneeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -3082,6 +3093,17 @@
             ]
           },
           "sectionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assigneeId": {
             "anyOf": [
               {
                 "type": "string",
@@ -3331,6 +3353,17 @@
                   "type": "string",
                   "format": "uuid"
                 },
+                "assigneeId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "status": {
                   "type": "string",
                   "enum": [
@@ -3532,6 +3565,17 @@
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "assigneeId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "status": {
                 "type": "string",
@@ -3748,6 +3792,17 @@
                     "id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -3999,6 +4054,17 @@
                           "id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "status": {
                             "type": "string",
@@ -4254,6 +4320,17 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -4503,6 +4580,17 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -4747,6 +4835,17 @@
                     "id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -5000,6 +5099,17 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -5242,6 +5352,17 @@
                     "id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "assigneeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -5486,6 +5607,17 @@
                           "id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "status": {
                             "type": "string",
@@ -5800,6 +5932,17 @@
                 "id": {
                   "type": "string",
                   "format": "uuid"
+                },
+                "assigneeId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "status": {
                   "type": "string",
@@ -7857,6 +8000,17 @@
                           "type": "string",
                           "format": "uuid"
                         },
+                        "assigneeId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
@@ -8185,6 +8339,17 @@
                 "id": {
                   "type": "string",
                   "format": "uuid"
+                },
+                "assigneeId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "status": {
                   "type": "string",

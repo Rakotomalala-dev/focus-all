@@ -24,6 +24,10 @@ import type { AuthContext } from "../auth/auth-context";
 import { PROJECT_REPOSITORY, type ProjectRepository } from "../projects/project.repository";
 import { RemindersService } from "../reminders/reminders.service";
 import { TAG_REPOSITORY, type TagRepository } from "../tags/tag.repository";
+import {
+  WORKSPACE_REPOSITORY,
+  type WorkspaceRepository,
+} from "../workspaces/workspace.repository";
 import { assertRecurrenceRule, nextOccurrence } from "./recurrence";
 import { cursorOf, type MutationResult, type TaskCursor, type TaskFilters, type TaskPatch, type TaskRepository } from "./task.repository";
 import { TASK_REPOSITORY } from "./task.repository";
@@ -100,6 +104,8 @@ export class TasksService {
     @Inject(TAG_REPOSITORY) private readonly tags: TagRepository,
     @Inject(PROJECT_REPOSITORY) private readonly projects: ProjectRepository,
     @Inject(RemindersService) private readonly reminders: RemindersService,
+    // RF-80 : vérifier que l'assigné est bien membre de l'espace.
+    @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
   ) {}
 
   async create(auth: AuthContext, rawBody: unknown): Promise<Task> {
@@ -326,6 +332,7 @@ export class TasksService {
       ...(fields.description === undefined ? {} : { description: fields.description }),
       ...(fields.projectId === undefined ? {} : { projectId: fields.projectId }),
       ...(fields.sectionId === undefined ? {} : { sectionId: fields.sectionId }),
+      ...(fields.assigneeId === undefined ? {} : { assigneeId: fields.assigneeId }),
       ...(fields.dueDate === undefined ? {} : { dueDate: fields.dueDate }),
       ...(fields.dueTime === undefined ? {} : { dueTime: fields.dueTime }),
       ...(fields.startDate === undefined ? {} : { startDate: fields.startDate }),
@@ -389,6 +396,14 @@ export class TasksService {
       }
       if (fields.projectId !== undefined) {
         throw new DomainError("task.parent_invalid");
+      }
+    }
+
+    // RF-80 : une tâche ne s'assigne qu'à un membre du même workspace.
+    if (patch.assigneeId !== undefined && patch.assigneeId !== null) {
+      const role = await this.workspaces.roleOf(auth.workspaceId, patch.assigneeId);
+      if (role === undefined) {
+        throw new DomainError("task.assignee_invalid");
       }
     }
 

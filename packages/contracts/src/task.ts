@@ -82,6 +82,9 @@ export const taskSchema = taskDraftSchema.extend({
   // La valeur par défaut couvre les producteurs qui omettent le champ (jeux de
   // test, tâches créées avant la migration des sections).
   sectionId: uuidSchema.nullable().default(null),
+  // RF-80 : membre du workspace chargé de la tâche, ou `null` si personne.
+  // Optionnel pour ne pas casser les producteurs qui n'ont pas encore le champ.
+  assigneeId: uuidSchema.nullable().optional(),
   status: taskStatusSchema,
   completedAt: isoDateTimeSchema.nullable(),
   // RF-31 : une tâche épinglée apparaît dans Aujourd'hui même sans échéance.
@@ -141,6 +144,8 @@ export const taskUpdateSchema = z.object({
   // `null` replace la tâche dans l'Inbox ; omis, le projet ne change pas.
   projectId: uuidSchema.nullable().optional(),
   sectionId: uuidSchema.nullable().optional(),
+  // RF-80 : `null` retire l'assignation ; omis, l'assignation ne change pas.
+  assigneeId: uuidSchema.nullable().optional(),
   parentId: uuidSchema.nullable().optional(),
   dueDate: isoDateSchema.nullable().optional(),
   dueTime: hhmmSchema.nullable().optional(),

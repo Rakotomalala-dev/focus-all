@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module";
 import { PrismaWorkspaceRepository } from "./prisma-workspace.repository";
 import { WORKSPACE_REPOSITORY } from "./workspace.repository";
 import { WorkspacesController } from "./workspaces.controller";
@@ -6,6 +7,8 @@ import { WorkspaceWriteGuard } from "./workspace-write.guard";
 import { WorkspacesService } from "./workspaces.service";
 
 @Module({
+  // Le port `MAILER` (invitation par e-mail) est exporté par `AuthModule`.
+  imports: [AuthModule],
   controllers: [WorkspacesController],
   providers: [
     WorkspacesService,

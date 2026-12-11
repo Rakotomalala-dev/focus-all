@@ -91,6 +91,7 @@ function captureMailer(): CapturedMailer {
       sendWeeklyReview: async (input) => {
         weeklyReviews.push(input);
       },
+      sendWorkspaceInvitation: async () => undefined,
     },
   };
 }

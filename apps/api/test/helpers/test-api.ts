@@ -110,7 +110,18 @@ export type TestMailbox = Mailer & {
     postponedReminders: number;
     trackedSeconds: number;
   }[];
+  readonly workspaceInvitations: {
+    to: string;
+    workspaceName: string;
+    inviterName: string;
+    role: string;
+    token: string;
+    expiresDays: number;
+  }[];
   readonly lastPasswordReset: () => { to: string; link: string } | undefined;
+  readonly lastWorkspaceInvitation: () =>
+    | { to: string; token: string; role: string }
+    | undefined;
 };
 
 function createTestMailbox(): TestMailbox {
@@ -130,13 +141,26 @@ function createTestMailbox(): TestMailbox {
     postponedReminders: number;
     trackedSeconds: number;
   }[] = [];
+  const workspaceInvitations: {
+    to: string;
+    workspaceName: string;
+    inviterName: string;
+    role: string;
+    token: string;
+    expiresDays: number;
+  }[] = [];
 
   return {
     passwordResets,
     deletions,
     dailySummaries,
     weeklyReviews,
+    workspaceInvitations,
     lastPasswordReset: () => passwordResets[passwordResets.length - 1],
+    lastWorkspaceInvitation: () => workspaceInvitations[workspaceInvitations.length - 1],
+    sendWorkspaceInvitation: async (input) => {
+      workspaceInvitations.push(input);
+    },
     sendPasswordReset: async (input) => {
       passwordResets.push(input);
     },

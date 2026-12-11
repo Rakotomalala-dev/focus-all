@@ -6,6 +6,7 @@ import type { ProjectRepository } from "../projects/project.repository";
 import { InMemoryReminderRepository } from "../reminders/reminder.repository";
 import { RemindersService } from "../reminders/reminders.service";
 import type { TagRepository } from "../tags/tag.repository";
+import type { WorkspaceRepository } from "../workspaces/workspace.repository";
 import { TasksService } from "./tasks.service";
 
 // Tests de sécurité négatifs exigés par AGENTS §8 : une ressource d'un autre
@@ -60,6 +61,7 @@ function setup(): { service: TasksService; repository: InMemoryTaskRepository } 
       new RemindersService(new InMemoryReminderRepository(), {
         send: async () => undefined,
       }),
+      {} as WorkspaceRepository,
     ),
     repository,
   };

@@ -1,17 +1,41 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { createHash, randomBytes } from "node:crypto";
 import {
   uuidSchema,
+  workspaceInvitationAcceptSchema,
+  workspaceInvitationDraftSchema,
+  workspaceInvitationListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberRoleUpdateSchema,
+  workspacePresenceListResponseSchema,
+  type WorkspaceInvitation,
+  type WorkspaceInvitationListResponse,
   type WorkspaceMember,
   type WorkspaceMemberListResponse,
+  type WorkspacePresenceListResponse,
 } from "@focus/contracts";
 import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
-import { WORKSPACE_REPOSITORY, type WorkspaceRepository } from "./workspace.repository";
+import { MAILER, type Mailer } from "../auth/mailer";
+import { WORKSPACE_REPOSITORY, type InvitationRow, type WorkspaceRepository } from "./workspace.repository";
 
 const MANAGERS: readonly WorkspaceMember["role"][] = ["OWNER", "ADMIN"];
+
+// RF-80 : une invitation reste valable sept jours ; une présence est « en
+// ligne » tant que le dernier battement de cœur a moins de deux minutes.
+const INVITATION_TTL_DAYS = 7;
+const PRESENCE_ONLINE_MS = 2 * 60 * 1000;
+
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function invitationStatus(row: InvitationRow, now: Date): WorkspaceInvitation["status"] {
+  if (row.acceptedAt !== null) return "ACCEPTED";
+  if (row.revokedAt !== null) return "REVOKED";
+  return row.expiresAt.getTime() <= now.getTime() ? "EXPIRED" : "PENDING";
+}
 
 // RF-80 : les règles de rôle vivent ici, jamais dans le client ni dans le
 // contrôleur. Un non-membre reçoit 404, pour ne pas révéler l'existence de
@@ -20,6 +44,7 @@ const MANAGERS: readonly WorkspaceMember["role"][] = ["OWNER", "ADMIN"];
 export class WorkspacesService {
   constructor(
     @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
+    @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
   private async requireMembership(
@@ -135,5 +160,148 @@ export class WorkspacesService {
     if (!removed) {
       throw new DomainError("workspace.member_not_found");
     }
+  }
+
+  // Invitation par e-mail : le code en clair part par courriel, la base ne
+  // garde que son empreinte. Un membre déjà présent est refusé (409).
+  async inviteMember(
+    auth: AuthContext,
+    rawWorkspaceId: string,
+    rawBody: unknown,
+  ): Promise<WorkspaceInvitation> {
+    const parsed = workspaceInvitationDraftSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    const workspaceId = await this.requireManager(auth, rawWorkspaceId);
+    if (await this.workspaces.memberExistsByEmail(workspaceId, parsed.data.email)) {
+      throw new DomainError("workspace.member_exists");
+    }
+
+    const token = randomBytes(32).toString("base64url");
+    const row = await this.workspaces.createInvitation({
+      workspaceId,
+      email: parsed.data.email,
+      role: parsed.data.role,
+      tokenHash: hashToken(token),
+      invitedById: auth.userId,
+      expiresAt: new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000),
+    });
+
+    const [workspaceName, inviterName] = await Promise.all([
+      this.workspaces.workspaceName(workspaceId),
+      this.workspaces.userName(auth.userId),
+    ]);
+    await this.mailer.sendWorkspaceInvitation({
+      to: parsed.data.email,
+      workspaceName: workspaceName ?? "Focus",
+      inviterName: inviterName ?? "Un membre",
+      role: parsed.data.role,
+      token,
+      expiresDays: INVITATION_TTL_DAYS,
+    });
+
+    return this.toInvitation(row);
+  }
+
+  async listInvitations(
+    auth: AuthContext,
+    rawWorkspaceId: string,
+  ): Promise<WorkspaceInvitationListResponse> {
+    const workspaceId = await this.requireManager(auth, rawWorkspaceId);
+    const now = new Date();
+    return workspaceInvitationListResponseSchema.parse({
+      items: (await this.workspaces.listInvitations(workspaceId)).map((row) =>
+        this.toInvitation(row, now),
+      ),
+    });
+  }
+
+  async revokeInvitation(
+    auth: AuthContext,
+    rawWorkspaceId: string,
+    rawInvitationId: string,
+  ): Promise<void> {
+    const workspaceId = await this.requireManager(auth, rawWorkspaceId);
+    const invitationId = uuidSchema.safeParse(rawInvitationId);
+    if (!invitationId.success) {
+      throw new DomainError("workspace.invitation_not_found");
+    }
+    const revoked = await this.workspaces.revokeInvitation(workspaceId, invitationId.data);
+    if (!revoked) {
+      throw new DomainError("workspace.invitation_not_found");
+    }
+  }
+
+  // Acceptation : l'adresse du compte connecté doit être celle invitée. Le
+  // jeton n'est jamais réutilisable (usage unique) et expire.
+  async acceptInvitation(auth: AuthContext, rawBody: unknown): Promise<WorkspaceMember> {
+    const parsed = workspaceInvitationAcceptSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    const invitation = await this.workspaces.findInvitationByTokenHash(
+      hashToken(parsed.data.token),
+    );
+    if (invitation === undefined) {
+      throw new DomainError("workspace.invitation_not_found");
+    }
+    if (invitation.revokedAt !== null || invitation.acceptedAt !== null) {
+      throw new DomainError("workspace.invitation_not_found");
+    }
+    if (invitation.expiresAt.getTime() <= Date.now()) {
+      throw new DomainError("workspace.invitation_expired");
+    }
+
+    const email = await this.workspaces.userEmail(auth.userId);
+    if (email === undefined || email.toLowerCase() !== invitation.email.toLowerCase()) {
+      throw new DomainError("workspace.invitation_email_mismatch");
+    }
+    if (invitation.role === "OWNER") {
+      // Une invitation ne peut pas fabriquer un second propriétaire.
+      throw new DomainError("workspace.forbidden");
+    }
+
+    return this.workspaces.acceptInvitation(
+      invitation.id,
+      invitation.workspaceId,
+      auth.userId,
+      invitation.role,
+    );
+  }
+
+  async heartbeat(auth: AuthContext, rawWorkspaceId: string): Promise<void> {
+    const { workspaceId } = await this.requireMembership(auth, rawWorkspaceId);
+    await this.workspaces.touchPresence(workspaceId, auth.userId);
+  }
+
+  async listPresence(
+    auth: AuthContext,
+    rawWorkspaceId: string,
+  ): Promise<WorkspacePresenceListResponse> {
+    const { workspaceId } = await this.requireMembership(auth, rawWorkspaceId);
+    const now = Date.now();
+    return workspacePresenceListResponseSchema.parse({
+      items: (await this.workspaces.listPresence(workspaceId)).map((row) => ({
+        userId: row.userId,
+        displayName: row.displayName,
+        avatarUrl: row.avatarUrl,
+        lastSeenAt: row.lastSeenAt.toISOString(),
+        isOnline: now - row.lastSeenAt.getTime() < PRESENCE_ONLINE_MS,
+      })),
+    });
+  }
+
+  private toInvitation(row: InvitationRow, now = new Date()): WorkspaceInvitation {
+    return {
+      id: row.id,
+      email: row.email,
+      role: row.role === "OWNER" ? "ADMIN" : row.role,
+      status: invitationStatus(row, now),
+      expiresAt: row.expiresAt.toISOString(),
+      createdAt: row.createdAt.toISOString(),
+    };
   }
 }

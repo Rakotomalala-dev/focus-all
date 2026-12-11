@@ -14,6 +14,16 @@ export type Mailer = {
     readonly expiresMinutes: number;
   }) => Promise<void>;
   readonly sendAccountDeleted: (input: { readonly to: string }) => Promise<void>;
+  // RF-80 : invitation à un workspace partagé. Le jeton en clair n'existe que
+  // dans cet e-mail, jamais dans une réponse de l'API.
+  readonly sendWorkspaceInvitation: (input: {
+    readonly to: string;
+    readonly workspaceName: string;
+    readonly inviterName: string;
+    readonly role: string;
+    readonly token: string;
+    readonly expiresDays: number;
+  }) => Promise<void>;
   // RF-52 : résumé quotidien automatique (activé par l'utilisateur).
   readonly sendDailySummary: (input: {
     readonly to: string;
@@ -159,6 +169,29 @@ export class SmtpMailer implements Mailer {
         `Temps suivi : ${trackedMinutes} min`,
         "",
         "Retrouvez le détail dans Focus, onglet Statistiques.",
+      ].join("\n"),
+    );
+  }
+
+  async sendWorkspaceInvitation(input: {
+    to: string;
+    workspaceName: string;
+    inviterName: string;
+    role: string;
+    token: string;
+    expiresDays: number;
+  }): Promise<void> {
+    await this.send(
+      input.to,
+      `Invitation à l'espace « ${input.workspaceName} » sur Focus`,
+      [
+        `${input.inviterName} vous invite à rejoindre l'espace « ${input.workspaceName} » avec le rôle ${input.role}.`,
+        "",
+        `Code d'invitation, valable ${input.expiresDays} jours :`,
+        input.token,
+        "",
+        "Saisissez ce code dans Focus, écran Membres, pour rejoindre l'espace.",
+        "Si vous ne connaissez pas cette personne, ignorez cet e-mail.",
       ].join("\n"),
     );
   }

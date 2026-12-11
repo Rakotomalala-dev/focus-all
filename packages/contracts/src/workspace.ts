@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { workspaceRoleSchema } from "./auth";
-import { uuidSchema } from "./task";
+import { isoDateTimeSchema, uuidSchema } from "./task";
 
 // RF-80 : gestion des membres d'un workspace partagé. Le rôle `OWNER` n'est
 // jamais attribué par l'API : il vient du propriétaire créé avec l'espace.
@@ -29,3 +29,68 @@ export const workspaceMemberRoleUpdateSchema = z.object({
 });
 
 export type WorkspaceMemberRoleUpdate = z.output<typeof workspaceMemberRoleUpdateSchema>;
+
+// RF-80 : invitation par e-mail. Le jeton en clair ne vit que dans l'e-mail ;
+// l'API n'expose donc jamais que l'identifiant de l'invitation.
+export const workspaceInvitationStatusSchema = z.enum([
+  "PENDING",
+  "ACCEPTED",
+  "REVOKED",
+  "EXPIRED",
+]);
+
+export type WorkspaceInvitationStatus = z.output<typeof workspaceInvitationStatusSchema>;
+
+export const workspaceInvitationSchema = z.object({
+  id: uuidSchema,
+  email: z.string().email(),
+  role: assignableWorkspaceRoleSchema,
+  status: workspaceInvitationStatusSchema,
+  expiresAt: isoDateTimeSchema,
+  createdAt: isoDateTimeSchema,
+});
+
+export type WorkspaceInvitation = z.output<typeof workspaceInvitationSchema>;
+
+export const workspaceInvitationListResponseSchema = z.object({
+  items: z.array(workspaceInvitationSchema),
+});
+
+export type WorkspaceInvitationListResponse = z.output<
+  typeof workspaceInvitationListResponseSchema
+>;
+
+export const workspaceInvitationDraftSchema = z.object({
+  // L'adresse est normalisée : une même personne ne reçoit pas deux invitations
+  // pour la même casse différente.
+  email: z.string().trim().toLowerCase().email(),
+  role: assignableWorkspaceRoleSchema.default("MEMBER"),
+});
+
+export type WorkspaceInvitationDraft = z.output<typeof workspaceInvitationDraftSchema>;
+
+export const workspaceInvitationAcceptSchema = z.object({
+  token: z.string().min(20).max(200),
+});
+
+export type WorkspaceInvitationAccept = z.output<typeof workspaceInvitationAcceptSchema>;
+
+// RF-80 : présence légère. `isOnline` est calculé par le serveur à partir de
+// `lastSeenAt` ; le client n'envoie qu'un battement de cœur.
+export const workspacePresenceSchema = z.object({
+  userId: uuidSchema,
+  displayName: z.string().min(1).max(80),
+  avatarUrl: z.string().url().nullable(),
+  lastSeenAt: isoDateTimeSchema,
+  isOnline: z.boolean(),
+});
+
+export type WorkspacePresence = z.output<typeof workspacePresenceSchema>;
+
+export const workspacePresenceListResponseSchema = z.object({
+  items: z.array(workspacePresenceSchema),
+});
+
+export type WorkspacePresenceListResponse = z.output<
+  typeof workspacePresenceListResponseSchema
+>;

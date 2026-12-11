@@ -10,6 +10,7 @@ import { TimeTrackingModule } from "./modules/time-tracking/time-tracking.module
 import { TelemetryModule } from "./modules/telemetry/telemetry.module";
 import { AuthGuard } from "./modules/auth/auth.guard";
 import { AttachmentsModule } from "./modules/attachments/attachments.module";
+import { CommentsModule } from "./modules/comments/comments.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
@@ -29,6 +30,7 @@ import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
     DatabaseModule,
     AttachmentsModule,
     AuthModule,
+    CommentsModule,
     ExportsModule,
     FocusSessionsModule,
     HabitsModule,

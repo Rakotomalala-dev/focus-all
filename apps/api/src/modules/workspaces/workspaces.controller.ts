@@ -1,5 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch } from "@nestjs/common";
-import type { WorkspaceMember, WorkspaceMemberListResponse } from "@focus/contracts";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+} from "@nestjs/common";
+import type {
+  WorkspaceInvitation,
+  WorkspaceInvitationListResponse,
+  WorkspaceMember,
+  WorkspaceMemberListResponse,
+  WorkspacePresenceListResponse,
+} from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { WorkspacesService } from "./workspaces.service";
@@ -36,5 +52,61 @@ export class WorkspacesController {
     @Param("userId") userId: string,
   ): Promise<void> {
     return this.workspaces.removeMember(auth, id, userId);
+  }
+
+  // RF-80 : le code d'invitation s'accepte sans connaître l'espace, l'adresse
+  // du compte connecté doit correspondre à celle invitée. Déclaré avant les
+  // routes à paramètre pour rester lisible.
+  @Post("invitations/accept")
+  @HttpCode(201)
+  acceptInvitation(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: unknown,
+  ): Promise<WorkspaceMember> {
+    return this.workspaces.acceptInvitation(auth, body);
+  }
+
+  @Get(":id/invitations")
+  listInvitations(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+  ): Promise<WorkspaceInvitationListResponse> {
+    return this.workspaces.listInvitations(auth, id);
+  }
+
+  @Post(":id/invitations")
+  @HttpCode(201)
+  inviteMember(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<WorkspaceInvitation> {
+    return this.workspaces.inviteMember(auth, id, body);
+  }
+
+  @Delete(":id/invitations/:invitationId")
+  @HttpCode(204)
+  revokeInvitation(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Param("invitationId") invitationId: string,
+  ): Promise<void> {
+    return this.workspaces.revokeInvitation(auth, id, invitationId);
+  }
+
+  // RF-80 : présence. Un `VIEWER` peut signaler sa présence : ce n'est pas une
+  // écriture de donnée partagée.
+  @Post(":id/presence")
+  @HttpCode(204)
+  heartbeat(@CurrentAuth() auth: AuthContext, @Param("id") id: string): Promise<void> {
+    return this.workspaces.heartbeat(auth, id);
+  }
+
+  @Get(":id/presence")
+  listPresence(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+  ): Promise<WorkspacePresenceListResponse> {
+    return this.workspaces.listPresence(auth, id);
   }
 }

@@ -7,6 +7,7 @@ import type { ProjectRepository } from "../projects/project.repository";
 import { InMemoryReminderRepository } from "../reminders/reminder.repository";
 import { RemindersService } from "../reminders/reminders.service";
 import type { TagRepository } from "../tags/tag.repository";
+import type { WorkspaceRepository } from "../workspaces/workspace.repository";
 import { TasksService } from "./tasks.service";
 
 const CONTEXT: AuthContext = {
@@ -22,6 +23,8 @@ function createService(): TasksService {
     new RemindersService(new InMemoryReminderRepository(), {
       send: async () => undefined,
     }),
+    // RF-80 : l'assignation n'est pas exercée ici.
+    {} as WorkspaceRepository,
   );
 }
 

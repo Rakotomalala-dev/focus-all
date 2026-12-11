@@ -814,7 +814,12 @@ Codes applicatifs stables : `VALIDATION_ERROR`, `UNAUTHENTICATED`, `SESSION_EXPI
 | `GET` | `/workspaces/:id/members` | membres et rôles (RF-80) |
 | `PATCH` | `/workspaces/:id/members/:userId` | changement de rôle (RF-80) |
 | `DELETE` | `/workspaces/:id/members/:userId` | retrait d'un membre (RF-80) |
-| `POST` | `/workspaces/:id/invitations` | invitation (V1.3) |
+| `GET` | `/workspaces/:id/invitations` | invitations de l'espace, gestionnaires seuls (RF-80) |
+| `POST` | `/workspaces/:id/invitations` | invitation par e-mail, `OWNER`/`ADMIN` (RF-80) |
+| `DELETE` | `/workspaces/:id/invitations/:invitationId` | révocation d'une invitation (RF-80) |
+| `POST` | `/workspaces/invitations/accept` | acceptation par code, adresse du compte vérifiée (RF-80) |
+| `GET` | `/workspaces/:id/presence` | présence des membres, en ligne < 2 min (RF-80) |
+| `POST` | `/workspaces/:id/presence` | battement de cœur de présence (RF-80, 204) |
 | `GET` | `/projects` | projets du workspace (`?archived=false`) |
 | `POST` | `/projects` | création |
 | `GET` | `/projects/:id` | détail |
@@ -829,6 +834,10 @@ Codes applicatifs stables : `VALIDATION_ERROR`, `UNAUTHENTICATED`, `SESSION_EXPI
 | `POST` | `/tasks/:id/reopen` | réouverture |
 | `POST` | `/tasks/:id/move` | changement de projet/section/ordre |
 | `PUT` | `/tasks/:id/tags` | remplacement de l'ensemble des tags |
+| `PATCH` | `/tasks/:id` (`assigneeId`) | assignation à un membre du workspace (RF-80) |
+| `GET` | `/tasks/:id/comments` | commentaires d'une tâche (RF-80) |
+| `POST` | `/tasks/:id/comments` | ajout d'un commentaire, `VIEWER` refusé (RF-80) |
+| `DELETE` | `/tasks/:id/comments/:commentId` | suppression par l'auteur ou un gestionnaire (RF-80) |
 | `GET` | `/tags` | tags du workspace |
 | `POST` | `/tags` | création |
 | `PATCH` / `DELETE` | `/tags/:id` | mise à jour / suppression |
