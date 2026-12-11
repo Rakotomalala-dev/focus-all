@@ -1,11 +1,14 @@
-import { Body, Controller, HttpCode, Param, Post, Patch, Delete, Get, Query } from "@nestjs/common";
+import { Body, Controller, HttpCode, Param, Post, Patch, Delete, Get, Query, UseGuards } from "@nestjs/common";
 import type { FocusSession } from "@focus/contracts";
 import type { AuthContext } from "../auth/auth-context";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { Inject } from "@nestjs/common";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { FocusSessionsService } from "./focus-sessions.service";
 
+// RF-80 : un `VIEWER` ne crée ni ne modifie de session de focus.
 @Controller("focus-sessions")
+@UseGuards(WorkspaceWriteGuard)
 export class FocusSessionsController {
   constructor(@Inject(FocusSessionsService) private readonly service: FocusSessionsService) {}
 

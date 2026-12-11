@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  focusSessionListResponseSchema,
   habitListResponseSchema,
   projectSchema,
+  projectSectionListResponseSchema,
   savedViewListResponseSchema,
   savedViewSchema,
   tagListResponseSchema,
   tagSchema,
   taskSchema,
+  timeEntryListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberSchema,
 } from "@focus/contracts";
@@ -240,6 +243,87 @@ describe("Membres de workspace (RF-80)", () => {
     );
 
     expect(response.status).toBe(403);
+  });
+
+  it("refuse un VIEWER sur les sections de projet et ne crée rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/projects", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { name: "Projet sections" },
+    });
+    expect(created.status).toBe(201);
+    const project = projectSchema.parse(created.body);
+
+    const forbidden = await api.request(`/api/v1/projects/${project.id}/sections`, {
+      method: "POST",
+      authorization: await token(viewer),
+      body: { name: "Section lecture" },
+    });
+    expect(forbidden.status).toBe(403);
+
+    const list = await api.request(`/api/v1/projects/${project.id}/sections`, {
+      authorization: await token(owner),
+    });
+    expect(list.status).toBe(200);
+    expect(projectSectionListResponseSchema.parse(list.body).items).toHaveLength(0);
+  });
+
+  it("refuse un VIEWER sur le suivi du temps et n'enregistre rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+
+    const forbidden = await api.request("/api/v1/time-entries/manual", {
+      method: "POST",
+      authorization: await token(viewer),
+      body: { durationSeconds: 600, startedAt: new Date().toISOString() },
+    });
+    expect(forbidden.status).toBe(403);
+
+    const list = await api.request("/api/v1/time-entries", {
+      authorization: await token(owner),
+    });
+    expect(list.status).toBe(200);
+    expect(timeEntryListResponseSchema.parse(list.body).items).toHaveLength(0);
+  });
+
+  it("refuse un VIEWER sur les sessions de focus et n'enregistre rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+
+    const forbidden = await api.request("/api/v1/focus-sessions", {
+      method: "POST",
+      authorization: await token(viewer),
+      body: { plannedSeconds: 1500 },
+    });
+    expect(forbidden.status).toBe(403);
+
+    const list = await api.request("/api/v1/focus-sessions", {
+      authorization: await token(owner),
+    });
+    expect(list.status).toBe(200);
+    expect(focusSessionListResponseSchema.parse(list.body).items).toHaveLength(0);
+  });
+
+  it("refuse un VIEWER sur la mise à la corbeille et ne supprime rien", async () => {
+    const viewer = await api.addMember(owner.workspaceId, "VIEWER");
+    const created = await api.request("/api/v1/tasks", {
+      method: "POST",
+      authorization: await token(owner),
+      body: { title: "Pas à la corbeille" },
+    });
+    expect(created.status).toBe(201);
+    const task = taskSchema.parse(created.body);
+
+    const forbidden = await api.request(`/api/v1/tasks/${task.id}`, {
+      method: "DELETE",
+      authorization: await token(viewer),
+    });
+    expect(forbidden.status).toBe(403);
+
+    const reread = await api.request(`/api/v1/tasks/${task.id}`, {
+      authorization: await token(owner),
+    });
+    expect(reread.status).toBe(200);
+    expect(taskSchema.parse(reread.body).title).toBe("Pas à la corbeille");
   });
 
   it("laisse le propriétaire retirer un membre", async () => {

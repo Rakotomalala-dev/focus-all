@@ -1,11 +1,14 @@
-import { Body, Controller, Post, Get, Patch, Delete, Param, Query, HttpCode } from "@nestjs/common";
+import { Body, Controller, Post, Get, Patch, Delete, Param, Query, HttpCode, UseGuards } from "@nestjs/common";
 import type { TimeEntry, TimeEntryListResponse } from "@focus/contracts";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import type { AuthContext } from "../auth/auth-context";
 import { Inject } from "@nestjs/common";
+import { WorkspaceWriteGuard } from "../workspaces/workspace-write.guard";
 import { TimeTrackingService } from "./time-tracking.service";
 
+// RF-80 : un `VIEWER` lit le temps suivi mais n'en écrit pas.
 @Controller("time-entries")
+@UseGuards(WorkspaceWriteGuard)
 export class TimeEntryController {
   constructor(
     @Inject(TimeTrackingService) private readonly service: TimeTrackingService,
