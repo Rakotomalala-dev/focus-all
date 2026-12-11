@@ -17,7 +17,7 @@ export class HealthController {
   }
 
   @Get("ready")
-  readiness(): ReadinessReport {
+  readiness(): Promise<ReadinessReport> {
     return this.health.readiness();
   }
 }
