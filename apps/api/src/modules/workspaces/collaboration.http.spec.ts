@@ -5,6 +5,7 @@ import {
   taskSchema,
   workspaceInvitationListResponseSchema,
   workspaceInvitationSchema,
+  workspaceListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberSchema,
   workspacePresenceListResponseSchema,
@@ -52,6 +53,18 @@ describe("Collaboration (RF-80)", () => {
 
   afterAll(async () => {
     await api.close();
+  });
+
+  it("liste les espaces de l'utilisateur et marque l'espace courant", async () => {
+    const response = await api.request("/api/v1/workspaces", {
+      authorization: await token(owner),
+    });
+
+    expect(response.status).toBe(200);
+    const list = workspaceListResponseSchema.parse(response.body);
+    const current = list.items.find((item) => item.id === owner.workspaceId);
+    expect(current?.isCurrent).toBe(true);
+    expect(current?.role).toBe("OWNER");
   });
 
   it("invite par e-mail, accepte le code et ajoute le membre", async () => {

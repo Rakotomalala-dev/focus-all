@@ -5,11 +5,13 @@ import {
   workspaceInvitationAcceptSchema,
   workspaceInvitationDraftSchema,
   workspaceInvitationListResponseSchema,
+  workspaceListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberRoleUpdateSchema,
   workspacePresenceListResponseSchema,
   type WorkspaceInvitation,
   type WorkspaceInvitationListResponse,
+  type WorkspaceListResponse,
   type WorkspaceMember,
   type WorkspaceMemberListResponse,
   type WorkspacePresenceListResponse,
@@ -86,6 +88,19 @@ export class WorkspacesService {
       throw new DomainError("workspace.member_not_found");
     }
     return member;
+  }
+
+  // RF-80 : le client a besoin de savoir sur quel espace il écrit.
+  async listWorkspaces(auth: AuthContext): Promise<WorkspaceListResponse> {
+    const rows = await this.workspaces.listForUser(auth.userId);
+    return workspaceListResponseSchema.parse({
+      items: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        role: row.role,
+        isCurrent: row.id === auth.workspaceId,
+      })),
+    });
   }
 
   async listMembers(

@@ -954,6 +954,58 @@
       "estimated": "Charge estimée"
     }
   },
+  "collaboration": {
+    "members": {
+      "title": "Membres",
+      "open": "Gérer les membres",
+      "listTitle": "Membres et rôles",
+      "loading": "Chargement des membres…",
+      "error": "Les membres n'ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "empty": "Aucun membre à afficher."
+    },
+    "roles": {
+      "OWNER": "Propriétaire",
+      "ADMIN": "Administrateur",
+      "MEMBER": "Membre",
+      "VIEWER": "Lecture seule"
+    },
+    "invite": {
+      "title": "Inviter par e-mail",
+      "hint": "La personne reçoit un code valable sept jours.",
+      "email": "Adresse e-mail",
+      "role": "Rôle",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée."
+    },
+    "invitations": {
+      "title": "Invitations en cours",
+      "empty": "Aucune invitation en attente.",
+      "revoke": "Révoquer",
+      "status": {
+        "PENDING": "En attente",
+        "ACCEPTED": "Acceptée",
+        "REVOKED": "Révoquée",
+        "EXPIRED": "Expirée"
+      }
+    },
+    "accept": {
+      "title": "Rejoindre un espace",
+      "hint": "Saisissez le code reçu par e-mail.",
+      "code": "Code d'invitation",
+      "submit": "Rejoindre",
+      "success": "Vous avez rejoint l'espace."
+    },
+    "comments": {
+      "title": "Commentaires",
+      "loading": "Chargement des commentaires…",
+      "retry": "Réessayer",
+      "empty": "Aucun commentaire pour le moment.",
+      "placeholder": "Écrire un commentaire",
+      "submit": "Publier",
+      "delete": "Supprimer"
+    }
+  },
   "errors": {
     "network": "Connexion impossible. Vérifiez votre réseau puis réessayez.",
     "unknown": "Une erreur inattendue est survenue. Réessayez dans un instant.",

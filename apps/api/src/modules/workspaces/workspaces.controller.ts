@@ -12,6 +12,7 @@ import {
 import type {
   WorkspaceInvitation,
   WorkspaceInvitationListResponse,
+  WorkspaceListResponse,
   WorkspaceMember,
   WorkspaceMemberListResponse,
   WorkspacePresenceListResponse,
@@ -25,6 +26,11 @@ import { WorkspacesService } from "./workspaces.service";
 @Controller("workspaces")
 export class WorkspacesController {
   constructor(@Inject(WorkspacesService) private readonly workspaces: WorkspacesService) {}
+
+  @Get()
+  listWorkspaces(@CurrentAuth() auth: AuthContext): Promise<WorkspaceListResponse> {
+    return this.workspaces.listWorkspaces(auth);
+  }
 
   @Get(":id/members")
   listMembers(

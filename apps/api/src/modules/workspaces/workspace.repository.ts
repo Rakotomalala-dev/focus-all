@@ -35,6 +35,10 @@ export type InvitationDraft = {
 };
 
 export interface WorkspaceRepository {
+  // Espaces dont l'utilisateur est membre, avec son rôle.
+  listForUser(
+    userId: string,
+  ): Promise<readonly { id: string; name: string; role: WorkspaceMember["role"] }[]>;
   roleOf(workspaceId: string, userId: string): Promise<WorkspaceMember["role"] | undefined>;
   listMembers(workspaceId: string): Promise<readonly WorkspaceMember[]>;
   findMember(workspaceId: string, userId: string): Promise<WorkspaceMember | undefined>;

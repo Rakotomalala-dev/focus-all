@@ -25,6 +25,12 @@ vi.mock("./TaskAttachments", () => ({
   TaskAttachments: () => null,
 }));
 
+// Les commentaires ont leur écran et leur spec : le détail n'a pas à monter
+// leur requête TanStack ici.
+vi.mock("../../collaboration", () => ({
+  TaskComments: () => null,
+}));
+
 vi.mock("../../projects/api/use-projects", () => ({
   useProjects: () => ({ status: "success", data: [] }),
   useProjectSections: () => ({ status: "success", data: [] }),

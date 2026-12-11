@@ -30,6 +30,23 @@ export const workspaceMemberRoleUpdateSchema = z.object({
 
 export type WorkspaceMemberRoleUpdate = z.output<typeof workspaceMemberRoleUpdateSchema>;
 
+// RF-80 : espaces auxquels l'utilisateur appartient. `isCurrent` désigne celui
+// du jeton, donc celui que l'application affiche.
+export const workspaceSummarySchema = z.object({
+  id: uuidSchema,
+  name: z.string().min(1).max(120),
+  role: workspaceRoleSchema,
+  isCurrent: z.boolean(),
+});
+
+export type WorkspaceSummary = z.output<typeof workspaceSummarySchema>;
+
+export const workspaceListResponseSchema = z.object({
+  items: z.array(workspaceSummarySchema),
+});
+
+export type WorkspaceListResponse = z.output<typeof workspaceListResponseSchema>;
+
 // RF-80 : invitation par e-mail. Le jeton en clair ne vit que dans l'e-mail ;
 // l'API n'expose donc jamais que l'identifiant de l'invitation.
 export const workspaceInvitationStatusSchema = z.enum([

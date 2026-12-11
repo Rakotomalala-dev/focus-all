@@ -954,6 +954,58 @@
       "estimated": "Estimated load"
     }
   },
+  "collaboration": {
+    "members": {
+      "title": "Members",
+      "open": "Manage members",
+      "listTitle": "Members and roles",
+      "loading": "Loading members…",
+      "error": "Members could not be loaded.",
+      "retry": "Try again",
+      "empty": "No member to show."
+    },
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Administrator",
+      "MEMBER": "Member",
+      "VIEWER": "Viewer"
+    },
+    "invite": {
+      "title": "Invite by e-mail",
+      "hint": "The person receives a code that is valid for seven days.",
+      "email": "E-mail address",
+      "role": "Role",
+      "submit": "Send invitation",
+      "sent": "Invitation sent."
+    },
+    "invitations": {
+      "title": "Pending invitations",
+      "empty": "No pending invitation.",
+      "revoke": "Revoke",
+      "status": {
+        "PENDING": "Pending",
+        "ACCEPTED": "Accepted",
+        "REVOKED": "Revoked",
+        "EXPIRED": "Expired"
+      }
+    },
+    "accept": {
+      "title": "Join a workspace",
+      "hint": "Enter the code you received by e-mail.",
+      "code": "Invitation code",
+      "submit": "Join",
+      "success": "You joined the workspace."
+    },
+    "comments": {
+      "title": "Comments",
+      "loading": "Loading comments…",
+      "retry": "Try again",
+      "empty": "No comment yet.",
+      "placeholder": "Write a comment",
+      "submit": "Post",
+      "delete": "Delete"
+    }
+  },
   "errors": {
     "network": "Connection failed. Check your network and try again.",
     "unknown": "An unexpected error occurred. Try again in a moment.",

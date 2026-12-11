@@ -809,7 +809,7 @@ Codes applicatifs stables : `VALIDATION_ERROR`, `UNAUTHENTICATED`, `SESSION_EXPI
 | `GET` | `/me/export/:id` | statut du job et lien signé quand `READY` |
 | `GET` | `/me/export/:id/download` | téléchargement par jeton signé, valable 24 h |
 | `POST` | `/telemetry/events` | événement anonyme, ignoré sans consentement (204) |
-| `GET` | `/workspaces` | liste des workspaces de l'utilisateur |
+| `GET` | `/workspaces` | espaces de l'utilisateur, `isCurrent` désigne celui du jeton (RF-80) |
 | `GET` | `/workspaces/:id` | détail + membres |
 | `GET` | `/workspaces/:id/members` | membres et rôles (RF-80) |
 | `PATCH` | `/workspaces/:id/members/:userId` | changement de rôle (RF-80) |

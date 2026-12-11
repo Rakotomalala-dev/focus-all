@@ -397,6 +397,16 @@ export function SettingsScreen() {
           ) : null}
         </Section>
 
+        <Section title={t("collaboration.members.title")}>
+          <Action
+            label={t("collaboration.members.open")}
+            pending={false}
+            onPress={() => {
+              router.push("/members");
+            }}
+          />
+        </Section>
+
         <Section title={t("settings.import.title")}>
           <ImportSection />
         </Section>

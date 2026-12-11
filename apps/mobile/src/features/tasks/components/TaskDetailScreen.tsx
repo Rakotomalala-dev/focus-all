@@ -27,6 +27,7 @@ import {
 } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import type { TaskPatchInput } from "../../../data/tasks/task-repository";
+import { TaskComments } from "../../collaboration";
 import { useProjectSections, useProjects } from "../../projects/api/use-projects";
 import { useEnsureTags, useTags } from "../../tags/api/use-tags";
 import {
@@ -402,6 +403,10 @@ function TaskEditForm({ task }: { readonly task: Task }) {
 
         <Section title={t("tasks.detail.attachments.title")}>
           <TaskAttachments taskId={task.id} />
+        </Section>
+
+        <Section title={t("collaboration.comments.title")}>
+          <TaskComments taskId={task.id} />
         </Section>
 
         <Section title={t("tasks.detail.fields.status")}>

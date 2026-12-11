@@ -74,6 +74,21 @@ function toInvitation(row: {
 export class PrismaWorkspaceRepository implements WorkspaceRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
+  async listForUser(
+    userId: string,
+  ): Promise<readonly { id: string; name: string; role: WorkspaceMember["role"] }[]> {
+    const rows = await this.prisma.workspaceMember.findMany({
+      where: { userId },
+      orderBy: { joinedAt: "asc" },
+      select: { role: true, workspace: { select: { id: true, name: true } } },
+    });
+    return rows.map((row) => ({
+      id: row.workspace.id,
+      name: row.workspace.name,
+      role: row.role,
+    }));
+  }
+
   async roleOf(
     workspaceId: string,
     userId: string,
