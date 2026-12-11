@@ -17,6 +17,10 @@ import {
 } from "../../src/modules/auth/google-oauth.client";
 import { NotificationsService } from "../../src/modules/notifications/notifications.service";
 import { StatsService } from "../../src/modules/stats/stats.service";
+import {
+  DATABASE_PROBE,
+  type DatabaseProbe,
+} from "../../src/modules/health/health.service";
 import { APP_ENV } from "../../src/config/app-config.module";
 import type { Env } from "../../src/config/env.schema";
 import { HTTP_BODY_LIMIT_BYTES, applyHttpConfig } from "../../src/config/http";
@@ -198,6 +202,8 @@ export type TestApiOptions = {
   readonly googleProfile?: GoogleProfile;
   /** Code d'autorisation accepté par le faux fournisseur. */
   readonly googleCode?: string;
+  /** Sonde de readiness remplacée : cas « base en panne » (doc 03 §2.6). */
+  readonly databaseProbe?: DatabaseProbe;
 };
 
 export async function startTestApi(options: TestApiOptions = {}): Promise<TestApi> {
@@ -234,12 +240,15 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
   };
   // Même module que la production, avec les ports e-mail et Google remplacés :
   // aucun envoi réel et le jeton du lien reste lisible par le test.
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MAILER)
     .useValue(mailbox)
     .overrideProvider(GOOGLE_OAUTH_CLIENT)
-    .useValue(googleClient)
-    .compile();
+    .useValue(googleClient);
+  if (options.databaseProbe !== undefined) {
+    builder.overrideProvider(DATABASE_PROBE).useValue(options.databaseProbe);
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter({ bodyLimit: HTTP_BODY_LIMIT_BYTES }), {
     logger: ["error"],
   });

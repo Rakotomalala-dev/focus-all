@@ -241,7 +241,7 @@ pnpm typecheck && pnpm lint && pnpm test
 curl -s http://localhost:4000/health/ready | jq
 ```
 
-Attendu : `{"status":"ok","checks":{"database":"up","redis":"not_configured"}}`. La sonde interroge réellement PostgreSQL (`SELECT 1`, délai maximum 2 s) : une base injoignable donne `status: "degraded"` et `database: "down"`, sans faire échouer la requête. Redis n'a pas encore de module branché, donc il reste `not_configured` plutôt que faussement `up`.
+Attendu : `200` et `{"status":"ok","checks":{"database":"up","redis":"not_configured"}}`. La sonde interroge réellement PostgreSQL (`SELECT 1`, délai maximum 2 s) : une base injoignable donne `503` et `{"status":"degraded","checks":{"database":"down"}}`, pour qu'un orchestrateur retire l'instance du trafic. La liveness `/health` reste `200`. Redis n'a pas encore de module branché, donc il reste `not_configured` plutôt que faussement `up`.
 
 ### 2.7 Contrats partagés (`packages/contracts`)
 
