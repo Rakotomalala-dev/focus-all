@@ -620,6 +620,8 @@ pnpm --filter @focus/api prisma:generate
 | Données | Toute migration de données est accompagnée d'un script de vérification idempotent |
 | Prod | `prisma migrate deploy` uniquement, jamais `migrate dev` |
 
+**État au 11 décembre 2026 :** les 16 migrations sont appliquées sur la base cible Neon (`neondb`), y compris `20261211171637_add_collaboration`. La sauvegarde `pg_dump` a été prise hors dépôt avant l'application. `prisma migrate status` répond « Database schema is up to date! » et les volumes n'ont pas changé (42 comptes, 109 tâches, 41 espaces).
+
 ### 5.3 Requêtes et performance
 
 - `select` explicite en liste : jamais `include: { tasks: true }` non borné.
