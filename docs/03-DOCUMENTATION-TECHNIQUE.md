@@ -1025,6 +1025,8 @@ Deuxième passage, après bornage des vues (2026-12-08) : **Aujourd'hui 54 ms**,
 
 Troisième passage, après stabilisation de la recherche (2026-12-08) : **les 12 cibles passent, sur trois exécutions consécutives** (code de sortie 0 à chaque fois). Dernière mesure : Aujourd'hui 51 ms, À venir 5 ms, Kanban 72 ms, détail 8 ms, liste 50 ms, recherche sélective 128 ms, **recherche large 98 ms**, écritures 15 à 19 ms, push → pull 24 ms.
 
+Quatrième passage, sur le banc de RF-80 (2026-12-10, PostgreSQL 18 local, 10 000 tâches, sortie de `perf:p95` code 0) : liste paginée p95 24,5 ms, détail 3,1 ms, Aujourd'hui 49,7 ms, À venir 6,6 ms, Kanban 53,1 ms, projets + tags 6,6 ms, création 16,5 ms, mise à jour 16,4 ms, complétion 12,0 ms, recherche sélective 35,3 ms, recherche large 33,6 ms, push → pull 23,7 ms. Les douze mesures sont sous leur seuil.
+
 La recherche large `tache` auparavant mesurée à 209 ms, 2 249 ms puis 136 ms est stable : 88 ms, 68 ms et 98 ms. La cause était la pré-sélection de **tous** les ids (`SELECT "id" ... @@ plainto_tsquery`, ~10 000 lignes) puis un `id IN (...)` de 10 000 valeurs : le plan et la compilation JIT changeaient d'une exécution à l'autre. La page est maintenant calculée en SQL, filtres, tri et curseur compris, et ne rend que `limit + 1` ids (`searchPageIds`, `apps/api/src/modules/tasks/prisma-task.repository.ts`). `tasks.organization.http.spec.ts` couvre recherche + filtre de statut + tri + curseur (`RF-27 — recherche filtrée et paginée`). Un test de parité (`tasks.search-parity.http.spec.ts`) compare, dans un même workspace où le jeton est présent partout, la traversée paginée avec et sans `q` pour les cinq tris et les filtres statut/priorité/échéance/inbox/includeCompleted/projet/tags : toute divergence de filtre, d'ordre ou de curseur entre SQL et Prisma casse l'égalité des ids.
 
 Il ne couvre pas RNF-01 (trace de démarrage Android), RNF-02 (Lighthouse CI), RNF-07 (fps de défilement), RNF-08 (taille APK produite par EAS) ni RNF-09 (mémoire, profilage natif) : ces mesures exigent un appareil, un build ou un profileur, pas une latence serveur. Le rapport les liste à chaque exécution pour qu'aucun de ces seuils ne passe pour vérifié. La cible k6 de la doc 02 reste à écrire pour la charge soutenue sur `/sync/pull` et `/tasks`.
@@ -1200,6 +1202,15 @@ Interdits dans les logs : tokens, mots de passe, corps de requête complet, e-ma
 | **Dépendances** | Renovate hebdomadaire, `pnpm audit` bloquant, revue des changements majeurs |
 | **Incident** | Journal d'incident, post-mortem sans blâme sous 5 jours ouvrés |
 | **Données personnelles** | Registre de traitement, sous-traitants listés, export/suppression à la demande (doc 02 RF-71/RF-72) |
+
+### 12.1 État de `pnpm audit --prod` (2026-12-10)
+
+`pnpm audit --prod` sort encore des vulnérabilités critiques :
+
+- `@fastify/middie` < 9.3.8, tiré par `@nestjs/platform-fastify` (fastify 4.28.1). Les correctifs n'existent qu'en 9.3.8+, qui exige fastify 5 : la dépendance ne peut donc pas être corrigée sans passer à Nest 11. Le risque réel est nul ici : l'API n'appelle jamais `app.use`, donc Nest ne charge pas le plugin middie — vérifié par `code_search` sur `apps/api/src`. Une tentative d'override en `^9.4.0` a été annulée : elle casse le démarrage (`expected '5.x' fastify version, '4.28.1' is installed`).
+- `tar` et `cross-spawn` (3 critiques, 56 hautes), tirés par `expo > @expo/cli` : outillage de build mobile, absent du bundle livré.
+
+Traiter ces points demande une montée Nest 11 / fastify 5 et une mise à jour d'Expo, hors du périmètre de RF-80.
 
 ---
 
