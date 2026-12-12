@@ -14,6 +14,37 @@ const PROJECT_ID = "0192a000-0000-7000-8000-000000000003";
 const DEMO_EMAIL = process.env.SEED_EMAIL ?? "demo@focus.local";
 const DEMO_PASSWORD = process.env.SEED_PASSWORD ?? "focus-dev-password";
 
+// Deux comptes de dev, chacun dans SON propre espace personnel : la connexion
+// place le jeton dans le workspace `isPersonal` de l'utilisateur, donc un compte
+// qui n'en a pas se retrouve dans un espace partagé et voit les tâches des
+// autres. Chaque compte a donc son workspace, son projet et ses trois tâches.
+const MEMBERS = [
+  {
+    id: "0192a000-0000-7000-8000-000000000021",
+    email: process.env.SEED_SARA_EMAIL ?? "sara@focus.local",
+    displayName: "Sara",
+    workspaceId: "0192a000-0000-7000-8000-000000000031",
+    projectId: "0192a000-0000-7000-8000-000000000032",
+    taskIds: [
+      "0192a000-0000-7000-8000-000000000033",
+      "0192a000-0000-7000-8000-000000000034",
+      "0192a000-0000-7000-8000-000000000035",
+    ],
+  },
+  {
+    id: "0192a000-0000-7000-8000-000000000022",
+    email: process.env.SEED_LEA_EMAIL ?? "lea@focus.local",
+    displayName: "Léa",
+    workspaceId: "0192a000-0000-7000-8000-000000000041",
+    projectId: "0192a000-0000-7000-8000-000000000042",
+    taskIds: [
+      "0192a000-0000-7000-8000-000000000043",
+      "0192a000-0000-7000-8000-000000000044",
+      "0192a000-0000-7000-8000-000000000045",
+    ],
+  },
+];
+
 const TASKS = [
   {
     id: "0192a000-0000-7000-8000-000000000011",
@@ -53,6 +84,25 @@ async function main() {
     },
   });
 
+  for (const member of MEMBERS) {
+    await prisma.user.upsert({
+      where: { id: member.id },
+      // Le mot de passe est réappliqué : après un changement de
+      // `SEED_PASSWORD`, le compte documenté reste utilisable.
+      update: {
+        email: member.email,
+        displayName: member.displayName,
+        passwordHash,
+      },
+      create: {
+        id: member.id,
+        email: member.email,
+        passwordHash,
+        displayName: member.displayName,
+      },
+    });
+  }
+
   await prisma.workspace.upsert({
     where: { id: WORKSPACE_ID },
     update: {},
@@ -68,6 +118,12 @@ async function main() {
     where: { workspaceId_userId: { workspaceId: WORKSPACE_ID, userId: USER_ID } },
     update: { role: "OWNER" },
     create: { workspaceId: WORKSPACE_ID, userId: USER_ID, role: "OWNER" },
+  });
+
+  // Retire un éventuel accès au workspace de démo : un membre partagé verrait
+  // les tâches de démo, et la connexion pourrait le placer dans cet espace.
+  await prisma.workspaceMember.deleteMany({
+    where: { workspaceId: WORKSPACE_ID, userId: { in: MEMBERS.map((member) => member.id) } },
   });
 
   await prisma.project.upsert({
@@ -97,8 +153,63 @@ async function main() {
     });
   }
 
+  // Espace personnel de chaque compte de dev : propriétaire unique, donc aucune
+  // autre personne ne peut lire ni modifier ses tâches (le workspace du jeton
+  // vient de la base, jamais du client).
+  for (const member of MEMBERS) {
+    await prisma.workspace.upsert({
+      where: { id: member.workspaceId },
+      update: { name: `Espace de ${member.displayName}`, ownerId: member.id, isPersonal: true },
+      create: {
+        id: member.workspaceId,
+        name: `Espace de ${member.displayName}`,
+        ownerId: member.id,
+        isPersonal: true,
+      },
+    });
+
+    await prisma.workspaceMember.upsert({
+      where: {
+        workspaceId_userId: { workspaceId: member.workspaceId, userId: member.id },
+      },
+      update: { role: "OWNER" },
+      create: { workspaceId: member.workspaceId, userId: member.id, role: "OWNER" },
+    });
+
+    await prisma.project.upsert({
+      where: { id: member.projectId },
+      update: {},
+      create: {
+        id: member.projectId,
+        workspaceId: member.workspaceId,
+        name: "Inbox",
+        color: "blue",
+      },
+    });
+
+    for (const [index, task] of TASKS.entries()) {
+      const taskId = member.taskIds[index];
+      if (taskId === undefined) {
+        throw new Error(`Identifiant de tâche manquant pour ${member.email}`);
+      }
+      await prisma.task.upsert({
+        where: { id: taskId },
+        update: {},
+        create: {
+          id: taskId,
+          workspaceId: member.workspaceId,
+          projectId: member.projectId,
+          title: task.title,
+          sortOrder: task.sortOrder,
+          tagIds: [],
+          createdBy: member.id,
+        },
+      });
+    }
+  }
+
   process.stdout.write(
-    `Seed terminé : ${DEMO_EMAIL} / workspace ${WORKSPACE_ID} / ${TASKS.length} tâches.\n`,
+    `Seed terminé : ${[DEMO_EMAIL, ...MEMBERS.map((member) => member.email)].join(", ")} — un espace personnel chacun, ${String(TASKS.length)} tâches par espace.\n`,
   );
 }
 

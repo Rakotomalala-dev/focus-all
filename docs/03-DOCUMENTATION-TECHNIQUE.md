@@ -213,7 +213,11 @@ Le seed M0 est volontairement minimal et idempotent :
 
 | Compte | Mot de passe | Contenu |
 |---|---|---|
-| `demo@focus.local` | `focus-dev-password` | 1 workspace personnel, 1 projet, 3 tâches |
+| `demo@focus.local` | `focus-dev-password` | Espace personnel (propriétaire), 1 projet, 3 tâches |
+| `sara@focus.local` | `focus-dev-password` | Espace personnel (propriétaire), 1 projet, 3 tâches |
+| `lea@focus.local` | `focus-dev-password` | Espace personnel (propriétaire), 1 projet, 3 tâches |
+
+Chaque compte est seul dans son workspace, et la connexion délivre un jeton dont le `workspaceId` est le workspace personnel de l'utilisateur (doc 03 §6). Deux comptes ne partagent donc aucune tâche : c'est le comportement attendu d'un espace personnel. Pour tester le partage (RF-80), utiliser l'invitation depuis l'écran Membres plutôt que le seed.
 
 > Ces identifiants sont **strictement locaux**. Le seed reste minimal ; tags, rappels et récurrences se créent via l'API et sont couverts par les tests d'intégration.
 
