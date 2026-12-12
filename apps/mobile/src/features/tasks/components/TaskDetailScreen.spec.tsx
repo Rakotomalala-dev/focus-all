@@ -34,6 +34,8 @@ vi.mock("../../collaboration", () => ({
 vi.mock("../../projects/api/use-projects", () => ({
   useProjects: () => ({ status: "success", data: [] }),
   useProjectSections: () => ({ status: "success", data: [] }),
+  // RF-80 : aucun projet dans ce test, donc aucun membre à assigner.
+  useProjectMembers: () => ({ status: "success", data: { items: [], canManage: false } }),
 }));
 
 vi.mock("../../tags/api/use-tags", () => ({

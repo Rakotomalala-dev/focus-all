@@ -45,6 +45,31 @@ const MEMBERS = [
   },
 ];
 
+// Espace d'équipe pour exercer le partage d'un projet (RF-80) sans dépendre
+// d'un e-mail : chaque compte de dev y adhère, le projet est partagé avec des
+// rôles différents. Depuis l'écran Membres, un compte bascule vers cet espace.
+const TEAM_WORKSPACE_ID = "0192a000-0000-7000-8000-000000000050";
+const TEAM_PROJECT_ID = "0192a000-0000-7000-8000-000000000051";
+const TEAM_PROJECT_MEMBERS = [
+  { userId: USER_ID, role: "MANAGER" },
+  { userId: "0192a000-0000-7000-8000-000000000021", role: "MANAGER" },
+  { userId: "0192a000-0000-7000-8000-000000000022", role: "CONTRIBUTOR" },
+];
+const TEAM_TASKS = [
+  {
+    id: "0192a000-0000-7000-8000-000000000052",
+    title: "Préparer la page d'accueil",
+    sortOrder: "1.000000000000000",
+    assigneeId: "0192a000-0000-7000-8000-000000000021",
+  },
+  {
+    id: "0192a000-0000-7000-8000-000000000053",
+    title: "Relire les textes",
+    sortOrder: "2.000000000000000",
+    assigneeId: "0192a000-0000-7000-8000-000000000022",
+  },
+];
+
 const TASKS = [
   {
     id: "0192a000-0000-7000-8000-000000000011",
@@ -208,8 +233,76 @@ async function main() {
     }
   }
 
+  // Espace d'équipe : le partage de projet se voit sans invitation par e-mail.
+  await prisma.workspace.upsert({
+    where: { id: TEAM_WORKSPACE_ID },
+    update: { name: "Équipe Focus", ownerId: USER_ID, isPersonal: false },
+    create: {
+      id: TEAM_WORKSPACE_ID,
+      name: "Équipe Focus",
+      ownerId: USER_ID,
+      isPersonal: false,
+    },
+  });
+
+  await prisma.workspaceMember.upsert({
+    where: { workspaceId_userId: { workspaceId: TEAM_WORKSPACE_ID, userId: USER_ID } },
+    update: { role: "OWNER" },
+    create: { workspaceId: TEAM_WORKSPACE_ID, userId: USER_ID, role: "OWNER" },
+  });
+
+  for (const member of MEMBERS) {
+    await prisma.workspaceMember.upsert({
+      where: { workspaceId_userId: { workspaceId: TEAM_WORKSPACE_ID, userId: member.id } },
+      update: { role: "MEMBER" },
+      create: { workspaceId: TEAM_WORKSPACE_ID, userId: member.id, role: "MEMBER" },
+    });
+  }
+
+  await prisma.project.upsert({
+    where: { id: TEAM_PROJECT_ID },
+    update: {},
+    create: {
+      id: TEAM_PROJECT_ID,
+      workspaceId: TEAM_WORKSPACE_ID,
+      name: "Site vitrine",
+      color: "teal",
+      description: "Projet partagé de démonstration.",
+    },
+  });
+
+  for (const member of TEAM_PROJECT_MEMBERS) {
+    await prisma.projectMember.upsert({
+      where: { projectId_userId: { projectId: TEAM_PROJECT_ID, userId: member.userId } },
+      update: { role: member.role },
+      create: {
+        projectId: TEAM_PROJECT_ID,
+        userId: member.userId,
+        role: member.role,
+        addedById: USER_ID,
+      },
+    });
+  }
+
+  for (const task of TEAM_TASKS) {
+    await prisma.task.upsert({
+      where: { id: task.id },
+      update: {},
+      create: {
+        id: task.id,
+        workspaceId: TEAM_WORKSPACE_ID,
+        projectId: TEAM_PROJECT_ID,
+        title: task.title,
+        sortOrder: task.sortOrder,
+        tagIds: [],
+        createdBy: USER_ID,
+        assigneeId: task.assigneeId,
+      },
+    });
+  }
+
   process.stdout.write(
-    `Seed terminé : ${[DEMO_EMAIL, ...MEMBERS.map((member) => member.email)].join(", ")} — un espace personnel chacun, ${String(TASKS.length)} tâches par espace.\n`,
+    `Seed terminé : ${[DEMO_EMAIL, ...MEMBERS.map((member) => member.email)].join(", ")} — un espace personnel chacun, ${String(TASKS.length)} tâches par espace, plus l'espace d'équipe « Équipe Focus » et son projet partagé « Site vitrine ».\n`,
   );
 }
 

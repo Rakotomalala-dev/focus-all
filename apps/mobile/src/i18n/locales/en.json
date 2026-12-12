@@ -507,6 +507,22 @@
       "remove": "Delete the section",
       "confirmRemove": "Confirm"
     },
+    "sharing": {
+      "title": "Share the project",
+      "hint": "Only project members see and change its tasks.",
+      "loading": "Loading sharing…",
+      "retry": "Try again",
+      "empty": "Nobody else takes part in this project.",
+      "email": "Member email address",
+      "role": "Role",
+      "add": "Share",
+      "addHint": "The person must already belong to the workspace. Invite them from Members if needed.",
+      "remove": "Remove",
+      "roles": {
+        "MANAGER": "Manager",
+        "CONTRIBUTOR": "Contributor"
+      }
+    },
     "detail": {
       "title": "Edit project",
       "save": "Save",
@@ -676,8 +692,12 @@
         "tags": "Tags",
         "reminders": "Reminders",
         "reminderOffsets": "Reminders relative to the due date",
-        "section": "Section"
+        "section": "Section",
+        "assignee": "Assigned to"
       },
+      "assigneeNone": "Nobody",
+      "assigneeHint": "A project manager assigns the task to a project member.",
+      "assigneeNoProject": "Choose a project to assign the task.",
       "sectionNone": "No section",
       "inbox": "Inbox",
       "richTextHint": "Limited Markdown: **bold**, *italic*, - lists, - [ ] checkboxes, [link](url).",
@@ -995,6 +1015,12 @@
       "code": "Invitation code",
       "submit": "Join",
       "success": "You joined the workspace."
+    },
+    "workspaces": {
+      "title": "Workspaces",
+      "hint": "Switch to a shared workspace to see its projects.",
+      "switch": "Switch",
+      "current": "Current workspace"
     },
     "comments": {
       "title": "Comments",

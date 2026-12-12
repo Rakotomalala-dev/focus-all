@@ -10,6 +10,7 @@ import {
   useInviteMember,
   useMembers,
   useRevokeInvitation,
+  useSwitchWorkspace,
   useWorkspaces,
 } from "../api/use-collaboration";
 
@@ -102,6 +103,7 @@ export function MembersScreen() {
   const invite = useInviteMember(current?.id);
   const revoke = useRevokeInvitation(current?.id);
   const accept = useAcceptInvitation();
+  const switchSpace = useSwitchWorkspace();
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AssignableWorkspaceRole>("MEMBER");
@@ -192,6 +194,45 @@ export function MembersScreen() {
         {notice === null ? null : (
           <AppText accessibilityLiveRegion="polite">{notice}</AppText>
         )}
+
+        <Card title={t("collaboration.workspaces.title")}>
+          <AppText tone="muted">{t("collaboration.workspaces.hint")}</AppText>
+          {workspaces.data.map((item) => (
+            <View
+              key={item.id}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: theme.spacing.sm,
+                paddingVertical: theme.spacing.xs,
+              }}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText>{item.name}</AppText>
+                <AppText tone="muted">{t(`collaboration.roles.${item.role}`)}</AppText>
+              </View>
+              {item.isCurrent ? (
+                <AppText tone="muted">{t("collaboration.workspaces.current")}</AppText>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("collaboration.workspaces.switch")}: ${item.name}`}
+                  disabled={switchSpace.isPending}
+                  onPress={() => switchSpace.mutate(item.id)}
+                  style={{ minHeight: 44, justifyContent: "center" }}
+                >
+                  <AppText>{t("collaboration.workspaces.switch")}</AppText>
+                </Pressable>
+              )}
+            </View>
+          ))}
+          {switchSpace.isError ? (
+            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+              {t(appErrorMessageKey(switchSpace.error))}
+            </AppText>
+          ) : null}
+        </Card>
 
         <Card title={t("collaboration.members.listTitle")}>
           {members.status === "pending" ? (

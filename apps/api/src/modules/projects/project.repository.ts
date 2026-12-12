@@ -1,4 +1,21 @@
-import type { Project, ProjectDraft, ProjectSection } from "@focus/contracts";
+import type {
+  Project,
+  ProjectDraft,
+  ProjectMember,
+  ProjectRole,
+  ProjectSection,
+} from "@focus/contracts";
+
+// RF-80 : un membre de projet tel que stocké. Le port reste indépendant de
+// Prisma, comme le reste du module.
+export type ProjectMemberRow = {
+  readonly userId: string;
+  readonly email: string;
+  readonly displayName: string;
+  readonly avatarUrl: string | null;
+  readonly role: ProjectRole;
+  readonly addedAt: Date;
+};
 
 export type ProjectPatch = {
   readonly name?: string;
@@ -30,7 +47,30 @@ export interface ProjectRepository {
     workspaceId: string,
     actorId: string | undefined,
   ): Promise<ProjectCreateResult>;
-  list(workspaceId: string): Promise<readonly Project[]>;
+  // `visibleTo` limite la liste aux projets partagés avec ce compte ; absent,
+  // la liste couvre tout le workspace (propriétaire, administrateur, lecteur).
+  list(workspaceId: string, visibleTo?: string): Promise<readonly Project[]>;
+  listMemberProjectIds(workspaceId: string, userId: string): Promise<readonly string[]>;
+  findMemberRole(projectId: string, userId: string): Promise<ProjectRole | undefined>;
+  listMembers(projectId: string, workspaceId: string): Promise<readonly ProjectMember[]>;
+  findWorkspaceUserByEmail(
+    workspaceId: string,
+    email: string,
+  ): Promise<{ readonly userId: string } | undefined>;
+  upsertMember(input: {
+    readonly projectId: string;
+    readonly workspaceId: string;
+    readonly userId: string;
+    readonly role: ProjectRole;
+    readonly addedById: string | undefined;
+  }): Promise<ProjectMember | undefined>;
+  updateMemberRole(
+    projectId: string,
+    workspaceId: string,
+    userId: string,
+    role: ProjectRole,
+  ): Promise<ProjectMember | undefined>;
+  removeMember(projectId: string, workspaceId: string, userId: string): Promise<boolean>;
   findById(id: string, workspaceId: string): Promise<Project | undefined>;
   update(
     id: string,
@@ -45,7 +85,7 @@ export interface ProjectRepository {
     expectedVersion: number,
     actorId: string | undefined,
   ): Promise<ProjectMutationResult>;
-  listDeleted(workspaceId: string): Promise<readonly Project[]>;
+  listDeleted(workspaceId: string, visibleTo?: string): Promise<readonly Project[]>;
   restore(
     id: string,
     workspaceId: string,

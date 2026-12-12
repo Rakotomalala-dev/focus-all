@@ -17,11 +17,23 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ back: mocks.back }),
 }));
 
+// RF-80 : le bloc de partage a son propre rendu ; il est remplacé ici pour ne
+// pas charger toute la feature collaboration dans ce test.
+vi.mock("../../collaboration", () => ({ ProjectSharing: () => null }));
+
 vi.mock("../api/use-projects", () => ({
   useProjects: () => mocks.useProjects(),
   useUpdateProject: () => ({ ...mocks.updateResult, mutateAsync: mocks.updateMutateAsync }),
   useDeleteProject: () => ({ ...mocks.deleteResult, mutateAsync: mocks.deleteMutateAsync }),
   useProjectSections: () => ({ status: "success", data: [] }),
+  // RF-80 : le partage est rendu par ce test avec un seul gestionnaire.
+  useProjectMembers: () => ({
+    status: "success",
+    data: { items: [], canManage: true, refetch: vi.fn() },
+  }),
+  useAddProjectMember: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useUpdateProjectMemberRole: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useRemoveProjectMember: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useCreateProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useRenameProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useDeleteProjectSection: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),

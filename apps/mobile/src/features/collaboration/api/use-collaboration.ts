@@ -1,5 +1,6 @@
 import type { WorkspaceInvitationDraft } from "@focus/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { switchWorkspace } from "../../../data/auth/auth-service";
 import { taskCommentRepository } from "../../../data/comments/task-comment-repository-instance";
 import { workspaceRepository } from "../../../data/workspaces/workspace-repository-instance";
 
@@ -77,6 +78,18 @@ export function useAcceptInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (token: string) => workspaceRepository.accept(token),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: WORKSPACE_KEY });
+    },
+  });
+}
+
+// RF-80 : bascule vers un espace partagé. Le cache global est vidé par le
+// service d'auth, donc rien de l'ancien espace ne reste affiché.
+export function useSwitchWorkspace() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (workspaceId: string) => switchWorkspace(workspaceId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: WORKSPACE_KEY });
     },

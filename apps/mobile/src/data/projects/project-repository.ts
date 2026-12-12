@@ -1,6 +1,10 @@
 import {
   projectDraftSchema,
   projectListResponseSchema,
+  projectMemberDraftSchema,
+  projectMemberListResponseSchema,
+  projectMemberRoleUpdateSchema,
+  projectMemberSchema,
   projectSchema,
   projectSectionDraftSchema,
   projectSectionListResponseSchema,
@@ -8,6 +12,10 @@ import {
   projectUpdateSchema,
   type Project,
   type ProjectDraftInput,
+  type ProjectMember,
+  type ProjectMemberDraft,
+  type ProjectMemberListResponse,
+  type ProjectRole,
   type ProjectSection,
   type ProjectUpdate,
 } from "@focus/contracts";
@@ -29,6 +37,15 @@ export type ProjectRepository = {
   readonly createSection: (projectId: string, name: string) => Promise<ProjectSection>;
   readonly renameSection: (projectId: string, sectionId: string, name: string) => Promise<ProjectSection>;
   readonly removeSection: (projectId: string, sectionId: string) => Promise<void>;
+  // RF-80 : partage du projet, réservé aux gestionnaires du projet.
+  readonly members: (projectId: string) => Promise<ProjectMemberListResponse>;
+  readonly addMember: (projectId: string, draft: ProjectMemberDraft) => Promise<ProjectMember>;
+  readonly updateMemberRole: (
+    projectId: string,
+    userId: string,
+    role: ProjectRole,
+  ) => Promise<ProjectMember>;
+  readonly removeMember: (projectId: string, userId: string) => Promise<void>;
 };
 
 // 204 sans corps : le schéma vide évite un second chemin non validé.
@@ -90,5 +107,25 @@ export function createProjectRepository(http: HttpClient): ProjectRepository {
 
     removeSection: (projectId, sectionId) =>
       http.delete(`${PROJECTS_PATH}/${projectId}/sections/${sectionId}`, NO_CONTENT),
+
+    members: (projectId) =>
+      http.get(`${PROJECTS_PATH}/${projectId}/members`, projectMemberListResponseSchema),
+
+    addMember: (projectId, draft) =>
+      http.post(
+        `${PROJECTS_PATH}/${projectId}/members`,
+        projectMemberDraftSchema.parse(draft),
+        projectMemberSchema,
+      ),
+
+    updateMemberRole: (projectId, userId, role) =>
+      http.patch(
+        `${PROJECTS_PATH}/${projectId}/members/${userId}`,
+        projectMemberRoleUpdateSchema.parse({ role }),
+        projectMemberSchema,
+      ),
+
+    removeMember: (projectId, userId) =>
+      http.delete(`${PROJECTS_PATH}/${projectId}/members/${userId}`, NO_CONTENT),
   };
 }

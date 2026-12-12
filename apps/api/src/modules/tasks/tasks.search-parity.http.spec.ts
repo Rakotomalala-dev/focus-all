@@ -65,6 +65,11 @@ async function traversal(path: string): Promise<readonly string[]> {
 let projectId = "";
 let tagId = "";
 
+// Le montage enchaîne 17 appels HTTP (~3 s chacun sur une base distante) :
+// au-delà du plafond global de 60 s, le hook échoue sans qu'aucune assertion
+// ne soit en cause. Le délai reste borné pour garder une garde anti-blocage.
+const SETUP_TIMEOUT_MS = 240_000;
+
 beforeAll(async () => {
   api = await startTestApi();
   authorization = await api.bearerToken(await api.createWorkspace("search-parity"));
@@ -106,11 +111,11 @@ beforeAll(async () => {
   void gamma;
   void delta;
   void urgent;
-});
+}, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
   await api?.close();
-});
+}, SETUP_TIMEOUT_MS);
 
 const SORTS: readonly TaskSort[] = ["MANUAL", "DUE_DATE", "PRIORITY", "CREATED_AT", "TITLE"];
 

@@ -73,6 +73,15 @@ export async function signUp(input: RegisterInput): Promise<void> {
   await loadUser();
 }
 
+// RF-80 : la bascule d'espace change le `workspaceId` du jeton. Tous les caches
+// de l'ancien espace sont jetés, sinon l'écran montrerait encore ses tâches.
+export async function switchWorkspace(workspaceId: string): Promise<void> {
+  const tokens = await authApi.switchWorkspace({ workspaceId });
+  useSessionStore.getState().setTokens(tokens);
+  queryClient.clear();
+  await loadUser();
+}
+
 export async function signOut(): Promise<void> {
   const refreshToken = useSessionStore.getState().tokens?.refreshToken;
 

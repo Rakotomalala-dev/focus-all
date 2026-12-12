@@ -17,6 +17,7 @@ import {
   refreshInputSchema,
   registerInputSchema,
   sessionListResponseSchema,
+  switchWorkspaceInputSchema,
   type AuthTokens,
   type ConnectionListResponse,
   type LoginResult,
@@ -150,6 +151,30 @@ export class AuthService {
       refreshToken,
       expiresIn: this.accessTtlSeconds(),
     };
+  }
+
+  // RF-80 : sans bascule, une invitation acceptée resterait invisible — le
+  // jeton resterait sur l'espace personnel. L'adhésion est relue en base : le
+  // client ne peut pas choisir un espace où il n'est pas membre.
+  async switchWorkspace(
+    auth: AuthContext,
+    rawBody: unknown,
+    meta: SessionMeta = {},
+  ): Promise<AuthTokens> {
+    const parsed = switchWorkspaceInputSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+    const membership = await this.prisma.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: { workspaceId: parsed.data.workspaceId, userId: auth.userId },
+      },
+      select: { workspaceId: true },
+    });
+    if (membership === null) {
+      throw new DomainError("workspace.not_found");
+    }
+    return this.issueTokens(auth.userId, membership.workspaceId, meta);
   }
 
   async register(rawBody: unknown, meta: SessionMeta = {}): Promise<AuthTokens> {

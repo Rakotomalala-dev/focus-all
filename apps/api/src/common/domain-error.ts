@@ -25,6 +25,10 @@ type DomainErrorParams = {
   readonly "project.not_found": undefined;
   readonly "project.name_taken": undefined;
   readonly "project.archived": undefined;
+  readonly "project.forbidden": undefined;
+  readonly "project.member_not_found": undefined;
+  readonly "project.member_not_workspace_member": undefined;
+  readonly "project.member_self": undefined;
   readonly "project.section_not_found": undefined;
   readonly "tag.not_found": undefined;
   readonly "tag.name_taken": undefined;
@@ -110,6 +114,10 @@ const CATALOG: Readonly<
   "project.not_found": { code: "NOT_FOUND", status: 404 },
   "project.name_taken": { code: "REQUEST_REJECTED", status: 409 },
   "project.archived": { code: "REQUEST_REJECTED", status: 409 },
+  "project.forbidden": { code: "FORBIDDEN", status: 403 },
+  "project.member_not_found": { code: "NOT_FOUND", status: 404 },
+  "project.member_not_workspace_member": { code: "VALIDATION_FAILED", status: 400 },
+  "project.member_self": { code: "REQUEST_REJECTED", status: 409 },
   "project.section_not_found": { code: "NOT_FOUND", status: 404 },
   "tag.not_found": { code: "NOT_FOUND", status: 404 },
   "tag.name_taken": { code: "REQUEST_REJECTED", status: 409 },

@@ -85,6 +85,10 @@ export const taskSchema = taskDraftSchema.extend({
   // RF-80 : membre du workspace chargé de la tâche, ou `null` si personne.
   // Optionnel pour ne pas casser les producteurs qui n'ont pas encore le champ.
   assigneeId: uuidSchema.nullable().optional(),
+  // RF-80 : auteur de la tâche. Un membre ordinaire d'un workspace partagé ne
+  // voit dans l'Inbox que ses propres tâches ; le champ reste interne au
+  // journal de sync, qui ne le transporte pas.
+  createdBy: uuidSchema.nullable().optional(),
   status: taskStatusSchema,
   completedAt: isoDateTimeSchema.nullable(),
   // RF-31 : une tâche épinglée apparaît dans Aujourd'hui même sans échéance.

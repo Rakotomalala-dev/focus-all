@@ -45,6 +45,8 @@ vi.mock("../api/use-collaboration", () => ({
     isError: false,
     error: null,
   }),
+  // RF-80 : la bascule d'espace n'est pas exercée ici.
+  useSwitchWorkspace: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useAcceptInvitation: () => ({
     mutate: mocks.acceptMutate,
     isPending: false,

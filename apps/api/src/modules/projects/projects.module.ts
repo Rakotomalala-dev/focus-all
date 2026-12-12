@@ -9,6 +9,8 @@ import { ProjectsService } from "./projects.service";
   imports: [WorkspacesModule],
   controllers: [ProjectsController],
   providers: [ProjectsService, { provide: PROJECT_REPOSITORY, useClass: PrismaProjectRepository }],
-  exports: [PROJECT_REPOSITORY],
+  // Les tâches interrogent l'accès au projet via le service, jamais via le
+  // repository d'un autre module (R4).
+  exports: [PROJECT_REPOSITORY, ProjectsService],
 })
 export class ProjectsModule {}

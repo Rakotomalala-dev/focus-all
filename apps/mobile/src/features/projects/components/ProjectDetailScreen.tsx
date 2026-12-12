@@ -11,6 +11,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
+import { ProjectSharing } from "../../collaboration";
 import type { ProjectPatchInput } from "../../../data/projects/project-repository";
 import {
   useCreateProjectSection,
@@ -320,6 +321,11 @@ function ProjectEditForm({
               </View>
             )}
           />
+        </View>
+
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText tone="title">{t("projects.sharing.title")}</AppText>
+          <ProjectSharing projectId={project.id} />
         </View>
 
         <View style={{ gap: theme.spacing.sm }}>

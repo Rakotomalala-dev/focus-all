@@ -82,6 +82,11 @@ export type RefreshInput = z.output<typeof refreshInputSchema>;
 export const logoutInputSchema = refreshInputSchema;
 export type LogoutInput = z.output<typeof logoutInputSchema>;
 
+// RF-80 : bascule vers un espace partagé. Le serveur vérifie l'adhésion et
+// signe un nouveau jeton dont le `workspaceId` est l'espace choisi.
+export const switchWorkspaceInputSchema = z.object({ workspaceId: uuidSchema });
+export type SwitchWorkspaceInput = z.output<typeof switchWorkspaceInputSchema>;
+
 export const authTokensSchema = z.object({
   tokenType: z.literal("Bearer"),
   accessToken: z.string().min(1),

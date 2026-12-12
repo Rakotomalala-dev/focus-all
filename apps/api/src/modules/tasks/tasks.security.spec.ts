@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext } from "../auth/auth-context";
 import { DomainError } from "../../common/domain-error";
 import { InMemoryTaskRepository, type StoredTask } from "./task.repository";
+import type { ProjectsService } from "../projects/projects.service";
 import type { ProjectRepository } from "../projects/project.repository";
 import { InMemoryReminderRepository } from "../reminders/reminder.repository";
 import { RemindersService } from "../reminders/reminders.service";
@@ -61,7 +62,8 @@ function setup(): { service: TasksService; repository: InMemoryTaskRepository } 
       new RemindersService(new InMemoryReminderRepository(), {
         send: async () => undefined,
       }),
-      {} as WorkspaceRepository,
+      { roleOf: async () => undefined } as unknown as WorkspaceRepository,
+      {} as ProjectsService,
     ),
     repository,
   };

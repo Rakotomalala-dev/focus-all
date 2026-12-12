@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext } from "../auth/auth-context";
 import { DomainError } from "../../common/domain-error";
 import { InMemoryTaskRepository } from "./task.repository";
+import type { ProjectsService } from "../projects/projects.service";
 import type { ProjectRepository } from "../projects/project.repository";
 import { InMemoryReminderRepository } from "../reminders/reminder.repository";
 import { RemindersService } from "../reminders/reminders.service";
@@ -23,8 +24,10 @@ function createService(): TasksService {
     new RemindersService(new InMemoryReminderRepository(), {
       send: async () => undefined,
     }),
-    // RF-80 : l'assignation n'est pas exercée ici.
-    {} as WorkspaceRepository,
+    // RF-80 : l'assignation et la portée de projet ne sont pas exercées ici.
+    { roleOf: async () => undefined } as unknown as WorkspaceRepository,
+    // RF-80 : l'accès aux projets partagés n'est pas exercé ici.
+    {} as ProjectsService,
   );
 }
 

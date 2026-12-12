@@ -21,6 +21,7 @@ import { DomainError } from "../../common/domain-error";
 import { localDateIn } from "../../common/local-date";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
+import { ProjectsService } from "../projects/projects.service";
 import { PROJECT_REPOSITORY, type ProjectRepository } from "../projects/project.repository";
 import { RemindersService } from "../reminders/reminders.service";
 import { TAG_REPOSITORY, type TagRepository } from "../tags/tag.repository";
@@ -29,7 +30,7 @@ import {
   type WorkspaceRepository,
 } from "../workspaces/workspace.repository";
 import { assertRecurrenceRule, nextOccurrence } from "./recurrence";
-import { cursorOf, type MutationResult, type TaskCursor, type TaskFilters, type TaskPatch, type TaskRepository } from "./task.repository";
+import { cursorOf, type MutationResult, type TaskCursor, type TaskFilters, type TaskPatch, type TaskRepository, type TaskScope } from "./task.repository";
 import { TASK_REPOSITORY } from "./task.repository";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -106,7 +107,66 @@ export class TasksService {
     @Inject(RemindersService) private readonly reminders: RemindersService,
     // RF-80 : vérifier que l'assigné est bien membre de l'espace.
     @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
+    // RF-80 : l'accès aux tâches d'un projet suit l'accès au projet partagé.
+    @Inject(ProjectsService) private readonly projectAccess: ProjectsService,
   ) {}
+
+  // Portée d'un membre ordinaire : ses projets partagés + ses propres tâches
+  // d'Inbox. Les gestionnaires et les lecteurs du workspace gardent la vue
+  // complète.
+  private async scopeOf(auth: AuthContext): Promise<TaskScope | undefined> {
+    const role = await this.workspaces.roleOf(auth.workspaceId, auth.userId);
+    if (role !== "MEMBER") {
+      return undefined;
+    }
+    return {
+      projectIds: await this.projects.listMemberProjectIds(auth.workspaceId, auth.userId),
+      actorId: auth.userId,
+    };
+  }
+
+  private isOwnInboxTask(auth: AuthContext, task: Task): boolean {
+    return task.projectId === undefined &&
+      (task.createdBy === auth.userId || task.assigneeId === auth.userId);
+  }
+
+  // Un membre ordinaire ne lit que ce que le partage couvre : 404, jamais 403,
+  // pour ne pas révéler l'existence d'un projet non partagé.
+  private async assertReadable(auth: AuthContext, task: Task): Promise<void> {
+    const scope = await this.scopeOf(auth);
+    if (scope === undefined) {
+      return;
+    }
+    if (task.projectId === undefined ? !this.isOwnInboxTask(auth, task) : !scope.projectIds.includes(task.projectId)) {
+      throw new DomainError("task.not_found");
+    }
+  }
+
+  // Chargement pour une écriture : une seule résolution de portée par requête.
+  private async loadForWrite(auth: AuthContext, rawId: string): Promise<Task> {
+    const id = this.parseId(rawId);
+    const task = await this.tasks.findById(id, auth.workspaceId);
+    if (task === undefined) {
+      throw new DomainError("task.not_found");
+    }
+    const scope = await this.scopeOf(auth);
+    if (scope !== undefined) {
+      if (task.projectId === undefined) {
+        if (!this.isOwnInboxTask(auth, task)) {
+          throw new DomainError("task.not_found");
+        }
+      } else if (!scope.projectIds.includes(task.projectId)) {
+        throw new DomainError("task.not_found");
+      }
+    } else if (task.projectId !== undefined) {
+      try {
+        await this.projectAccess.requireProjectAccess(auth, task.projectId, "contribute");
+      } catch {
+        throw new DomainError("task.not_found");
+      }
+    }
+    return task;
+  }
 
   async create(auth: AuthContext, rawBody: unknown): Promise<Task> {
     const parsed = taskDraftSchema.safeParse(rawBody);
@@ -114,6 +174,10 @@ export class TasksService {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
     const draft = await this.validateDraft(auth, parsed.data);
+    // Créer dans un projet partagé exige d'y contribuer.
+    if (draft.projectId !== undefined) {
+      await this.projectAccess.requireProjectAccess(auth, draft.projectId, "contribute");
+    }
     const task = await this.tasks.create(draft, auth.workspaceId, { actorId: auth.userId });
     // RF-50 : les rappels de la nouvelle tâche sont planifiés immédiatement.
     await this.reminders.scheduleTask(task, {
@@ -207,6 +271,7 @@ export class TasksService {
     if (task === undefined) {
       throw new DomainError("task.not_found");
     }
+    await this.assertReadable(auth, task);
     return task;
   }
 
@@ -243,7 +308,7 @@ export class TasksService {
     if (!parsed.success) {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
-    const existing = await this.findById(auth, id);
+    const existing = await this.loadForWrite(auth, id);
     const { version, ...fields } = parsed.data;
     const expected = resolveExpectedVersion(version, ifMatch);
     const patch = await this.validateUpdate(auth, existing, fields);
@@ -399,14 +464,6 @@ export class TasksService {
       }
     }
 
-    // RF-80 : une tâche ne s'assigne qu'à un membre du même workspace.
-    if (patch.assigneeId !== undefined && patch.assigneeId !== null) {
-      const role = await this.workspaces.roleOf(auth.workspaceId, patch.assigneeId);
-      if (role === undefined) {
-        throw new DomainError("task.assignee_invalid");
-      }
-    }
-
     const projectId = patch.projectId === undefined ? existing.projectId : patch.projectId;
     if (projectId !== null && projectId !== undefined) {
       const project = await this.projects.findById(projectId, auth.workspaceId);
@@ -415,6 +472,27 @@ export class TasksService {
       }
       if (project.archivedAt !== null) {
         throw new DomainError("task.project_archived");
+      }
+      // RF-80 : déplacer une tâche vers un projet exige d'y contribuer.
+      if (patch.projectId !== undefined) {
+        await this.projectAccess.requireProjectAccess(auth, project.id, "contribute");
+      }
+    }
+
+    // RF-80 : seul le gestionnaire du projet (ou du workspace) assigne, et
+    // seulement une personne qui participe à ce projet.
+    if (patch.assigneeId !== undefined && patch.assigneeId !== null) {
+      if (projectId !== null && projectId !== undefined) {
+        await this.projectAccess.requireProjectAccess(auth, projectId, "manage");
+        const members = await this.projects.listMembers(projectId, auth.workspaceId);
+        if (!members.some((member) => member.userId === patch.assigneeId)) {
+          throw new DomainError("task.assignee_invalid");
+        }
+      } else {
+        const role = await this.workspaces.roleOf(auth.workspaceId, patch.assigneeId);
+        if (role === undefined) {
+          throw new DomainError("task.assignee_invalid");
+        }
       }
     }
 
@@ -450,6 +528,7 @@ export class TasksService {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
 
+    await this.loadForWrite(auth, id);
     const expected = resolveExpectedVersion(parsed.data.version, ifMatch);
     this.applyMutation(
       await this.tasks.remove(id, auth.workspaceId, expected.version, { actorId: auth.userId }),
@@ -459,7 +538,15 @@ export class TasksService {
   }
 
   async restore(auth: AuthContext, rawId: string): Promise<Task> {
-    const result = await this.tasks.restore(this.parseId(rawId), auth.workspaceId, {
+    const id = this.parseId(rawId);
+    const scope = await this.scopeOf(auth);
+    if (scope !== undefined) {
+      const deleted = await this.tasks.listDeleted(auth.workspaceId, scope);
+      if (!deleted.some((task) => task.id === id)) {
+        throw new DomainError("task.not_found");
+      }
+    }
+    const result = await this.tasks.restore(id, auth.workspaceId, {
       actorId: auth.userId,
     });
     if (result.status !== "ok") {
@@ -500,6 +587,7 @@ export class TasksService {
       auth.workspaceId,
       after === undefined ? { limit } : { limit, after },
       sort,
+      await this.scopeOf(auth),
     );
     const last = page.items.at(-1);
 
@@ -529,16 +617,18 @@ export class TasksService {
     if (project.archivedAt !== null) {
       throw new DomainError("task.project_archived");
     }
+    await this.projectAccess.requireProjectAccess(auth, project.id, "contribute");
     const moved = await this.tasks.emptyInbox(parsed.data.projectId, auth.workspaceId, {
       actorId: auth.userId,
-    });
+    }, await this.scopeOf(auth));
     return { moved };
   }
 
   async trash(auth: AuthContext): Promise<TrashResponse> {
+    const scope = await this.scopeOf(auth);
     const [tasks, projects] = await Promise.all([
-      this.tasks.listDeleted(auth.workspaceId),
-      this.projects.listDeleted(auth.workspaceId),
+      this.tasks.listDeleted(auth.workspaceId, scope),
+      this.projects.listDeleted(auth.workspaceId, scope === undefined ? undefined : scope.actorId),
     ]);
     return { tasks: [...tasks], projects: [...projects] };
   }

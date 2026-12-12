@@ -45,6 +45,13 @@ enum WorkspaceRole {
   VIEWER
 }
 
+// RF-80 : rôle d'un membre à l'intérieur d'un projet partagé. `MANAGER` gère
+// les membres et les assignations ; `CONTRIBUTOR` travaille sur les tâches.
+enum ProjectRole {
+  MANAGER
+  CONTRIBUTOR
+}
+
 enum WeekStart {
   MONDAY
   SUNDAY
@@ -154,6 +161,8 @@ model User {
   presences              WorkspacePresence[]
   comments               TaskComment[]
   assignedTasks          Task[]               @relation("TaskAssignee")
+  // RF-80 : projets partagés dont le compte est membre.
+  projectMemberships     ProjectMember[]
 
   @@index([deletedAt])
 }
@@ -322,9 +331,27 @@ model Project {
   workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   tasks     Task[]
   sections  ProjectSection[]
+  members   ProjectMember[]
 
   @@index([workspaceId, archivedAt])
   @@index([workspaceId, deletedAt])
+}
+
+// RF-80 : partage d'un projet avec d'autres membres du workspace. Le créateur
+// du projet en devient `MANAGER` ; les autres sont ajoutés par e-mail. Un
+// workspace `OWNER`/`ADMIN` garde l'accès à tous les projets sans ligne ici.
+model ProjectMember {
+  projectId   String      @db.Uuid
+  userId      String      @db.Uuid
+  role        ProjectRole @default(CONTRIBUTOR)
+  addedById   String?     @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
 }
 
 // RF-13 : sous-groupes nommés d'un projet (« À faire », « En attente client »).

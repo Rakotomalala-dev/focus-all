@@ -48,6 +48,7 @@ vi.mock("../../tags/api/use-tags", () => ({
 
 vi.mock("../../projects/api/use-projects", () => ({
   useProjects: () => ({ status: "success", data: [] }),
+  useProjectMembers: () => ({ status: "success", data: { items: [], canManage: false } }),
 }));
 
 const TASK: Task = {

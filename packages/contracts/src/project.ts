@@ -109,3 +109,46 @@ export const projectSectionListResponseSchema = z.object({
 });
 
 export type ProjectSectionListResponse = z.output<typeof projectSectionListResponseSchema>;
+
+// RF-80 : partage d'un projet. `MANAGER` invite, change les rôles, assigne les
+// tâches et modifie le projet ; `CONTRIBUTOR` voit le projet et travaille sur
+// ses tâches. Les comptes `OWNER` et `ADMIN` du workspace gèrent tous les
+// projets sans figurer dans cette liste.
+export const PROJECT_ROLES = ["MANAGER", "CONTRIBUTOR"] as const;
+export const projectRoleSchema = z.enum(PROJECT_ROLES);
+export type ProjectRole = z.output<typeof projectRoleSchema>;
+
+export const projectMemberSchema = z.object({
+  userId: uuidSchema,
+  email: z.string().email(),
+  displayName: z.string().min(1).max(80),
+  avatarUrl: z.string().url().nullable(),
+  role: projectRoleSchema,
+  addedAt: isoDateTimeSchema,
+});
+
+export type ProjectMember = z.output<typeof projectMemberSchema>;
+
+// `canManage` évite un second appel : l'écran n'affiche le formulaire de
+// partage que si le compte courant gère ce projet.
+export const projectMemberListResponseSchema = z.object({
+  items: z.array(projectMemberSchema),
+  canManage: z.boolean(),
+});
+
+export type ProjectMemberListResponse = z.output<typeof projectMemberListResponseSchema>;
+
+export const projectMemberDraftSchema = z.object({
+  // L'adresse est normalisée : le compte ciblé doit déjà être membre du
+  // workspace, sinon il faut d'abord l'inviter à l'espace (RF-80).
+  email: z.string().trim().toLowerCase().email(),
+  role: projectRoleSchema.default("CONTRIBUTOR"),
+});
+
+export type ProjectMemberDraft = z.output<typeof projectMemberDraftSchema>;
+
+export const projectMemberRoleUpdateSchema = z.object({
+  role: projectRoleSchema,
+});
+
+export type ProjectMemberRoleUpdate = z.output<typeof projectMemberRoleUpdateSchema>;

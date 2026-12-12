@@ -1,6 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import type { Project, ProjectDraft, ProjectSection } from "@focus/contracts";
+import type {
+  Project,
+  ProjectDraft,
+  ProjectMember,
+  ProjectRole,
+  ProjectSection,
+} from "@focus/contracts";
 import { uuidV7 } from "../../common/uuid-v7";
 import { PrismaService } from "../../database/prisma.service";
 import { toTask, toTaskPayload } from "../tasks/task.mapper";
@@ -16,6 +22,35 @@ import type {
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
+
+const MEMBER_SELECT = {
+  role: true,
+  createdAt: true,
+  user: { select: { id: true, email: true, displayName: true, avatarUrl: true } },
+} as const;
+
+type MemberRow = {
+  readonly role: ProjectRole;
+  readonly createdAt: Date;
+  readonly user: {
+    readonly id: string;
+    readonly email: string;
+    readonly displayName: string;
+    readonly avatarUrl: string | null;
+  };
+};
+
+function toMember(row: MemberRow): ProjectMember {
+  return {
+    userId: row.user.id,
+    email: row.user.email,
+    displayName: row.user.displayName,
+    avatarUrl: row.user.avatarUrl,
+    role: row.role,
+    addedAt: row.createdAt.toISOString(),
+  };
+}
+
 
 // Toute écriture de projet et son `SyncChange` partagent la transaction (N-4) :
 // un client ne peut pas voir un projet modifié sans son changement.
@@ -76,6 +111,14 @@ export class PrismaProjectRepository implements ProjectRepository {
           },
         });
 
+        // RF-80 : le créateur gère son projet sans qu'un administrateur du
+        // workspace doive l'ajouter à la main.
+        if (actorId !== undefined) {
+          await tx.projectMember.create({
+            data: { projectId: row.id, userId: actorId, role: "MANAGER", addedById: actorId },
+          });
+        }
+
         const project = toProject(row);
         await this.recordChange(tx, {
           workspaceId,
@@ -97,12 +140,110 @@ export class PrismaProjectRepository implements ProjectRepository {
     }
   }
 
-  async list(workspaceId: string): Promise<readonly Project[]> {
+  async list(workspaceId: string, visibleTo?: string): Promise<readonly Project[]> {
     const rows = await this.prisma.project.findMany({
-      where: { workspaceId, deletedAt: null },
+      where: {
+        workspaceId,
+        deletedAt: null,
+        ...(visibleTo === undefined ? {} : { members: { some: { userId: visibleTo } } }),
+      },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
     return rows.map(toProject);
+  }
+
+  async listMemberProjectIds(workspaceId: string, userId: string): Promise<readonly string[]> {
+    const rows = await this.prisma.projectMember.findMany({
+      where: { userId, project: { workspaceId, deletedAt: null } },
+      select: { projectId: true },
+    });
+    return rows.map((row) => row.projectId);
+  }
+
+  async findMemberRole(projectId: string, userId: string): Promise<ProjectRole | undefined> {
+    const row = await this.prisma.projectMember.findUnique({
+      where: { projectId_userId: { projectId, userId } },
+      select: { role: true },
+    });
+    return row?.role;
+  }
+
+  async listMembers(projectId: string, workspaceId: string): Promise<readonly ProjectMember[]> {
+    const rows = await this.prisma.projectMember.findMany({
+      where: { projectId, project: { workspaceId } },
+      orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+      select: MEMBER_SELECT,
+    });
+    return rows.map(toMember);
+  }
+
+  async findWorkspaceUserByEmail(
+    workspaceId: string,
+    email: string,
+  ): Promise<{ readonly userId: string } | undefined> {
+    const row = await this.prisma.workspaceMember.findFirst({
+      where: { workspaceId, user: { email } },
+      select: { userId: true },
+    });
+    return row === null ? undefined : { userId: row.userId };
+  }
+
+  async upsertMember(input: {
+    readonly projectId: string;
+    readonly workspaceId: string;
+    readonly userId: string;
+    readonly role: ProjectRole;
+    readonly addedById: string | undefined;
+  }): Promise<ProjectMember | undefined> {
+    // Le projet est relu dans le workspace : un identifiant d'un autre espace ne
+    // doit jamais créer une adhésion.
+    const project = await this.prisma.project.findFirst({
+      where: { id: input.projectId, workspaceId: input.workspaceId, deletedAt: null },
+      select: { id: true },
+    });
+    if (project === null) {
+      return undefined;
+    }
+    const row = await this.prisma.projectMember.upsert({
+      where: { projectId_userId: { projectId: input.projectId, userId: input.userId } },
+      create: {
+        projectId: input.projectId,
+        userId: input.userId,
+        role: input.role,
+        ...(input.addedById === undefined ? {} : { addedById: input.addedById }),
+      },
+      update: { role: input.role },
+      select: MEMBER_SELECT,
+    });
+    return toMember(row);
+  }
+
+  async updateMemberRole(
+    projectId: string,
+    workspaceId: string,
+    userId: string,
+    role: ProjectRole,
+  ): Promise<ProjectMember | undefined> {
+    const member = await this.prisma.projectMember.findFirst({
+      where: { projectId, userId, project: { workspaceId } },
+      select: { userId: true },
+    });
+    if (member === null) {
+      return undefined;
+    }
+    const row = await this.prisma.projectMember.update({
+      where: { projectId_userId: { projectId, userId } },
+      data: { role },
+      select: MEMBER_SELECT,
+    });
+    return toMember(row);
+  }
+
+  async removeMember(projectId: string, workspaceId: string, userId: string): Promise<boolean> {
+    const deleted = await this.prisma.projectMember.deleteMany({
+      where: { projectId, userId, project: { workspaceId } },
+    });
+    return deleted.count > 0;
   }
 
   async findById(id: string, workspaceId: string): Promise<Project | undefined> {
@@ -251,9 +392,13 @@ export class PrismaProjectRepository implements ProjectRepository {
     });
   }
 
-  async listDeleted(workspaceId: string): Promise<readonly Project[]> {
+  async listDeleted(workspaceId: string, visibleTo?: string): Promise<readonly Project[]> {
     const rows = await this.prisma.project.findMany({
-      where: { workspaceId, deletedAt: { not: null } },
+      where: {
+        workspaceId,
+        deletedAt: { not: null },
+        ...(visibleTo === undefined ? {} : { members: { some: { userId: visibleTo } } }),
+      },
       orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
     });
     return rows.map(toProject);

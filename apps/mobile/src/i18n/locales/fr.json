@@ -507,6 +507,22 @@
       "remove": "Supprimer la section",
       "confirmRemove": "Confirmer"
     },
+    "sharing": {
+      "title": "Partager le projet",
+      "hint": "Seuls les membres du projet voient et modifient ses tâches.",
+      "loading": "Chargement du partage…",
+      "retry": "Réessayer",
+      "empty": "Personne d'autre ne participe à ce projet.",
+      "email": "Adresse e-mail du membre",
+      "role": "Rôle",
+      "add": "Partager",
+      "addHint": "La personne doit déjà être membre de l'espace. Invitez-la dans Membres si besoin.",
+      "remove": "Retirer",
+      "roles": {
+        "MANAGER": "Gestionnaire",
+        "CONTRIBUTOR": "Contributeur"
+      }
+    },
     "detail": {
       "title": "Modifier le projet",
       "save": "Enregistrer",
@@ -676,8 +692,12 @@
         "tags": "Tags",
         "reminders": "Rappels",
         "reminderOffsets": "Rappels relatifs à l'échéance",
-        "section": "Section"
+        "section": "Section",
+        "assignee": "Assigné à"
       },
+      "assigneeNone": "Personne",
+      "assigneeHint": "Un gestionnaire du projet assigne la tâche à un membre du projet.",
+      "assigneeNoProject": "Choisissez un projet pour assigner la tâche.",
       "sectionNone": "Aucune section",
       "inbox": "Inbox",
       "richTextHint": "Markdown limité : **gras**, *italique*, - listes, - [ ] cases, [lien](url).",
@@ -995,6 +1015,12 @@
       "code": "Code d'invitation",
       "submit": "Rejoindre",
       "success": "Vous avez rejoint l'espace."
+    },
+    "workspaces": {
+      "title": "Espaces",
+      "hint": "Basculez vers un espace partagé pour voir ses projets.",
+      "switch": "Basculer",
+      "current": "Espace courant"
     },
     "comments": {
       "title": "Commentaires",

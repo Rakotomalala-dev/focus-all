@@ -69,6 +69,17 @@ export class AuthController {
     return this.auth.confirmPasswordReset(body);
   }
 
+  // RF-80 : nouveau jeton pour un espace partagé où le compte est membre.
+  @Post("workspaces/switch")
+  @HttpCode(200)
+  switchWorkspace(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+  ): Promise<AuthTokens> {
+    return this.auth.switchWorkspace(auth, body, sessionMetaFrom(request));
+  }
+
   @Post("password/change")
   @HttpCode(204)
   changePassword(@CurrentAuth() auth: AuthContext, @Body() body: unknown): Promise<void> {

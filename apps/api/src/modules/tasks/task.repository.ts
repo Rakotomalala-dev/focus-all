@@ -14,6 +14,9 @@ import { uuidV7 } from "../../common/uuid-v7";
 // le type public `Task` du contrat.
 export type StoredTask = Task & {
   readonly workspaceId: string;
+  // RF-80 : auteur de la tâche, utilisé pour restreindre l'Inbox d'un membre
+  // ordinaire du workspace partagé.
+  readonly createdBy?: string;
   readonly deletedAt?: string;
   // RF-34 : position de carte, interne au serveur comme `workspaceId`.
   readonly boardOrder?: string;
@@ -28,6 +31,14 @@ function toTask(stored: StoredTask): Task {
   void boardOrder;
   return task;
 }
+
+// RF-80 : portée d'un membre ordinaire d'un workspace partagé. Il ne voit que
+// les projets où il figure et ses propres tâches d'Inbox ; les gestionnaires et
+// les lecteurs du workspace n'ont pas de portée.
+export type TaskScope = {
+  readonly projectIds: readonly string[];
+  readonly actorId: string;
+};
 
 export type TaskFilters = {
   readonly status?: TaskStatus;
@@ -112,6 +123,7 @@ export interface TaskRepository {
     workspaceId: string,
     page: TaskPage,
     sort: TaskSort,
+    scope?: TaskScope,
   ): Promise<TaskPageResult>;
   update(
     id: string,
@@ -136,12 +148,13 @@ export interface TaskRepository {
     position: BoardPosition,
     options?: MutationOptions,
   ): Promise<MutationResult>;
-  listDeleted(workspaceId: string): Promise<readonly Task[]>;
+  listDeleted(workspaceId: string, scope?: TaskScope): Promise<readonly Task[]>;
   reorder(ids: readonly string[], workspaceId: string, options?: MutationOptions): Promise<readonly Task[]>;
   emptyInbox(
     projectId: string,
     workspaceId: string,
     options?: MutationOptions,
+    scope?: TaskScope,
   ): Promise<number>;
   snapshot(workspaceId: string): Promise<readonly Task[]>;
 }
@@ -267,6 +280,7 @@ export class InMemoryTaskRepository implements TaskRepository {
     const task: StoredTask = {
       id: options?.id ?? uuidV7(),
       workspaceId,
+      ...(options?.actorId === undefined ? {} : { createdBy: options.actorId }),
       title: draft.title,
       priority: draft.priority,
       status: "TODO",
@@ -341,6 +355,7 @@ export class InMemoryTaskRepository implements TaskRepository {
     const next: StoredTask = {
       id: existing.id,
       workspaceId: existing.workspaceId,
+      ...(existing.createdBy === undefined ? {} : { createdBy: existing.createdBy }),
       sectionId: optional(patch.sectionId, existing.sectionId) ?? null,
       ...(patch.assigneeId === undefined
         ? existing.assigneeId === undefined
@@ -493,9 +508,16 @@ export class InMemoryTaskRepository implements TaskRepository {
     return { status: "ok", task: toTask(restored) };
   }
 
-  async listDeleted(workspaceId: string): Promise<readonly Task[]> {
+  async listDeleted(workspaceId: string, scope?: TaskScope): Promise<readonly Task[]> {
     return [...this.tasks.values()]
       .filter((task) => task.workspaceId === workspaceId && task.deletedAt !== undefined)
+      .filter(
+        (task) =>
+          scope === undefined ||
+          (task.projectId === undefined
+            ? task.createdBy === scope.actorId
+            : scope.projectIds.includes(task.projectId)),
+      )
       .sort((left, right) => (left.deletedAt ?? "") < (right.deletedAt ?? "") ? 1 : -1)
       .map(toTask);
   }
@@ -528,6 +550,7 @@ export class InMemoryTaskRepository implements TaskRepository {
     projectId: string,
     workspaceId: string,
     _options?: MutationOptions,
+    scope?: TaskScope,
   ): Promise<number> {
     const now = new Date().toISOString();
     let count = 0;
@@ -536,7 +559,8 @@ export class InMemoryTaskRepository implements TaskRepository {
         task.workspaceId === workspaceId &&
         task.deletedAt === undefined &&
         task.projectId === undefined &&
-        task.parentId === undefined
+        task.parentId === undefined &&
+        (scope === undefined || task.createdBy === scope.actorId)
       ) {
         this.tasks.set(id, { ...task, projectId, version: task.version + 1, updatedAt: now });
         count += 1;
@@ -557,6 +581,7 @@ export class InMemoryTaskRepository implements TaskRepository {
     workspaceId: string,
     page: TaskPage,
     sort: TaskSort,
+    scope?: TaskScope,
   ): Promise<TaskPageResult> {
     const today = filters.today ?? new Date().toISOString().slice(0, 10);
     const inSevenDays = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -565,6 +590,13 @@ export class InMemoryTaskRepository implements TaskRepository {
 
     const matching = [...this.tasks.values()]
       .filter((task) => task.workspaceId === workspaceId && task.deletedAt === undefined)
+      .filter(
+        (task) =>
+          scope === undefined ||
+          (task.projectId === undefined
+            ? task.createdBy === scope.actorId
+            : scope.projectIds.includes(task.projectId)),
+      )
       .filter((task) => filters.status === undefined || task.status === filters.status)
       .filter((task) => filters.priority === undefined || task.priority === filters.priority)
       .filter((task) => filters.projectId === undefined || task.projectId === filters.projectId)

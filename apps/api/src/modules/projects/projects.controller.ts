@@ -17,6 +17,8 @@ import type { FastifyReply } from "fastify";
 import type {
   Project,
   ProjectListResponse,
+  ProjectMember,
+  ProjectMemberListResponse,
   ProjectSection,
   ProjectSectionListResponse,
 } from "@focus/contracts";
@@ -62,6 +64,47 @@ export class ProjectsController {
     const project = await this.projects.findById(auth, id);
     publishVersion(reply, project);
     return project;
+  }
+
+  // RF-80 : partage du projet. La liste répond aussi `canManage`, donc l'écran
+  // sait s'il montre le formulaire d'invitation.
+  @Get(":id/members")
+  listMembers(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+  ): Promise<ProjectMemberListResponse> {
+    return this.projects.listMembers(auth, id);
+  }
+
+  @Post(":id/members")
+  @HttpCode(201)
+  addMember(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<ProjectMember> {
+    return this.projects.addMember(auth, id, body);
+  }
+
+  @Patch(":id/members/:userId")
+  @HttpCode(200)
+  updateMemberRole(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Param("userId") userId: string,
+    @Body() body: unknown,
+  ): Promise<ProjectMember> {
+    return this.projects.updateMemberRole(auth, id, userId, body);
+  }
+
+  @Delete(":id/members/:userId")
+  @HttpCode(204)
+  removeMember(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Param("userId") userId: string,
+  ): Promise<void> {
+    return this.projects.removeMember(auth, id, userId);
   }
 
   // RF-13 : sous-ressource des sections, toujours scopée par projet.

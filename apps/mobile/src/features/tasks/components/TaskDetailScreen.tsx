@@ -28,7 +28,11 @@ import {
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import type { TaskPatchInput } from "../../../data/tasks/task-repository";
 import { TaskComments } from "../../collaboration";
-import { useProjectSections, useProjects } from "../../projects/api/use-projects";
+import {
+  useProjectMembers,
+  useProjectSections,
+  useProjects,
+} from "../../projects/api/use-projects";
 import { useEnsureTags, useTags } from "../../tags/api/use-tags";
 import {
   useCreateTask,
@@ -151,6 +155,8 @@ function TaskEditForm({ task }: { readonly task: Task }) {
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [projectId, setProjectId] = useState<string | null>(task.projectId ?? null);
+  // RF-80 : l'assigné est un membre du projet ; `null` signifie personne.
+  const [assigneeId, setAssigneeId] = useState<string | null>(task.assigneeId ?? null);
   // RF-13 : section du projet courant, détachée dès que le projet change.
   const [sectionId, setSectionId] = useState<string | null>(task.sectionId);
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
@@ -183,6 +189,8 @@ function TaskEditForm({ task }: { readonly task: Task }) {
   const projects = projectsQuery.status === "success" ? projectsQuery.data : [];
   const sectionsQuery = useProjectSections(projectId ?? undefined);
   const sections = sectionsQuery.status === "success" ? sectionsQuery.data : [];
+  const membersQuery = useProjectMembers(projectId ?? undefined);
+  const projectMembers = membersQuery.status === "success" ? membersQuery.data.items : [];
   const subtasks = subtasksQuery.status === "success" ? subtasksQuery.data.items : [];
   const allSubtasksDone =
     subtasks.length > 0 && subtasks.every((subtask) => subtask.status === "DONE");
@@ -203,6 +211,8 @@ function TaskEditForm({ task }: { readonly task: Task }) {
     setProjectId(next);
     // Une section n'existe que dans son projet : changer de projet la détache.
     setSectionId(null);
+    // Un assigné doit participer au projet : changer de projet le retire.
+    setAssigneeId(null);
   }
 
   function formatDescription(action: MarkdownAction): void {
@@ -250,6 +260,9 @@ function TaskEditForm({ task }: { readonly task: Task }) {
       reminderOffsets,
       recurrenceRule: recurrenceRule.length === 0 ? null : recurrenceRule,
       recurrenceMode,
+      // Le serveur n'accepte l'assignation que d'un gestionnaire : le champ ne
+      // part que s'il a changé.
+      ...(assigneeId === (task.assigneeId ?? null) ? {} : { assigneeId }),
     };
 
     setLocalError(null);
@@ -451,6 +464,33 @@ function TaskEditForm({ task }: { readonly task: Task }) {
               />
             ))}
           </View>
+        </Section>
+
+        <Section title={t("tasks.detail.fields.assignee")}>
+          {projectId === null ? (
+            <AppText tone="muted">{t("tasks.detail.assigneeNoProject")}</AppText>
+          ) : membersQuery.status === "pending" ? (
+            <ActivityIndicator color={theme.colors.accent} />
+          ) : membersQuery.status === "error" ? (
+            <AppText tone="muted">{t(appErrorMessageKey(membersQuery.error))}</AppText>
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+              <Choice
+                label={t("tasks.detail.assigneeNone")}
+                selected={assigneeId === null}
+                onPress={() => setAssigneeId(null)}
+              />
+              {projectMembers.map((member) => (
+                <Choice
+                  key={member.userId}
+                  label={member.displayName}
+                  selected={assigneeId === member.userId}
+                  onPress={() => setAssigneeId(member.userId)}
+                />
+              ))}
+            </View>
+          )}
+          <AppText tone="muted">{t("tasks.detail.assigneeHint")}</AppText>
         </Section>
 
         <Section title={t("tasks.detail.fields.section")}>

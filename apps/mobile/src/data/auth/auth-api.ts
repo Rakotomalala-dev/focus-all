@@ -16,6 +16,7 @@ import {
   profileUpdateSchema,
   registerInputSchema,
   sessionListResponseSchema,
+  switchWorkspaceInputSchema,
   telemetryEventSchema,
   type AuthTokens,
   type ConnectionListResponse,
@@ -32,6 +33,7 @@ import {
   type ProfileUpdate,
   type RegisterInput,
   type SessionListResponse,
+  type SwitchWorkspaceInput,
   type TelemetryEvent,
 } from "@focus/contracts";
 import type { HttpClient } from "../http/client";
@@ -52,6 +54,8 @@ export type AuthApi = {
   readonly exchangeOAuth: (code: string) => Promise<LoginResult>;
   readonly refresh: (refreshToken: string) => Promise<AuthTokens>;
   readonly logout: (refreshToken: string) => Promise<void>;
+  // RF-80 : nouveau jeton pour un espace partagé.
+  readonly switchWorkspace: (input: SwitchWorkspaceInput) => Promise<AuthTokens>;
   readonly me: () => Promise<MeResponse>;
   readonly updateProfile: (input: ProfileUpdate) => Promise<MeResponse>;
   readonly sessions: () => Promise<SessionListResponse>;
@@ -112,6 +116,13 @@ export function createAuthApi(
 
     logout: (refreshToken) =>
       authenticatedHttp.post("/auth/logout", { refreshToken }, NO_CONTENT),
+
+    switchWorkspace: (input) =>
+      authenticatedHttp.post(
+        "/auth/workspaces/switch",
+        switchWorkspaceInputSchema.parse(input),
+        authTokensSchema,
+      ),
 
     me: () => authenticatedHttp.get("/me", meResponseSchema),
 

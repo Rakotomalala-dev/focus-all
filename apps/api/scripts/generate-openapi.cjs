@@ -39,6 +39,10 @@ const COMPONENTS = {
   InboxEmpty: contracts.inboxEmptySchema,
   TrashResponse: contracts.trashResponseSchema,
   Project: contracts.projectSchema,
+  ProjectMember: contracts.projectMemberSchema,
+  ProjectMemberDraft: contracts.projectMemberDraftSchema,
+  ProjectMemberListResponse: contracts.projectMemberListResponseSchema,
+  ProjectMemberRoleUpdate: contracts.projectMemberRoleUpdateSchema,
   ProjectDraft: contracts.projectDraftSchema,
   ProjectUpdate: contracts.projectUpdateSchema,
   ProjectListResponse: contracts.projectListResponseSchema,
@@ -50,6 +54,7 @@ const COMPONENTS = {
   AuthTokens: contracts.authTokensSchema,
   RegisterInput: contracts.registerInputSchema,
   LoginInput: contracts.loginInputSchema,
+  SwitchWorkspaceInput: contracts.switchWorkspaceInputSchema,
   RefreshInput: contracts.refreshInputSchema,
   MeResponse: contracts.meResponseSchema,
   ProfileUpdate: contracts.profileUpdateSchema,
@@ -248,6 +253,24 @@ function buildDocument() {
           responses: {
             204: { description: "Mot de passe changé, sessions révoquées" },
             400: problemResponse("Jeton inconnu, expiré ou déjà consommé"),
+          },
+        },
+      },
+      "/api/v1/auth/workspaces/switch": {
+        post: {
+          summary: "Basculer vers un espace partagé et obtenir un nouveau jeton",
+          requestBody: {
+            required: true,
+            content: { [JSON_CONTENT]: { schema: ref("SwitchWorkspaceInput") } },
+          },
+          responses: {
+            200: {
+              description: "Nouveaux jetons pour l'espace choisi",
+              content: { [JSON_CONTENT]: { schema: ref("AuthTokens") } },
+            },
+            400: problemResponse("Identifiant d'espace invalide"),
+            401: UNAUTHORIZED,
+            404: problemResponse("Le compte n'appartient pas à cet espace"),
           },
         },
       },
@@ -823,6 +846,88 @@ function buildDocument() {
             404: problemResponse("Projet introuvable"),
             409: problemResponse("Version obsolète"),
             412: problemResponse("Version obsolète via If-Match"),
+          },
+        },
+      },
+      "/api/v1/projects/{id}/members": {
+        get: {
+          summary: "Lister les membres du projet et le droit de gestion",
+          parameters: [ID_PARAMETER],
+          responses: {
+            200: {
+              description: "Membres du projet",
+              content: { [JSON_CONTENT]: { schema: ref("ProjectMemberListResponse") } },
+            },
+            401: UNAUTHORIZED,
+            404: problemResponse("Projet introuvable ou non partagé"),
+          },
+        },
+        post: {
+          summary: "Partager le projet avec un membre du workspace",
+          parameters: [ID_PARAMETER],
+          requestBody: {
+            required: true,
+            content: { [JSON_CONTENT]: { schema: ref("ProjectMemberDraft") } },
+          },
+          responses: {
+            201: {
+              description: "Membre ajouté ou rôle mis à jour",
+              content: { [JSON_CONTENT]: { schema: ref("ProjectMember") } },
+            },
+            400: problemResponse("Adresse absente du workspace ou corps invalide"),
+            401: UNAUTHORIZED,
+            403: problemResponse("Compte sans droit de gestion sur le projet"),
+            404: problemResponse("Projet introuvable"),
+          },
+        },
+      },
+      "/api/v1/projects/{id}/members/{userId}": {
+        patch: {
+          summary: "Changer le rôle d'un membre du projet",
+          parameters: [
+            ID_PARAMETER,
+            {
+              name: "userId",
+              in: "path",
+              required: true,
+              description: "Identifiant du membre.",
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: { [JSON_CONTENT]: { schema: ref("ProjectMemberRoleUpdate") } },
+          },
+          responses: {
+            200: {
+              description: "Rôle mis à jour",
+              content: { [JSON_CONTENT]: { schema: ref("ProjectMember") } },
+            },
+            400: problemResponse("Corps invalide"),
+            401: UNAUTHORIZED,
+            403: problemResponse("Compte sans droit de gestion sur le projet"),
+            404: problemResponse("Membre ou projet introuvable"),
+            409: problemResponse("Changement de son propre rôle"),
+          },
+        },
+        delete: {
+          summary: "Retirer un membre du projet",
+          parameters: [
+            ID_PARAMETER,
+            {
+              name: "userId",
+              in: "path",
+              required: true,
+              description: "Identifiant du membre.",
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            204: { description: "Membre retiré, sans corps" },
+            401: UNAUTHORIZED,
+            403: problemResponse("Compte sans droit de gestion sur le projet"),
+            404: problemResponse("Membre ou projet introuvable"),
+            409: problemResponse("Retrait de son propre accès"),
           },
         },
       },

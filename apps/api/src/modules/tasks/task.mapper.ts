@@ -20,6 +20,7 @@ export function toTask(row: TaskRow): Task {
     ...(row.projectId === null ? {} : { projectId: row.projectId }),
     sectionId: row.sectionId,
     assigneeId: row.assigneeId,
+    createdBy: row.createdBy,
     ...(row.parentId === null ? {} : { parentId: row.parentId }),
     ...(row.dueTime === null ? {} : { dueTime: row.dueTime }),
     ...(row.startDate === null ? {} : { startDate: row.startDate.toISOString().slice(0, 10) }),

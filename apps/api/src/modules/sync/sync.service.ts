@@ -16,6 +16,10 @@ import type { AuthContext } from "../auth/auth-context";
 import { toTaskPatch } from "../tasks/task-patch";
 import { RemindersService } from "../reminders/reminders.service";
 import { TASK_REPOSITORY, type MutationResult, type TaskRepository } from "../tasks/task.repository";
+import {
+  PROJECT_REPOSITORY,
+  type ProjectRepository,
+} from "../projects/project.repository";
 
 // Le push est volontairement « un item = une transaction » (doc 01 §11.2) :
 // une mutation invalide ne doit pas annuler les autres du lot. Chaque appel au
@@ -26,7 +30,22 @@ export class SyncService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(TASK_REPOSITORY) private readonly tasks: TaskRepository,
     @Inject(RemindersService) private readonly reminders: RemindersService,
+    @Inject(PROJECT_REPOSITORY) private readonly projects: ProjectRepository,
   ) {}
+
+  // RF-80 : un membre ordinaire ne synchronise que ses projets partagés. Les
+  // gestionnaires du workspace et les lecteurs gardent la synchronisation
+  // complète, comme la liste des tâches.
+  private async sharedProjectIds(auth: AuthContext): Promise<readonly string[] | undefined> {
+    const membership = await this.prisma.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId: auth.workspaceId, userId: auth.userId } },
+      select: { role: true },
+    });
+    if (membership?.role !== "MEMBER") {
+      return undefined;
+    }
+    return this.projects.listMemberProjectIds(auth.workspaceId, auth.userId);
+  }
 
   private async currentCursor(workspaceId: string): Promise<number> {
     const max = await this.prisma.syncChange.aggregate({
@@ -228,7 +247,19 @@ export class SyncService {
 
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
-    const changes = page.map((row) => ({
+    const shared = await this.sharedProjectIds(auth);
+    const visible =
+      shared === undefined
+        ? page
+        : page.filter((row) => {
+            const payload = row.payload;
+            if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+              return false;
+            }
+            const projectId = payload["projectId"];
+            return typeof projectId === "string" && shared.includes(projectId);
+          });
+    const changes = visible.map((row) => ({
       cursor: Number(row.id),
       entityType: "task" as const,
       entityId: row.entityId,
@@ -241,16 +272,25 @@ export class SyncService {
 
     return {
       changes,
-      nextCursor: changes.at(-1)?.cursor ?? since,
+      // Le curseur avance sur la page brute : une page entièrement filtrée ne
+      // doit pas bloquer le client sur le même `since`.
+      nextCursor: page.at(-1)?.id === undefined ? since : Number(page.at(-1)?.id),
       hasMore,
     };
   }
 
   async snapshot(auth: AuthContext): Promise<SyncSnapshotResponse> {
-    const [tasks, cursor] = await Promise.all([
+    const [snapshot, cursor, shared] = await Promise.all([
       this.tasks.snapshot(auth.workspaceId),
       this.currentCursor(auth.workspaceId),
+      this.sharedProjectIds(auth),
     ]);
+    const tasks =
+      shared === undefined
+        ? snapshot
+        : snapshot.filter(
+            (task) => task.projectId !== undefined && shared.includes(task.projectId),
+          );
     return { tasks: [...tasks], cursor };
   }
 }

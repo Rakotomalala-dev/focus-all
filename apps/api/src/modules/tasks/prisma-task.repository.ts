@@ -15,6 +15,7 @@ import type {
   TaskPageResult,
   TaskPatch,
   TaskRepository,
+  TaskScope,
 } from "./task.repository";
 
 // Date civile (`YYYY-MM-DD`) → minuit UTC : la valeur stockée ne dépend jamais
@@ -93,11 +94,33 @@ function searchCursor(sort: TaskSort, after: TaskCursor | undefined): Prisma.Sql
   }
 }
 
-function searchFilters(filters: TaskFilters, workspaceId: string): Prisma.Sql {
+// RF-80 : un membre ordinaire ne voit que ses projets partagés et ses propres
+// tâches d'Inbox. La même condition sert au `findMany` et au SQL de recherche.
+function scopeWhere(scope: TaskScope): Prisma.TaskWhereInput[] {
+  return [
+    { projectId: { in: [...scope.projectIds] } },
+    { projectId: null, createdBy: scope.actorId },
+  ];
+}
+
+function searchFilters(
+  filters: TaskFilters,
+  workspaceId: string,
+  scope?: TaskScope,
+): Prisma.Sql {
   const conditions: Prisma.Sql[] = [
     Prisma.sql`"workspaceId" = ${workspaceId}::uuid`,
     Prisma.sql`"deletedAt" IS NULL`,
   ];
+
+  if (scope !== undefined) {
+    const shared = scope.projectIds.map((id) => Prisma.sql`${id}::uuid`);
+    conditions.push(
+      shared.length === 0
+        ? Prisma.sql`("projectId" IS NULL AND "createdBy" = ${scope.actorId}::uuid)`
+        : Prisma.sql`(("projectId" IN (${Prisma.join(shared)}) ) OR ("projectId" IS NULL AND "createdBy" = ${scope.actorId}::uuid))`,
+    );
+  }
 
   if (filters.status !== undefined) {
     conditions.push(Prisma.sql`"status" = ${filters.status}::"TaskStatus"`);
@@ -609,9 +632,13 @@ export class PrismaTaskRepository implements TaskRepository {
     });
   }
 
-  async listDeleted(workspaceId: string): Promise<readonly Task[]> {
+  async listDeleted(workspaceId: string, scope?: TaskScope): Promise<readonly Task[]> {
     const rows = await this.prisma.task.findMany({
-      where: { workspaceId, deletedAt: { not: null } },
+      where: {
+        workspaceId,
+        deletedAt: { not: null },
+        ...(scope === undefined ? {} : { OR: scopeWhere(scope) }),
+      },
       orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
     });
     return rows.map(toTask);
@@ -656,10 +683,18 @@ export class PrismaTaskRepository implements TaskRepository {
     projectId: string,
     workspaceId: string,
     options?: MutationOptions,
+    scope?: TaskScope,
   ): Promise<number> {
     return this.transaction(async (tx) => {
       const tasks = await tx.task.findMany({
-        where: { workspaceId, deletedAt: null, projectId: null, parentId: null },
+        where: {
+          workspaceId,
+          deletedAt: null,
+          projectId: null,
+          parentId: null,
+          // RF-80 : un membre ordinaire ne déplace que ses propres tâches.
+          ...(scope === undefined ? {} : { createdBy: scope.actorId }),
+        },
         select: { id: true },
       });
       let count = 0;
@@ -691,10 +726,12 @@ export class PrismaTaskRepository implements TaskRepository {
     workspaceId: string,
     page: TaskPage,
     sort: TaskSort,
+    scope?: TaskScope,
   ): Promise<TaskPageResult> {
     const where: Prisma.TaskWhereInput = {
       workspaceId,
       deletedAt: null,
+      ...(scope === undefined ? {} : { OR: scopeWhere(scope) }),
       ...(filters.status === undefined ? {} : { status: filters.status }),
       ...(filters.priority === undefined ? {} : { priority: filters.priority }),
       ...(filters.projectId === undefined ? {} : { projectId: filters.projectId }),
@@ -729,7 +766,7 @@ export class PrismaTaskRepository implements TaskRepository {
       // PostgreSQL FTS : `plainto_tsquery` + colonne générée non accentuée,
       // indexée GIN. La page est bornée en SQL, donc un terme très courant
       // (`tache`, ~10 000 lignes) ne construit plus de liste d'ids géante.
-      const ids = await this.searchPageIds(filters, workspaceId, page, sort);
+      const ids = await this.searchPageIds(filters, workspaceId, page, sort, scope);
       if (ids.length === 0) {
         return { items: [], hasMore: false };
       }
@@ -768,12 +805,13 @@ export class PrismaTaskRepository implements TaskRepository {
     workspaceId: string,
     page: TaskPage,
     sort: TaskSort,
+    scope?: TaskScope,
   ): Promise<readonly string[]> {
     const limit = Prisma.raw(String(page.limit + 1));
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT "id"
       FROM "Task"
-      WHERE ${searchFilters(filters, workspaceId)}
+      WHERE ${searchFilters(filters, workspaceId, scope)}
         ${searchCursor(sort, page.after)}
       ORDER BY ${searchOrderBy(sort)}
       LIMIT ${limit}
