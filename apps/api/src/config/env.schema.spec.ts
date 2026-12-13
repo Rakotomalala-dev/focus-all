@@ -26,7 +26,34 @@ describe("loadEnv", () => {
       SMTP_PASSWORD: undefined,
       MAIL_FROM: "Focus <no-reply@focus.local>",
       APP_PUBLIC_URL: "http://localhost:8081",
+      ATTACHMENT_DRIVER: "local",
+      ATTACHMENT_DIR: undefined,
+      CLOUDINARY_URL: undefined,
     });
+  });
+
+  it("accepte Cloudinary avec son URL d'identifiants", () => {
+    const env = loadEnv({
+      JWT_ACCESS_SECRET: SECRET,
+      ATTACHMENT_DRIVER: "cloudinary",
+      CLOUDINARY_URL: "cloudinary://123456789:secret-cloud@focus-demo",
+    });
+
+    expect(env.ATTACHMENT_DRIVER).toBe("cloudinary");
+    expect(env.CLOUDINARY_URL).toBe("cloudinary://123456789:secret-cloud@focus-demo");
+  });
+
+  it("refuse le pilote Cloudinary sans identifiants ou mal formés", () => {
+    expect(() => loadEnv({ JWT_ACCESS_SECRET: SECRET, ATTACHMENT_DRIVER: "cloudinary" })).toThrow(
+      /CLOUDINARY_URL/,
+    );
+    expect(() =>
+      loadEnv({
+        JWT_ACCESS_SECRET: SECRET,
+        ATTACHMENT_DRIVER: "cloudinary",
+        CLOUDINARY_URL: "https://exemple.test",
+      }),
+    ).toThrow(/CLOUDINARY_URL/);
   });
 
   it("lit le quadruplet SMTP hôte/port/identifiants", () => {

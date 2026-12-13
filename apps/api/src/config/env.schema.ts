@@ -91,6 +91,31 @@ export const envSchema = z.object({
   GOOGLE_REDIRECT_URI: z.preprocess(emptyAsUndefined, z.string().url().optional()),
   // Page ou deep link qui reçoit `?oauthCode=` au retour de Google.
   OAUTH_APP_REDIRECT: z.preprocess(emptyAsUndefined, z.string().url().optional()),
+  // RF-21 : stockage des pièces jointes. `local` (défaut) écrit sur le disque de
+  // l'hôte ; `cloudinary` délègue les octets au stockage objet, ce qui rend les
+  // fichiers accessibles depuis plusieurs instances.
+  ATTACHMENT_DRIVER: z.enum(["local", "cloudinary"]).default("local"),
+  ATTACHMENT_DIR: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  CLOUDINARY_URL: z.preprocess(
+    emptyAsUndefined,
+    z
+      .string()
+      .regex(
+        /^cloudinary:\/\/[^:\s]+:[^@\s]+@[A-Za-z0-9_-]+$/,
+        "Format attendu : cloudinary://<api_key>:<api_secret>@<cloud_name>",
+      )
+      .optional(),
+  ),
+}).superRefine((env, ctx) => {
+  // Un pilote Cloudinary sans identifiants échouerait au premier envoi : mieux
+  // vaut refuser le démarrage, sans jamais recopier la valeur reçue.
+  if (env.ATTACHMENT_DRIVER === "cloudinary" && env.CLOUDINARY_URL === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["CLOUDINARY_URL"],
+      message: "requise quand ATTACHMENT_DRIVER=cloudinary",
+    });
+  }
 });
 
 export type Env = z.output<typeof envSchema>;
