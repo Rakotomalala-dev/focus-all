@@ -5,12 +5,15 @@ import {
   workspaceInvitationAcceptSchema,
   workspaceInvitationDraftSchema,
   workspaceInvitationListResponseSchema,
+  workspaceInviteCodeDraftSchema,
+  workspaceInviteCodeSchema,
   workspaceListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberRoleUpdateSchema,
   workspacePresenceListResponseSchema,
   type WorkspaceInvitation,
   type WorkspaceInvitationListResponse,
+  type WorkspaceInviteCode,
   type WorkspaceListResponse,
   type WorkspaceMember,
   type WorkspaceMemberListResponse,
@@ -20,7 +23,11 @@ import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
 import { MAILER, type Mailer } from "../auth/mailer";
-import { WORKSPACE_REPOSITORY, type InvitationRow, type WorkspaceRepository } from "./workspace.repository";
+import {
+  WORKSPACE_REPOSITORY,
+  type InvitationRow,
+  type WorkspaceRepository,
+} from "./workspace.repository";
 
 const MANAGERS: readonly WorkspaceMember["role"][] = ["OWNER", "ADMIN"];
 
@@ -64,10 +71,7 @@ export class WorkspacesService {
     return { workspaceId: workspaceId.data, role };
   }
 
-  private async requireManager(
-    auth: AuthContext,
-    rawWorkspaceId: string,
-  ): Promise<string> {
+  private async requireManager(auth: AuthContext, rawWorkspaceId: string): Promise<string> {
     const { workspaceId, role } = await this.requireMembership(auth, rawWorkspaceId);
     if (!MANAGERS.includes(role)) {
       throw new DomainError("workspace.forbidden");
@@ -75,10 +79,7 @@ export class WorkspacesService {
     return workspaceId;
   }
 
-  private async requireTarget(
-    workspaceId: string,
-    rawUserId: string,
-  ): Promise<WorkspaceMember> {
+  private async requireTarget(workspaceId: string, rawUserId: string): Promise<WorkspaceMember> {
     const userId = uuidSchema.safeParse(rawUserId);
     if (!userId.success) {
       throw new DomainError("workspace.member_not_found");
@@ -136,29 +137,18 @@ export class WorkspacesService {
     if (target.userId === auth.userId) {
       throw new DomainError("workspace.forbidden");
     }
-    if (
-      requesterRole === "ADMIN" &&
-      (target.role === "ADMIN" || parsed.data.role === "ADMIN")
-    ) {
+    if (requesterRole === "ADMIN" && (target.role === "ADMIN" || parsed.data.role === "ADMIN")) {
       throw new DomainError("workspace.forbidden");
     }
 
-    const updated = await this.workspaces.updateRole(
-      workspaceId,
-      target.userId,
-      parsed.data.role,
-    );
+    const updated = await this.workspaces.updateRole(workspaceId, target.userId, parsed.data.role);
     if (updated === undefined) {
       throw new DomainError("workspace.member_not_found");
     }
     return updated;
   }
 
-  async removeMember(
-    auth: AuthContext,
-    rawWorkspaceId: string,
-    rawUserId: string,
-  ): Promise<void> {
+  async removeMember(auth: AuthContext, rawWorkspaceId: string, rawUserId: string): Promise<void> {
     const workspaceId = await this.requireManager(auth, rawWorkspaceId);
     const requesterRole = await this.workspaces.roleOf(workspaceId, auth.userId);
     const target = await this.requireTarget(workspaceId, rawUserId);
@@ -220,6 +210,32 @@ export class WorkspacesService {
     return this.toInvitation(row);
   }
 
+  // Code partageable : même durée de vie qu'une invitation par e-mail, mais
+  // aucune adresse n'est visée. Le code en clair n'est rendu qu'ici, une fois ;
+  // la base ne garde que son empreinte, la révocation reste possible.
+  async createInviteCode(
+    auth: AuthContext,
+    rawWorkspaceId: string,
+    rawBody: unknown,
+  ): Promise<WorkspaceInviteCode> {
+    const parsed = workspaceInviteCodeDraftSchema.safeParse(rawBody ?? {});
+    if (!parsed.success) {
+      throw new BadRequestException(describeIssues(parsed.error.issues));
+    }
+
+    const workspaceId = await this.requireManager(auth, rawWorkspaceId);
+    const code = randomBytes(32).toString("base64url");
+    const row = await this.workspaces.createInvitation({
+      workspaceId,
+      email: null,
+      role: parsed.data.role,
+      tokenHash: hashToken(code),
+      invitedById: auth.userId,
+      expiresAt: new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000),
+    });
+    return workspaceInviteCodeSchema.parse({ code, invitation: this.toInvitation(row) });
+  }
+
   async listInvitations(
     auth: AuthContext,
     rawWorkspaceId: string,
@@ -249,8 +265,10 @@ export class WorkspacesService {
     }
   }
 
-  // Acceptation : l'adresse du compte connecté doit être celle invitée. Le
-  // jeton n'est jamais réutilisable (usage unique) et expire.
+  // Acceptation : pour une invitation par e-mail, l'adresse du compte connecté
+  // doit être celle invitée ; un code partageable s'accepte avec n'importe quel
+  // compte, puisque aucune adresse n'est visée. Le jeton reste à usage unique
+  // et expire. Personne ne change de compte : on ajoute une adhésion.
   async acceptInvitation(auth: AuthContext, rawBody: unknown): Promise<WorkspaceMember> {
     const parsed = workspaceInvitationAcceptSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -270,9 +288,11 @@ export class WorkspacesService {
       throw new DomainError("workspace.invitation_expired");
     }
 
-    const email = await this.workspaces.userEmail(auth.userId);
-    if (email === undefined || email.toLowerCase() !== invitation.email.toLowerCase()) {
-      throw new DomainError("workspace.invitation_email_mismatch");
+    if (invitation.email !== null) {
+      const email = await this.workspaces.userEmail(auth.userId);
+      if (email === undefined || email.toLowerCase() !== invitation.email.toLowerCase()) {
+        throw new DomainError("workspace.invitation_email_mismatch");
+      }
     }
     if (invitation.role === "OWNER") {
       // Une invitation ne peut pas fabriquer un second propriétaire.

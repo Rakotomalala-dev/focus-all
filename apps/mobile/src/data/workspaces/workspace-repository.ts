@@ -2,11 +2,15 @@ import {
   workspaceInvitationDraftSchema,
   workspaceInvitationListResponseSchema,
   workspaceInvitationSchema,
+  workspaceInviteCodeDraftSchema,
+  workspaceInviteCodeSchema,
   workspaceListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberSchema,
   type WorkspaceInvitation,
   type WorkspaceInvitationDraft,
+  type WorkspaceInviteCode,
+  type WorkspaceInviteCodeDraft,
   type WorkspaceMember,
   type WorkspaceSummary,
 } from "@focus/contracts";
@@ -22,6 +26,10 @@ export type WorkspaceRepository = {
     draft: WorkspaceInvitationDraft,
   ) => Promise<WorkspaceInvitation>;
   readonly revokeInvitation: (workspaceId: string, invitationId: string) => Promise<void>;
+  readonly createInviteCode: (
+    workspaceId: string,
+    draft: WorkspaceInviteCodeDraft,
+  ) => Promise<WorkspaceInviteCode>;
   readonly accept: (token: string) => Promise<WorkspaceMember>;
 };
 
@@ -55,6 +63,12 @@ export function createWorkspaceRepository(http: HttpClient): WorkspaceRepository
       http.delete(`/workspaces/${workspaceId}/invitations/${invitationId}`, {
         parse: (): void => undefined,
       }),
+    createInviteCode: (workspaceId, draft) =>
+      http.post(
+        `/workspaces/${workspaceId}/invite-code`,
+        workspaceInviteCodeDraftSchema.parse(draft),
+        workspaceInviteCodeSchema,
+      ),
     accept: (token) =>
       http.post("/workspaces/invitations/accept", { token }, workspaceMemberSchema),
   };

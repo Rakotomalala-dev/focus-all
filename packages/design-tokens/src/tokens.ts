@@ -42,6 +42,26 @@ export const colors = {
   urgentSoft: "#FF718D",
 } as const;
 
+// RF-10 : les douze couleurs de projet sont des tokens fermés. Chaque teinte
+// fournit une surface douce et une encre lisible, en clair comme en sombre.
+// Aucun écran ne fabrique un code hexadécimal pour une couleur de projet.
+export const projectColorTokens = {
+  slate: { light: { surface: "#EEF2F6", ink: "#475569" }, dark: { surface: "#2A303B", ink: "#CBD5E1" } },
+  gray: { light: { surface: "#F3F4F6", ink: "#4B5563" }, dark: { surface: "#2F3237", ink: "#D1D5DB" } },
+  red: { light: { surface: "#FEE2E2", ink: "#B91C1C" }, dark: { surface: "#43232A", ink: "#FCA5A5" } },
+  orange: { light: { surface: "#FFEDD5", ink: "#C2410C" }, dark: { surface: "#432B1D", ink: "#FDBA74" } },
+  amber: { light: { surface: "#FEF3C7", ink: "#B45309" }, dark: { surface: "#3F3420", ink: "#FCD34D" } },
+  green: { light: { surface: "#DCFCE7", ink: "#15803D" }, dark: { surface: "#1E3A2A", ink: "#86EFAC" } },
+  teal: { light: { surface: "#CCFBF1", ink: "#0F766E" }, dark: { surface: "#143A38", ink: "#5EEAD4" } },
+  blue: { light: { surface: "#DBEAFE", ink: "#1D4ED8" }, dark: { surface: "#1E3148", ink: "#93C5FD" } },
+  indigo: { light: { surface: "#E0E7FF", ink: "#4338CA" }, dark: { surface: "#272C4B", ink: "#A5B4FC" } },
+  violet: { light: { surface: "#EDE9FE", ink: "#6D28D9" }, dark: { surface: "#2E2347", ink: "#C4B5FD" } },
+  pink: { light: { surface: "#FCE7F3", ink: "#BE185D" }, dark: { surface: "#42222F", ink: "#F9A8D4" } },
+  brown: { light: { surface: "#EFE4D9", ink: "#8A5A32" }, dark: { surface: "#3A2E24", ink: "#D6B49A" } },
+} as const;
+
+export type ProjectColorToken = keyof typeof projectColorTokens;
+
 export type Palette = {
   readonly bg: {
     readonly canvas: string;

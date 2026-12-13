@@ -5,6 +5,7 @@ import {
   taskSchema,
   workspaceInvitationListResponseSchema,
   workspaceInvitationSchema,
+  workspaceInviteCodeSchema,
   workspaceListResponseSchema,
   workspaceMemberListResponseSchema,
   workspaceMemberSchema,
@@ -130,6 +131,49 @@ describe("Collaboration (RF-80)", () => {
     expect(second.status).toBe(404);
   });
 
+  it("crée un code partageable et l'accepte avec un autre compte", async () => {
+    const guest = await api.createWorkspace("collab-code");
+
+    const created = await api.request(`/api/v1/workspaces/${owner.workspaceId}/invite-code`, {
+      method: "POST",
+      authorization: await token(owner),
+      body: { role: "VIEWER" },
+    });
+    expect(created.status).toBe(201);
+    const { code, invitation } = workspaceInviteCodeSchema.parse(created.body);
+    expect(invitation.email).toBeNull();
+    expect(invitation.status).toBe("PENDING");
+    expect(invitation.role).toBe("VIEWER");
+
+    // Le code s'accepte sans correspondance d'adresse : le compte garde son
+    // identité, il gagne seulement une adhésion.
+    const joined = await api.request("/api/v1/workspaces/invitations/accept", {
+      method: "POST",
+      authorization: await token(guest),
+      body: { token: code },
+    });
+    expect(joined.status).toBe(201);
+    expect(workspaceMemberSchema.parse(joined.body).role).toBe("VIEWER");
+
+    const reuse = await api.request("/api/v1/workspaces/invitations/accept", {
+      method: "POST",
+      authorization: await token(guest),
+      body: { token: code },
+    });
+    expect(reuse.status).toBe(404);
+  });
+
+  it("refuse à un membre de créer un code de partage", async () => {
+    const member = await api.addMember(owner.workspaceId, "MEMBER");
+
+    const response = await api.request(`/api/v1/workspaces/${owner.workspaceId}/invite-code`, {
+      method: "POST",
+      authorization: await token(member),
+      body: { role: "MEMBER" },
+    });
+    expect(response.status).toBe(403);
+  });
+
   it("refuse une invitation à une adresse qui n'est pas celle du compte", async () => {
     const stranger = await api.createWorkspace("collab-stranger");
 
@@ -154,27 +198,21 @@ describe("Collaboration (RF-80)", () => {
     const viewer = await api.addMember(owner.workspaceId, "VIEWER");
 
     for (const actor of [member, viewer]) {
-      const response = await api.request(
-        `/api/v1/workspaces/${owner.workspaceId}/invitations`,
-        {
-          method: "POST",
-          authorization: await token(actor),
-          body: { email: "autre@focus.local", role: "MEMBER" },
-        },
-      );
+      const response = await api.request(`/api/v1/workspaces/${owner.workspaceId}/invitations`, {
+        method: "POST",
+        authorization: await token(actor),
+        body: { email: "autre@focus.local", role: "MEMBER" },
+      });
       expect(response.status).toBe(403);
     }
   });
 
   it("liste et révoque les invitations pour un gestionnaire", async () => {
-    const created = await api.request(
-      `/api/v1/workspaces/${owner.workspaceId}/invitations`,
-      {
-        method: "POST",
-        authorization: await token(owner),
-        body: { email: "revoque@focus.local", role: "VIEWER" },
-      },
-    );
+    const created = await api.request(`/api/v1/workspaces/${owner.workspaceId}/invitations`, {
+      method: "POST",
+      authorization: await token(owner),
+      body: { email: "revoque@focus.local", role: "VIEWER" },
+    });
     expect(created.status).toBe(201);
     const invitation = workspaceInvitationSchema.parse(created.body);
 

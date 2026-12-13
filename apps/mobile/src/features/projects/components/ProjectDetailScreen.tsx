@@ -11,8 +11,9 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
-import { ProjectSharing } from "../../collaboration";
+import { ProjectSharing, WorkspaceMembers } from "../../collaboration";
 import type { ProjectPatchInput } from "../../../data/projects/project-repository";
+import { projectAccent } from "../utils/project-accent";
 import {
   useCreateProjectSection,
   useDeleteProject,
@@ -275,7 +276,8 @@ function ProjectEditForm({
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
                 <Pressable
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: value === null }}
+                  accessibilityState={{ checked: value === null }}
+                  aria-checked={value === null}
                   accessibilityLabel={t("projects.colors.none")}
                   onPress={() => onChange(null)}
                   style={{
@@ -294,11 +296,13 @@ function ProjectEditForm({
                 </Pressable>
                 {PROJECT_COLORS.map((color) => {
                   const isSelected = value === color;
+                  const accent = projectAccent(color, theme.mode);
                   return (
                     <Pressable
                       key={color}
                       accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
+                      accessibilityState={{ checked: isSelected }}
+                      aria-checked={isSelected}
                       accessibilityLabel={t(`projects.colors.${color}`)}
                       onPress={() => onChange(color)}
                       style={{
@@ -308,13 +312,25 @@ function ProjectEditForm({
                         justifyContent: "center",
                         borderRadius: theme.radii.pill,
                         borderWidth: isSelected ? 2 : theme.border.width,
-                        borderColor: isSelected ? theme.colors.accent : "transparent",
-                        backgroundColor: isSelected
-                          ? theme.colors.bg.surface
-                          : theme.colors.bg.surfaceAlt,
+                        borderColor: isSelected ? accent.ink : "transparent",
+                        backgroundColor: isSelected ? accent.surface : theme.colors.bg.surfaceAlt,
                       }}
                     >
-                      <AppText tone="muted">{t(`projects.colors.${color}`)}</AppText>
+                      <View
+                        style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}
+                      >
+                        <View
+                          style={{
+                            width: 14,
+                            height: 14,
+                            borderRadius: theme.radii.pill,
+                            backgroundColor: accent.ink,
+                          }}
+                        />
+                        <AppText tone={isSelected ? "body" : "muted"}>
+                          {t(`projects.colors.${color}`)}
+                        </AppText>
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -326,6 +342,12 @@ function ProjectEditForm({
         <View style={{ gap: theme.spacing.sm }}>
           <AppText tone="title">{t("projects.sharing.title")}</AppText>
           <ProjectSharing projectId={project.id} />
+        </View>
+
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText tone="title">{t("collaboration.members.workspaceTitle")}</AppText>
+          <AppText tone="muted">{t("collaboration.members.workspaceHint")}</AppText>
+          <WorkspaceMembers />
         </View>
 
         <View style={{ gap: theme.spacing.sm }}>

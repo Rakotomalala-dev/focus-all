@@ -12,6 +12,7 @@ import {
 import type {
   WorkspaceInvitation,
   WorkspaceInvitationListResponse,
+  WorkspaceInviteCode,
   WorkspaceListResponse,
   WorkspaceMember,
   WorkspaceMemberListResponse,
@@ -70,6 +71,18 @@ export class WorkspacesController {
     @Body() body: unknown,
   ): Promise<WorkspaceMember> {
     return this.workspaces.acceptInvitation(auth, body);
+  }
+
+  // RF-80 : code partageable. Le code en clair n'est rendu qu'à la création ;
+  // il s'accepte ensuite par la route commune d'invitation.
+  @Post(":id/invite-code")
+  @HttpCode(201)
+  createInviteCode(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<WorkspaceInviteCode> {
+    return this.workspaces.createInviteCode(auth, id, body);
   }
 
   @Get(":id/invitations")

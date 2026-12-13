@@ -8,6 +8,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, FolderKanban } from "luc
 import { DashboardCard } from "../../../components/web/DashboardCard";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useCreateProject, useProjects, useReorderProjects } from "../api/use-projects";
+import { projectAccent } from "../utils/project-accent";
 
 // RF-10 : liste, création et accès au détail. Les quatre états sont explicites ;
 // la création reste en haut de l'écran pour ne pas cacher la liste.
@@ -49,6 +50,7 @@ export function ProjectsScreen() {
   }
 
   function renderProjectRow(item: Project, index: number) {
+    const accent = projectAccent(item.color, theme.mode);
     return (
       <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
         <Card
@@ -84,15 +86,13 @@ export function ProjectsScreen() {
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor:
-                  item.archivedAt === null ? theme.colors.bg.purple : theme.colors.bg.surfaceAlt,
+                  item.archivedAt === null ? accent.surface : theme.colors.bg.surfaceAlt,
               }}
             >
               <FolderKanban
                 size={20}
                 strokeWidth={1.9}
-                color={
-                  item.archivedAt === null ? theme.colors.text.purple : theme.colors.text.muted
-                }
+                color={item.archivedAt === null ? accent.ink : theme.colors.text.muted}
               />
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

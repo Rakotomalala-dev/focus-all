@@ -19,7 +19,10 @@ vi.mock("expo-router", () => ({
 
 // RF-80 : le bloc de partage a son propre rendu ; il est remplacé ici pour ne
 // pas charger toute la feature collaboration dans ce test.
-vi.mock("../../collaboration", () => ({ ProjectSharing: () => null }));
+vi.mock("../../collaboration", () => ({
+  ProjectSharing: () => null,
+  WorkspaceMembers: () => null,
+}));
 
 vi.mock("../api/use-projects", () => ({
   useProjects: () => mocks.useProjects(),

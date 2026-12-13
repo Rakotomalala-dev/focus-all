@@ -17,7 +17,8 @@ export type PresenceRow = {
 export type InvitationRow = {
   readonly id: string;
   readonly workspaceId: string;
-  readonly email: string;
+  // `null` pour un code partageable, qui ne vise aucune adresse.
+  readonly email: string | null;
   readonly role: WorkspaceMember["role"];
   readonly expiresAt: Date;
   readonly acceptedAt: Date | null;
@@ -27,7 +28,7 @@ export type InvitationRow = {
 
 export type InvitationDraft = {
   readonly workspaceId: string;
-  readonly email: string;
+  readonly email: string | null;
   readonly role: AssignableWorkspaceRole;
   readonly tokenHash: string;
   readonly invitedById: string;

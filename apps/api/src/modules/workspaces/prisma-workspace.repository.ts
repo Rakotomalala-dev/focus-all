@@ -51,7 +51,7 @@ function toMember(row: MemberRow): WorkspaceMember {
 function toInvitation(row: {
   readonly id: string;
   readonly workspaceId: string;
-  readonly email: string;
+  readonly email: string | null;
   readonly role: WorkspaceMember["role"];
   readonly expiresAt: Date;
   readonly acceptedAt: Date | null;
@@ -89,10 +89,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
     }));
   }
 
-  async roleOf(
-    workspaceId: string,
-    userId: string,
-  ): Promise<WorkspaceMember["role"] | undefined> {
+  async roleOf(workspaceId: string, userId: string): Promise<WorkspaceMember["role"] | undefined> {
     const membership = await this.prisma.workspaceMember.findUnique({
       where: { workspaceId_userId: { workspaceId, userId } },
       select: { role: true },
@@ -110,10 +107,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
     return rows.map(toMember);
   }
 
-  async findMember(
-    workspaceId: string,
-    userId: string,
-  ): Promise<WorkspaceMember | undefined> {
+  async findMember(workspaceId: string, userId: string): Promise<WorkspaceMember | undefined> {
     const row = await this.prisma.workspaceMember.findUnique({
       where: { workspaceId_userId: { workspaceId, userId } },
       select: MEMBER_SELECT,
@@ -175,15 +169,18 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
 
   async createInvitation(draft: InvitationDraft): Promise<InvitationRow> {
     // Une nouvelle invitation remplace les invitations encore en attente pour
-    // la même adresse : un seul code valide à la fois.
-    await this.prisma.workspaceInvitation.deleteMany({
-      where: {
-        workspaceId: draft.workspaceId,
-        email: draft.email,
-        acceptedAt: null,
-        revokedAt: null,
-      },
-    });
+    // la même adresse : un seul code valide à la fois. Un code partageable n'a
+    // pas d'adresse, il ne remplace donc rien.
+    if (draft.email !== null) {
+      await this.prisma.workspaceInvitation.deleteMany({
+        where: {
+          workspaceId: draft.workspaceId,
+          email: draft.email,
+          acceptedAt: null,
+          revokedAt: null,
+        },
+      });
+    }
     const row = await this.prisma.workspaceInvitation.create({
       data: {
         id: uuidV7(),

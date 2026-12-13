@@ -1,4 +1,4 @@
-import type { WorkspaceInvitationDraft } from "@focus/contracts";
+import type { WorkspaceInvitationDraft, WorkspaceInviteCodeDraft } from "@focus/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { switchWorkspace } from "../../../data/auth/auth-service";
 import { taskCommentRepository } from "../../../data/comments/task-comment-repository-instance";
@@ -46,6 +46,24 @@ export function useInviteMember(workspaceId: string | undefined) {
         return Promise.reject(new Error("workspace inconnu"));
       }
       return workspaceRepository.invite(workspaceId, draft);
+    },
+    onSuccess: async () => {
+      if (workspaceId !== undefined) {
+        await queryClient.invalidateQueries({ queryKey: invitationsKey(workspaceId) });
+      }
+    },
+  });
+}
+
+// RF-80 : code partageable. La réponse porte le code en clair, une seule fois.
+export function useCreateInviteCode(workspaceId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: WorkspaceInviteCodeDraft) => {
+      if (workspaceId === undefined) {
+        return Promise.reject(new Error("workspace inconnu"));
+      }
+      return workspaceRepository.createInviteCode(workspaceId, draft);
     },
     onSuccess: async () => {
       if (workspaceId !== undefined) {

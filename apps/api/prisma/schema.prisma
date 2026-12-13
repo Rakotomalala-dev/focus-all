@@ -247,12 +247,14 @@ model Workspace {
   @@index([ownerId])
 }
 
-// RF-80 : invitation par e-mail à un workspace. Seule l'empreinte du jeton est
-// stockée ; l'API ne renvoie jamais le jeton, il ne vit que dans l'e-mail.
+// RF-80 : invitation à un workspace, par e-mail ou par code partageable.
+// Seule l'empreinte du jeton est stockée ; le jeton en clair n'est montré
+// qu'une fois, à l'inviteur pour un code, dans l'e-mail pour une invitation.
 model WorkspaceInvitation {
   id          String        @id @db.Uuid
   workspaceId String        @db.Uuid
-  email       String        @db.Citext
+  // `null` pour un code partageable : aucune adresse n'est visée.
+  email       String?       @db.Citext
   // `OWNER` n'est jamais proposé par l'API : la validation du service le refuse.
   role        WorkspaceRole @default(MEMBER)
   tokenHash   String        @unique @db.VarChar(64)

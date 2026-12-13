@@ -114,6 +114,8 @@ export default function RootLayout() {
       <Stack.Screen name="views/eisenhower" options={{ title: t("views.eisenhower.title") }} />
       <Stack.Screen name="projects/index" options={{ title: t("projects.title") }} />
       <Stack.Screen name="projects/[id]" options={{ title: t("projects.detail.title") }} />
+      <Stack.Screen name="join" options={{ title: t("collaboration.accept.title") }} />
+      <Stack.Screen name="invite/[code]" options={{ title: t("collaboration.accept.title") }} />
     </Stack>
   );
 

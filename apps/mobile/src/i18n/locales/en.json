@@ -516,7 +516,7 @@
       "email": "Member email address",
       "role": "Role",
       "add": "Share",
-      "addHint": "The person must already belong to the workspace. Invite them from Members if needed.",
+      "addHint": "The person must already belong to the workspace. Invite them from “Workspace members”, below.",
       "remove": "Remove",
       "roles": {
         "MANAGER": "Manager",
@@ -977,7 +977,8 @@
   "collaboration": {
     "members": {
       "title": "Members",
-      "open": "Manage members",
+      "workspaceTitle": "Workspace members",
+      "workspaceHint": "Manage this workspace's people and share a code or an e-mail invitation. Project sharing stays above.",
       "listTitle": "Members and roles",
       "loading": "Loading members…",
       "error": "Members could not be loaded.",
@@ -998,6 +999,13 @@
       "submit": "Send invitation",
       "sent": "Invitation sent."
     },
+    "inviteCode": {
+      "title": "Share a code",
+      "hint": "Create a code that is valid for seven days and works once. The person enters it in \"Join a workspace\" with their own account: nobody signs in as someone else.",
+      "code": "Share code",
+      "submit": "Generate a code",
+      "once": "Copy this code now: it is not shown again."
+    },
     "invitations": {
       "title": "Pending invitations",
       "empty": "No pending invitation.",
@@ -1011,16 +1019,17 @@
     },
     "accept": {
       "title": "Join a workspace",
-      "hint": "Enter the code you received by e-mail.",
+      "hint": "Enter the code you received by e-mail or the code shared by a manager.",
       "code": "Invitation code",
       "submit": "Join",
-      "success": "You joined the workspace."
+      "success": "You joined the workspace.",
+      "joined": "Your account joined the workspace. No account was switched.",
+      "signedOut": "Sign in to join a workspace. The invitation stays valid for seven days.",
+      "signIn": "Sign in",
+      "openTasks": "View my tasks"
     },
     "workspaces": {
-      "title": "Workspaces",
-      "hint": "Switch to a shared workspace to see its projects.",
-      "switch": "Switch",
-      "current": "Current workspace"
+      "title": "Workspaces"
     },
     "comments": {
       "title": "Comments",

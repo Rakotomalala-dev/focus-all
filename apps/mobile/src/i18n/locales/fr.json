@@ -516,7 +516,7 @@
       "email": "Adresse e-mail du membre",
       "role": "Rôle",
       "add": "Partager",
-      "addHint": "La personne doit déjà être membre de l'espace. Invitez-la dans Membres si besoin.",
+      "addHint": "La personne doit déjà être membre de l'espace. Invitez-la dans « Membres de l'espace », plus bas.",
       "remove": "Retirer",
       "roles": {
         "MANAGER": "Gestionnaire",
@@ -977,7 +977,8 @@
   "collaboration": {
     "members": {
       "title": "Membres",
-      "open": "Gérer les membres",
+      "workspaceTitle": "Membres de l'espace",
+      "workspaceHint": "Gérez les personnes de cet espace et partagez un code ou une invitation par e-mail. Le partage du projet reste au-dessus.",
       "listTitle": "Membres et rôles",
       "loading": "Chargement des membres…",
       "error": "Les membres n'ont pas pu être chargés.",
@@ -998,6 +999,13 @@
       "submit": "Envoyer l'invitation",
       "sent": "Invitation envoyée."
     },
+    "inviteCode": {
+      "title": "Partager un code",
+      "hint": "Créez un code valable sept jours et à usage unique. La personne le saisit dans « Rejoindre un espace », avec son propre compte : personne ne bascule dans le compte d'un autre.",
+      "code": "Code de partage",
+      "submit": "Générer un code",
+      "once": "Copiez ce code maintenant : il ne sera plus affiché."
+    },
     "invitations": {
       "title": "Invitations en cours",
       "empty": "Aucune invitation en attente.",
@@ -1011,16 +1019,17 @@
     },
     "accept": {
       "title": "Rejoindre un espace",
-      "hint": "Saisissez le code reçu par e-mail.",
+      "hint": "Saisissez le code reçu par e-mail ou le code partagé par un gestionnaire.",
       "code": "Code d'invitation",
       "submit": "Rejoindre",
-      "success": "Vous avez rejoint l'espace."
+      "success": "Vous avez rejoint l'espace.",
+      "joined": "Votre compte a rejoint l'espace. Aucune bascule de compte n'a eu lieu.",
+      "signedOut": "Connectez-vous pour rejoindre un espace. L'invitation reste valable sept jours.",
+      "signIn": "Se connecter",
+      "openTasks": "Voir mes tâches"
     },
     "workspaces": {
-      "title": "Espaces",
-      "hint": "Basculez vers un espace partagé pour voir ses projets.",
-      "switch": "Basculer",
-      "current": "Espace courant"
+      "title": "Espaces"
     },
     "comments": {
       "title": "Commentaires",

@@ -397,12 +397,12 @@ export function SettingsScreen() {
           ) : null}
         </Section>
 
-        <Section title={t("collaboration.members.title")}>
+        <Section title={t("collaboration.workspaces.title")}>
           <Action
-            label={t("collaboration.members.open")}
+            label={t("collaboration.accept.title")}
             pending={false}
             onPress={() => {
-              router.push("/members");
+              router.push("/join");
             }}
           />
         </Section>

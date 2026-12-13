@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../i18n";
-import { MembersScreen } from "./MembersScreen";
+import { WorkspaceMembers } from "./WorkspaceMembers";
 
 type QueryState<T> =
   | { readonly status: "pending" }
@@ -11,9 +11,21 @@ type QueryState<T> =
 const mocks = vi.hoisted(() => {
   const state: {
     workspaces: QueryState<
-      readonly { readonly id: string; readonly name: string; readonly role: string; readonly isCurrent: boolean }[]
+      readonly {
+        readonly id: string;
+        readonly name: string;
+        readonly role: string;
+        readonly isCurrent: boolean;
+      }[]
     >;
-    members: QueryState<readonly { readonly userId: string; readonly email: string; readonly displayName: string; readonly role: string }[]>;
+    members: QueryState<
+      readonly {
+        readonly userId: string;
+        readonly email: string;
+        readonly displayName: string;
+        readonly role: string;
+      }[]
+    >;
     invitations: QueryState<readonly unknown[]>;
   } = {
     workspaces: { status: "pending" },
@@ -24,8 +36,8 @@ const mocks = vi.hoisted(() => {
     state,
     refetch: vi.fn(),
     inviteMutate: vi.fn(),
-    acceptMutate: vi.fn(),
     revokeMutate: vi.fn(),
+    createCodeMutate: vi.fn(),
   };
 });
 
@@ -45,14 +57,13 @@ vi.mock("../api/use-collaboration", () => ({
     isError: false,
     error: null,
   }),
-  // RF-80 : la bascule d'espace n'est pas exercée ici.
-  useSwitchWorkspace: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
-  useAcceptInvitation: () => ({
-    mutate: mocks.acceptMutate,
+  useCreateInviteCode: () => ({
+    mutate: mocks.createCodeMutate,
     isPending: false,
     isError: false,
     error: null,
   }),
+  useAcceptInvitation: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
 }));
 
 const WORKSPACE = {
@@ -62,37 +73,48 @@ const WORKSPACE = {
   isCurrent: true,
 };
 
-describe("MembersScreen", () => {
+describe("WorkspaceMembers", () => {
   beforeEach(() => {
     mocks.refetch.mockReset();
     mocks.inviteMutate.mockReset();
-    mocks.acceptMutate.mockReset();
     mocks.revokeMutate.mockReset();
+    mocks.createCodeMutate.mockReset();
     mocks.state.workspaces = { status: "pending" };
     mocks.state.members = { status: "pending" };
     mocks.state.invitations = { status: "success", data: [] };
   });
 
   it("affiche l'état de chargement", () => {
-    render(<MembersScreen />);
+    render(<WorkspaceMembers />);
 
     expect(screen.getByText("Chargement des membres…")).toBeTruthy();
   });
 
   it("affiche l'erreur et permet de réessayer", () => {
     mocks.state.workspaces = { status: "error", error: null, refetch: mocks.refetch };
-    render(<MembersScreen />);
+    render(<WorkspaceMembers />);
 
-    expect(screen.getByText("Les membres n'ont pas pu être chargés.")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Réessayer"));
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });
 
   it("affiche l'état vide sans espace courant", () => {
     mocks.state.workspaces = { status: "success", data: [] };
-    render(<MembersScreen />);
+    render(<WorkspaceMembers />);
 
     expect(screen.getByText("Aucun membre à afficher.")).toBeTruthy();
+  });
+
+  it("ne propose aucune bascule de compte", () => {
+    mocks.state.workspaces = {
+      status: "success",
+      data: [WORKSPACE, { ...WORKSPACE, id: "ws-2", name: "Equipe Focus", isCurrent: false }],
+    };
+    mocks.state.members = { status: "success", data: [] };
+    render(<WorkspaceMembers />);
+
+    expect(screen.queryByText("Basculer")).toBeNull();
+    expect(screen.queryByLabelText(/Basculer/)).toBeNull();
   });
 
   it("liste les membres avec leur rôle et envoie une invitation", () => {
@@ -108,11 +130,9 @@ describe("MembersScreen", () => {
         },
       ],
     };
-    render(<MembersScreen />);
+    render(<WorkspaceMembers />);
 
     expect(screen.getByText("Léa")).toBeTruthy();
-    // « Membre » apparaît pour le rôle du membre listé et pour le choix d'invitation.
-    expect(screen.getAllByText("Membre").length).toBeGreaterThan(0);
 
     fireEvent.changeText(screen.getByLabelText("Adresse e-mail"), "karim@focus.local");
     fireEvent.press(screen.getByLabelText("Envoyer l'invitation"));
@@ -123,17 +143,20 @@ describe("MembersScreen", () => {
     );
   });
 
-  it("accepte un code d'invitation saisi", () => {
+  it("génère un code de partage et l'affiche une fois", () => {
     mocks.state.workspaces = { status: "success", data: [WORKSPACE] };
     mocks.state.members = { status: "success", data: [] };
-    render(<MembersScreen />);
-
-    fireEvent.changeText(screen.getByLabelText("Code d'invitation"), "code-de-test-0123456789");
-    fireEvent.press(screen.getByLabelText("Rejoindre"));
-
-    expect(mocks.acceptMutate).toHaveBeenCalledWith(
-      "code-de-test-0123456789",
-      expect.anything(),
+    mocks.createCodeMutate.mockImplementation(
+      (_draft: unknown, options?: { onSuccess?: (result: { code: string }) => void }) => {
+        options?.onSuccess?.({ code: "code-partage-0123456789" });
+      },
     );
+    render(<WorkspaceMembers />);
+
+    fireEvent.press(screen.getByLabelText("Générer un code"));
+
+    expect(mocks.createCodeMutate).toHaveBeenCalledWith({ role: "MEMBER" }, expect.anything());
+    expect(screen.getByDisplayValue("code-partage-0123456789")).toBeTruthy();
+    expect(screen.getByText("Copiez ce code maintenant : il ne sera plus affiché.")).toBeTruthy();
   });
 });

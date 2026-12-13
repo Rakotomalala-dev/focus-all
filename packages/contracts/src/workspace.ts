@@ -47,8 +47,9 @@ export const workspaceListResponseSchema = z.object({
 
 export type WorkspaceListResponse = z.output<typeof workspaceListResponseSchema>;
 
-// RF-80 : invitation par e-mail. Le jeton en clair ne vit que dans l'e-mail ;
-// l'API n'expose donc jamais que l'identifiant de l'invitation.
+// RF-80 : invitation par e-mail ou par code partageable. Le jeton en clair ne
+// vit que dans l'e-mail, ou n'est montré qu'une fois à l'inviteur pour un code ;
+// l'API n'expose sinon que l'identifiant de l'invitation.
 export const workspaceInvitationStatusSchema = z.enum([
   "PENDING",
   "ACCEPTED",
@@ -60,7 +61,8 @@ export type WorkspaceInvitationStatus = z.output<typeof workspaceInvitationStatu
 
 export const workspaceInvitationSchema = z.object({
   id: uuidSchema,
-  email: z.string().email(),
+  // `null` pour un code partageable : aucune adresse n'est visée.
+  email: z.string().email().nullable(),
   role: assignableWorkspaceRoleSchema,
   status: workspaceInvitationStatusSchema,
   expiresAt: isoDateTimeSchema,
@@ -86,6 +88,21 @@ export const workspaceInvitationDraftSchema = z.object({
 
 export type WorkspaceInvitationDraft = z.output<typeof workspaceInvitationDraftSchema>;
 
+// Code partageable : le gestionnaire choisit le rôle, le serveur rend le code
+// une seule fois. Sept jours, usage unique.
+export const workspaceInviteCodeDraftSchema = z.object({
+  role: assignableWorkspaceRoleSchema.default("MEMBER"),
+});
+
+export type WorkspaceInviteCodeDraft = z.output<typeof workspaceInviteCodeDraftSchema>;
+
+export const workspaceInviteCodeSchema = z.object({
+  code: z.string().min(20).max(200),
+  invitation: workspaceInvitationSchema,
+});
+
+export type WorkspaceInviteCode = z.output<typeof workspaceInviteCodeSchema>;
+
 export const workspaceInvitationAcceptSchema = z.object({
   token: z.string().min(20).max(200),
 });
@@ -108,6 +125,4 @@ export const workspacePresenceListResponseSchema = z.object({
   items: z.array(workspacePresenceSchema),
 });
 
-export type WorkspacePresenceListResponse = z.output<
-  typeof workspacePresenceListResponseSchema
->;
+export type WorkspacePresenceListResponse = z.output<typeof workspacePresenceListResponseSchema>;
