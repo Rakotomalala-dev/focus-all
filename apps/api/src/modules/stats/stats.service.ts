@@ -127,10 +127,15 @@ export class StatsService {
         if (!this.sent.has(weeklyKey)) {
           const context = await this.stats.findUserContext(recipient.userId);
           if (context !== null) {
+            // RF-45 : la semaine se calcule sur l'instant du run, pas sur
+            // l'horloge du serveur, sinon un envoi forcé ou rejoué produit un
+            // bilan de la mauvaise semaine.
             const review = await this.buildReview(
               context,
               recipient.workspaceId,
               recipient.userId,
+              undefined,
+              today,
             );
             await this.mailer.sendWeeklyReview({
               to: context.email,
@@ -164,6 +169,9 @@ export class StatsService {
     workspaceId: string,
     userId: string,
     rawWeekStart?: string,
+    // Jour civil du run : le worker et les tests fixent l'instant, la route
+    // explicite utilise le jour courant.
+    today = habitTodayInTimeZone(context.timezone),
   ): Promise<WeeklyReview> {
     const parsed = weeklyReviewQuerySchema.safeParse(
       rawWeekStart === undefined ? {} : { weekStart: rawWeekStart },
@@ -172,7 +180,6 @@ export class StatsService {
       throw new DomainError("request.invalid_field", { field: "weekStart" });
     }
 
-    const today = habitTodayInTimeZone(context.timezone);
     const weekStart = parsed.data.weekStart ?? weekStartOf(today, context.weekStartsOn);
     const weekEnd = habitAddDays(weekStart, DAYS_IN_WEEK - 1);
 

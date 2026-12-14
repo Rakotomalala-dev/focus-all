@@ -11,6 +11,7 @@ export * from "./notification";
 export * from "./time-entry";
 export * from "./notifications";
 export * from "./problem-details";
+export * from "./realtime";
 export * from "./project";
 export * from "./saved-view";
 export * from "./sync";

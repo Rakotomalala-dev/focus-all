@@ -29,7 +29,8 @@ function resolveApiBaseUrl(): string {
   return `http://localhost:${API_PORT}${API_PREFIX}`;
 }
 
-const API_BASE_URL = resolveApiBaseUrl();
+// Exporté pour le canal temps réel, qui dérive `ws://` de la même origine.
+export const API_BASE_URL = resolveApiBaseUrl();
 
 // Les liens signés renvoyés par l'API sont relatifs (`/api/v1/...`) : le client
 // les résout avec l'origine de sa propre configuration.
@@ -47,7 +48,9 @@ export const publicHttp = createHttpClient({
 // révoqueraient la famille côté serveur).
 let refreshInFlight: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+// Exporté pour le canal temps réel : un socket refusé avec 4401 rafraîchit la
+// session puis rouvre le socket.
+export async function refreshAccessToken(): Promise<string | null> {
   const { tokens, clear } = useSessionStore.getState();
   if (tokens === null) {
     return null;

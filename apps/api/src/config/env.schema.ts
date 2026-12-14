@@ -52,6 +52,9 @@ export const envSchema = z.object({
   JWT_REFRESH_TTL: z.string().regex(/^\d+[smhd]$/, "Durée attendue : 15m, 30d…").default("30d"),
   JWT_ISSUER: z.string().min(1).default("focus-api"),
   JWT_AUDIENCE: z.string().min(1).default("focus-clients"),
+  // RF-80 : battement de cœur du canal WebSocket. Un client qui ne répond pas
+  // au ping suivant est fermé, sinon un socket mort resterait abonné.
+  REALTIME_HEARTBEAT_MS: z.coerce.number().int().min(100).default(30_000),
   // Coûts Argon2id (doc 01 §15) : bornes basses pour qu'une valeur fautive
   // n'affaiblisse pas silencieusement le hachage.
   ARGON2_MEMORY_KIB: z.coerce.number().int().min(8 * 1024).default(19_456),

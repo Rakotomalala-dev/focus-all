@@ -12,6 +12,7 @@ import { WebShell } from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
 import { useSessionStore } from "../src/data/auth/session-store";
 import { startConnectionWatcher } from "../src/data/offline/connection-store";
+import { useRealtime } from "../src/data/realtime/use-realtime";
 import { queryClient } from "../src/data/query-client";
 import { trackTelemetry } from "../src/data/telemetry/telemetry";
 import { useFocusCycleExpiry } from "../src/features/focus";
@@ -30,6 +31,13 @@ function OfflineBridge() {
 // La fin de cycle Pomodoro doit être enregistrée quel que soit l'écran affiché.
 function FocusCycleBridge() {
   useFocusCycleExpiry();
+  return null;
+}
+
+// Le canal temps réel des espaces partagés (RF-80) vit tant que la session est
+// ouverte, quel que soit l'écran.
+function RealtimeBridge() {
+  useRealtime();
   return null;
 }
 
@@ -130,6 +138,7 @@ export default function RootLayout() {
         />
         <View style={{ flex: 1 }}>
           <OfflineBridge />
+          <RealtimeBridge />
           {isDesktopApp && !isAuthenticated &&
             <View>
               {/* Zone de déplacement native Tauri */}

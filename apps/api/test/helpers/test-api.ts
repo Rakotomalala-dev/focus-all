@@ -16,6 +16,7 @@ import {
   type GoogleProfile,
 } from "../../src/modules/auth/google-oauth.client";
 import { NotificationsService } from "../../src/modules/notifications/notifications.service";
+import { RealtimeService } from "../../src/modules/realtime/realtime.service";
 import { StatsService } from "../../src/modules/stats/stats.service";
 import {
   DATABASE_PROBE,
@@ -68,6 +69,8 @@ export type TestWorkspace = {
 };
 
 export type TestApi = {
+  // Origine HTTP du serveur éphémère : les tests WebSocket en dérivent `ws://`.
+  readonly baseUrl: string;
   readonly request: (path: string, options?: RequestOptions) => Promise<HttpResult>;
   readonly bearerToken: (claims: TokenClaims) => Promise<string>;
   // Crée un utilisateur + workspace personnel isolé et renvoie leurs ids.
@@ -90,6 +93,8 @@ export type TestApi = {
   readonly purgeTrash: (workspaceId: string, now: Date) => Promise<TrashPurgeCounts>;
   // Force l'envoi des résumés à un instant donné (RF-45/RF-52).
   readonly stats: StatsService;
+  // Registre temps réel : les tests WebSocket vérifient l'abonnement (RF-80).
+  readonly realtime: RealtimeService;
   // Écrit une notification comme le ferait un producteur serveur (RF-53).
   readonly notifications: NotificationsService;
   // Permet de vérifier qu'un fichier a bien été supprimé du stockage (RF-21).
@@ -266,6 +271,7 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
   const accountPurge = app.get(AccountPurgeService);
   const trashPurge = app.get(TrashPurgeService);
   const stats = app.get(StatsService);
+  const realtime = app.get(RealtimeService);
   const notifications = app.get(NotificationsService);
   const attachmentStorage = app.get<AttachmentStorage>(ATTACHMENT_STORAGE);
   const workspaceIds: string[] = [];
@@ -385,6 +391,7 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
   }
 
   return {
+    baseUrl,
     request,
     bearerToken,
     createWorkspace,
@@ -395,6 +402,7 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
     purgeAccounts: (now) => accountPurge.purgeExpired(now),
     purgeTrash: (workspaceId, now) => trashPurge.purgeExpired(now, workspaceId),
     stats,
+    realtime,
     notifications,
     attachmentStorage,
     close,

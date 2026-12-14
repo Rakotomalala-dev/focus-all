@@ -438,7 +438,7 @@ Must — M1. Pas de tracker publicitaire tiers. Télémétrie produit **opt-in**
 | **Règles** | Un `VIEWER` ne peut rien modifier ; un `MEMBER` ne peut pas gérer les membres ; seul un `OWNER` peut supprimer le workspace ; chaque action respecte la politique de rôle côté serveur (jamais côté client). |
 | **Critères d'acceptation** | *Étant donné* un membre `VIEWER`, *quand* il envoie un `PATCH` sur une tâche, *alors* la réponse est `403` et aucune donnée n'est modifiée. |
 
-> RF-80 est explicitement **hors MVP** : le modèle de données est prêt (workspaces et rôles), l'interface ne l'expose pas.
+> RF-80 est **hors MVP** (V1.3). État au 2026-12-14 : livré avec invitations par e-mail et par code, rôles OWNER/ADMIN/MEMBER/VIEWER, assignation, commentaires, présence et canal WebSocket ; la matrice 4 rôles × 12 actions est couverte par `permissions.matrix.http.spec.ts`.
 
 ---
 

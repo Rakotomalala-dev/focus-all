@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import {
   taskCommentDraftSchema,
   taskCommentListResponseSchema,
@@ -9,6 +9,7 @@ import {
 import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
+import { RealtimeService } from "../realtime/realtime.service";
 import { WORKSPACE_REPOSITORY, type WorkspaceRepository } from "../workspaces/workspace.repository";
 import { TASK_COMMENT_REPOSITORY, type TaskCommentRepository } from "./task-comment.repository";
 
@@ -22,6 +23,8 @@ export class CommentsService {
   constructor(
     @Inject(TASK_COMMENT_REPOSITORY) private readonly comments: TaskCommentRepository,
     @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
+    // RF-80 : diffusion temps réel ; absente des tests unitaires du service.
+    @Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService,
   ) {}
 
   private async requireTask(auth: AuthContext, rawTaskId: string): Promise<string> {
@@ -45,7 +48,14 @@ export class CommentsService {
       throw new BadRequestException(describeIssues(parsed.error.issues));
     }
     const taskId = await this.requireTask(auth, rawTaskId);
-    return this.comments.create(taskId, auth.workspaceId, auth.userId, parsed.data.body);
+    const created = await this.comments.create(
+      taskId,
+      auth.workspaceId,
+      auth.userId,
+      parsed.data.body,
+    );
+    this.realtime?.publish(auth.workspaceId, "comment.created", created.id, auth.userId);
+    return created;
   }
 
   async remove(auth: AuthContext, rawTaskId: string, rawCommentId: string): Promise<void> {
@@ -74,5 +84,6 @@ export class CommentsService {
     if (!removed) {
       throw new DomainError("task.comment_not_found");
     }
+    this.realtime?.publish(auth.workspaceId, "comment.deleted", commentId.data, auth.userId);
   }
 }

@@ -5,7 +5,7 @@
 > **Public :** développeurs, DevOps, QA, agents IA contributeurs
 > **Documents liés :** [01-ARCHITECTURE.md](./01-ARCHITECTURE.md) · [02-CAHIER-DES-CHARGES.md](./02-CAHIER-DES-CHARGES.md) · [04-BEST-PRACTICES.md](./04-BEST-PRACTICES.md) · [05-SKILLS-AND-TOOLS.md](./05-SKILLS-AND-TOOLS.md)
 
-> **Avertissement d'état (2026-11-30).** Le socle **M0** et les domaines **Compte et sécurité**, **Tâches et projets**, **Vues**, **Rappels**, **Consultation hors ligne** et **Écriture hors ligne** de M1 sont implémentés : monorepo pnpm + Turborepo, API NestJS/Fastify avec Prisma, authentification complète, CRUD projets (couleurs, archivage lecture seule, ordre fractionnaire, corbeille), CRUD tâches (sous-tâches, statuts, priorités, échéances et heures, tags, recherche plein texte, rappels absolus et relatifs, récurrence, corbeille), Inbox et filtres combinables, protocole de sync, rappels locaux Android + Expo Push, miroir SQLite en lecture et outbox SQLite rejouée à la reconnexion, avec l'app Expo correspondante. La résolution explicite des conflits (RF-63) est implémentée : les deux versions sont conservées dans `offline_conflicts` et l'utilisateur choisit serveur, local ou fusion de description dans Réglages. La latence de propagation est mesurée à chaque pull et affichée. Redis/BullMQ, les pièces jointes et la collaboration temps réel (RF-80) restent à implémenter : les sections correspondantes décrivent la **cible**. La synchronisation multi-appareils RF-60 est assurée par pull incrémental en foreground.
+> **Avertissement d'état (2026-11-30).** Le socle **M0** et les domaines **Compte et sécurité**, **Tâches et projets**, **Vues**, **Rappels**, **Consultation hors ligne** et **Écriture hors ligne** de M1 sont implémentés : monorepo pnpm + Turborepo, API NestJS/Fastify avec Prisma, authentification complète, CRUD projets (couleurs, archivage lecture seule, ordre fractionnaire, corbeille), CRUD tâches (sous-tâches, statuts, priorités, échéances et heures, tags, recherche plein texte, rappels absolus et relatifs, récurrence, corbeille), Inbox et filtres combinables, protocole de sync, rappels locaux Android + Expo Push, miroir SQLite en lecture et outbox SQLite rejouée à la reconnexion, avec l'app Expo correspondante. La résolution explicite des conflits (RF-63) est implémentée : les deux versions sont conservées dans `offline_conflicts` et l'utilisateur choisit serveur, local ou fusion de description dans Réglages. La latence de propagation est mesurée à chaque pull et affichée. Les pièces jointes (RF-21), la collaboration (RF-80 : invitations, rôles, commentaires, présence) et son canal temps réel sont implémentés depuis le 2026-12-14 ; Redis/BullMQ restent des cibles (les workers sont in-process). La synchronisation multi-appareils RF-60 est assurée par pull incrémental en foreground.
 >
 > Vérifications **réellement exécutées** sur ce dépôt : `pnpm install` (lockfile `9.0`), `pnpm typecheck` (2 tâches, code 0), `pnpm lint` (0 avertissement, code 0), `pnpm test` (1 fichier, 2 tests passés, code 0), `pnpm --filter @focus/api build` (code 0), API démarrée puis `GET /health` et `GET /health/ready` → `200` (`database`/`redis` = `not_configured`), et `pnpm --filter @focus/mobile build:web` → `Exported: dist`, 3 routes statiques, code 0.
 >
@@ -492,6 +492,7 @@ Un script n'est déclaré dans `package.json` que s'il a une cible : un script r
 | `JWT_REFRESH_TTL` | non | `30d` | durée du refresh token |
 | `JWT_ISSUER` | non | `focus-api` | claim `iss` |
 | `JWT_AUDIENCE` | non | `focus-clients` | claim `aud` |
+| `REALTIME_HEARTBEAT_MS` | non | `30000` | intervalle du `ping` WebSocket ; un client sans `pong` au tour suivant est fermé (RF-80) |
 | `ARGON2_MEMORY_KIB` | non | `19456` | coût mémoire Argon2id |
 | `ARGON2_TIME_COST` | non | `2` | itérations |
 | `CORS_ORIGINS` | oui | `http://localhost:8081,http://tauri.localhost,tauri://localhost` | liste séparée par des virgules (web Expo + webview Tauri Windows/macOS/Linux) |
@@ -884,21 +885,23 @@ Les messages affichés proviennent **toujours** de la clé i18n, jamais du texte
 | `Idempotency-Key` | `POST` de création (évite les doublons après retry réseau) ; réponse mise en cache 24 h dans Redis |
 | `clientMutationId` | Idempotence du `/sync/push`, persistée avec la mutation appliquée |
 
-### 6.6 WebSocket (V1.3)
+### 6.6 WebSocket — temps réel de collaboration (RF-80)
 
-```ts
-// handshake
-io("wss://api.focus.app", { auth: { token: accessToken }, transports: ["websocket"] });
+**État implémenté (2026-12-14).** Le canal est monté sur le même serveur HTTP que Fastify (un seul port, un seul certificat) :
 
-// abonnement
-socket.emit("subscribe", { channel: "project", id: projectId });
-
-// événement reçu
-socket.on("task.updated", (event) => {
-  // { entityId, version, patch, actorId, at }
-  if (event.version > localVersion) applyPatch(event);
-});
+```text
+ws://<api>/api/v1/realtime?token=<access token>
 ```
+
+- **Authentification** : jeton d'accès signé (même secret, `iss`, `aud` que `AuthGuard`), vérifié au handshake ; l'adhésion au workspace est relue en base. Un jeton absent, expiré ou non membre ferme le socket en `4401`, et le client ne réessaie pas avec le même jeton.
+- **Abonnement** : le workspace vient des claims du jeton, jamais d'un message client (N-3). Le serveur envoie `{"type":"ready","workspaceId":"…"}` puis les événements de cet espace uniquement.
+- **Événements** : `task.created`, `task.updated`, `task.deleted`, `comment.created`, `comment.deleted`, `presence.updated` — `{ type, workspaceId, entityId, actorId, at }`, schéma `realtimeEventSchema` de `@focus/contracts`.
+- **Client** : `apps/mobile/src/data/realtime` ouvre le socket quand la session est ouverte et invalide les requêtes TanStack concernées (`["tasks"]`, `["views"]`, `["projects"]`, `["comments"]`, `["workspaces"]`). Reconnexion après 3 s. Sur un `4401` (jeton expiré), il rafraîchit la session, puis rouvre le socket avec le nouveau jeton ; une seule tentative, pour ne pas boucler.
+- **Battement de cœur** : le serveur envoie un `ping` toutes les `REALTIME_HEARTBEAT_MS` (30 s par défaut). Sans `pong` au tour suivant, le socket est terminé. Le client WebSocket natif répond seul.
+- **Limite** : diffusion en mémoire, donc mono-instance. Une seconde instance nécessiterait un bus (Redis Pub/Sub) ; ce n'est pas fait.
+- **Dépendance** : `ws` (serveur) est ajouté à l'API. Il n'a aucune dépendance transitive, contrairement à `socket.io`, qui aurait aussi imposé un client côté mobile. Le client utilise le `WebSocket` natif d'Expo/React Native.
+
+Tests : `realtime.ws.spec.ts` (refus du handshake, portée par espace, latence sous 2 s, p95 sur dix créations).
 
 ---
 

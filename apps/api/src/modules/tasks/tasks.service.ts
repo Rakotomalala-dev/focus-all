@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import {
   MAX_SUBTASKS,
   inboxEmptySchema,
@@ -23,6 +23,7 @@ import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
 import { ProjectsService } from "../projects/projects.service";
 import { PROJECT_REPOSITORY, type ProjectRepository } from "../projects/project.repository";
+import { RealtimeService } from "../realtime/realtime.service";
 import { RemindersService } from "../reminders/reminders.service";
 import { TAG_REPOSITORY, type TagRepository } from "../tags/tag.repository";
 import {
@@ -109,6 +110,8 @@ export class TasksService {
     @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
     // RF-80 : l'accès aux tâches d'un projet suit l'accès au projet partagé.
     @Inject(ProjectsService) private readonly projectAccess: ProjectsService,
+    // RF-80 : diffusion temps réel ; absente des tests unitaires du service.
+    @Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService,
   ) {}
 
   // Portée d'un membre ordinaire : ses projets partagés + ses propres tâches
@@ -184,6 +187,7 @@ export class TasksService {
       userId: auth.userId,
       workspaceId: auth.workspaceId,
     });
+    this.realtime?.publish(auth.workspaceId, "task.created", task.id, auth.userId);
     return task;
   }
 
@@ -379,6 +383,7 @@ export class TasksService {
       });
     }
 
+    this.realtime?.publish(auth.workspaceId, "task.updated", updated.id, auth.userId);
     return updated;
   }
 
@@ -535,6 +540,7 @@ export class TasksService {
       expected.source,
     );
     await this.reminders.cancelTask(id);
+    this.realtime?.publish(auth.workspaceId, "task.deleted", id, auth.userId);
   }
 
   async restore(auth: AuthContext, rawId: string): Promise<Task> {

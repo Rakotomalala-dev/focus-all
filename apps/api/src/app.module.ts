@@ -15,6 +15,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { ProjectsModule } from "./modules/projects/projects.module";
+import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { RemindersModule } from "./modules/reminders/reminders.module";
 import { SavedViewsModule } from "./modules/saved-views/saved-views.module";
 import { StatsModule } from "./modules/stats/stats.module";
@@ -39,6 +40,7 @@ import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
     HealthModule,
     NotificationsModule,
     ProjectsModule,
+    RealtimeModule,
     RemindersModule,
     SavedViewsModule,
     StatsModule,

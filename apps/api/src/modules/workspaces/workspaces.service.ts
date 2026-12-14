@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import {
   uuidSchema,
@@ -23,6 +23,7 @@ import { DomainError } from "../../common/domain-error";
 import { describeIssues } from "../../common/zod-issues";
 import type { AuthContext } from "../auth/auth-context";
 import { MAILER, type Mailer } from "../auth/mailer";
+import { RealtimeService } from "../realtime/realtime.service";
 import {
   WORKSPACE_REPOSITORY,
   type InvitationRow,
@@ -54,6 +55,8 @@ export class WorkspacesService {
   constructor(
     @Inject(WORKSPACE_REPOSITORY) private readonly workspaces: WorkspaceRepository,
     @Inject(MAILER) private readonly mailer: Mailer,
+    // RF-80 : la présence est poussée aux autres membres connectés.
+    @Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService,
   ) {}
 
   private async requireMembership(
@@ -310,6 +313,7 @@ export class WorkspacesService {
   async heartbeat(auth: AuthContext, rawWorkspaceId: string): Promise<void> {
     const { workspaceId } = await this.requireMembership(auth, rawWorkspaceId);
     await this.workspaces.touchPresence(workspaceId, auth.userId);
+    this.realtime?.publish(workspaceId, "presence.updated", auth.userId, auth.userId);
   }
 
   async listPresence(
