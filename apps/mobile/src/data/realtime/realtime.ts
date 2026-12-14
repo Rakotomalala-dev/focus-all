@@ -1,4 +1,5 @@
 import {
+  REALTIME_UNAUTHORIZED_CLOSE_CODE,
   realtimeMessageSchema,
   type RealtimeEvent,
   type RealtimeEventType,
@@ -8,9 +9,6 @@ import {
 // autres membres ; le client invalide alors les requêtes concernées (ADR-007),
 // il ne recopie jamais l'événement dans un store.
 const RECONNECT_DELAY_MS = 3_000;
-// Code applicatif du serveur : le jeton est refusé, inutile de réessayer avec
-// le même. Un rafraîchissement de session relance le canal (voir le hook).
-const UNAUTHORIZED_CLOSE_CODE = 4401;
 
 export type RealtimeHandle = {
   readonly stop: () => void;
@@ -94,7 +92,7 @@ export function startRealtime(options: RealtimeOptions): RealtimeHandle {
       if (stopped) {
         return;
       }
-      if (event.code === UNAUTHORIZED_CLOSE_CODE) {
+      if (event.code === REALTIME_UNAUTHORIZED_CLOSE_CODE) {
         authFailures += 1;
         const refresh = options.refreshToken;
         if (refresh === undefined || authFailures > 1) {

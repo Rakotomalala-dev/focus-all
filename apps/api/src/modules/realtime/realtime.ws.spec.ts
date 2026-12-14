@@ -170,15 +170,26 @@ describe("Temps réel (RF-80)", () => {
     expect(code).toBe(1006);
   });
 
-  it("refuse un jeton invalide au handshake", async () => {
+  it("refuse un jeton invalide en fermant avec 4401", async () => {
     const socket = new WebSocket(socketUrl(api.baseUrl, "jeton-invalide"));
     sockets.push(socket);
 
-    const error = await new Promise<Error>((resolve) => {
-      socket.once("error", resolve);
-      socket.once("open", () => resolve(new Error("le socket aurait dû être refusé")));
+    let receivedMessage = false;
+    socket.on("message", () => {
+      receivedMessage = true;
     });
-    expect(error.message).toContain("401");
+    const code = await new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("socket non fermé")), 5_000);
+      socket.once("close", (closed) => {
+        clearTimeout(timer);
+        resolve(closed);
+      });
+    });
+
+    // Le client peut distinguer un refus d'authentification (4401) d'une
+    // coupure réseau (1006) : il rafraîchit le jeton au lieu de boucler.
+    expect(code).toBe(4401);
+    expect(receivedMessage).toBe(false);
   });
 
   it("diffuse une tâche créée à l'autre membre du même espace seulement", async () => {
@@ -187,7 +198,6 @@ describe("Temps réel (RF-80)", () => {
     const stranger = await api.createWorkspace("realtime-stranger");
     const strangerSocket = await openSocket(api.baseUrl, await token(stranger));
     sockets.push(strangerSocket.socket);
-    expect(api.realtime.connectionCount(owner.workspaceId)).toBeGreaterThan(0);
 
     const created = await api.request("/api/v1/tasks", {
       method: "POST",

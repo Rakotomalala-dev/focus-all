@@ -12,6 +12,10 @@ export const REALTIME_EVENT_TYPES = [
   "presence.updated",
 ] as const;
 
+// Code de fermeture applicatif « authentification refusée » : le client sait
+// qu'il doit rafraîchir le jeton avant de rouvrir le canal.
+export const REALTIME_UNAUTHORIZED_CLOSE_CODE = 4401;
+
 export const realtimeEventTypeSchema = z.enum(REALTIME_EVENT_TYPES);
 export type RealtimeEventType = z.output<typeof realtimeEventTypeSchema>;
 

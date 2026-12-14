@@ -7,7 +7,11 @@ import {
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
-import { uuidSchema, workspaceRoleSchema } from "@focus/contracts";
+import {
+  REALTIME_UNAUTHORIZED_CLOSE_CODE,
+  uuidSchema,
+  workspaceRoleSchema,
+} from "@focus/contracts";
 import { Server as HttpServer, type IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -20,9 +24,6 @@ import {
 import { RealtimeService } from "./realtime.service";
 
 const REALTIME_PATH = "/realtime";
-// 4401 est le code applicatif « reconnecte-toi » : le client ne réessaie pas
-// avec le même jeton.
-const UNAUTHORIZED_CLOSE_CODE = 4401;
 
 type SocketIdentity = {
   readonly userId: string;
@@ -52,7 +53,9 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnApplicationShu
     socket: Duplex,
     head: Buffer,
   ): void => {
-    void this.handleUpgrade(request, socket, head);
+    this.handleUpgrade(request, socket, head).catch(() => {
+      socket.destroy();
+    });
   };
 
   onApplicationBootstrap(): void {
@@ -97,13 +100,15 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnApplicationShu
 
     const token = url.searchParams.get("token");
     const identity = token === null ? undefined : await this.authenticate(token);
-    if (identity === undefined) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-      socket.destroy();
-      return;
-    }
 
+    // Le refus passe par une fermeture WebSocket (`4401`), pas par une réponse
+    // HTTP 401 : le navigateur traduit un refus de handshake en code 1006, que
+    // le client ne peut pas distinguer d'une coupure réseau.
     wss.handleUpgrade(request, socket, head, (client) => {
+      if (identity === undefined) {
+        client.close(REALTIME_UNAUTHORIZED_CLOSE_CODE, "unauthorized");
+        return;
+      }
       this.subscribe(client, identity);
     });
   }
@@ -159,10 +164,10 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnApplicationShu
       this.realtime.remove(identity.workspaceId, client);
       this.logger.log(`Canal temps réel fermé (espace ${identity.workspaceId})`);
     });
+    // `error` précède toujours `close` : le nettoyage et la trace restent dans
+    // le seul gestionnaire `close`.
     client.on("error", () => {
-      clearInterval(heartbeat);
-      this.realtime.remove(identity.workspaceId, client);
-      client.close(UNAUTHORIZED_CLOSE_CODE);
+      client.terminate();
     });
 
     // Message d'accueil : le client sait que le canal est prêt avant toute

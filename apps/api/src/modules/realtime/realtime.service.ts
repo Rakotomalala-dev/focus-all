@@ -26,11 +26,6 @@ export class RealtimeService {
     }
   }
 
-  /** Nombre de sockets ouvertes pour un espace (observabilité et tests). */
-  connectionCount(workspaceId: string): number {
-    return this.clients.get(workspaceId)?.size ?? 0;
-  }
-
   publish(
     workspaceId: string,
     type: RealtimeEventType,
