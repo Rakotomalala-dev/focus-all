@@ -1,15 +1,41 @@
 import { passwordSchema } from "@focus/contracts";
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { colors } from "@focus/design-tokens";
+import { AppText, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
+import { Check, Lock } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useConfirmPasswordReset } from "../api/use-auth";
+import { AuthField, AuthLayout, AuthSubmitButton } from "./AuthLayout";
 
 export type ResetPasswordScreenProps = {
   readonly token: string | undefined;
 };
+
+// Règle du contrat `passwordSchema` : 10 caractères et deux types de caractères.
+const MIN_PASSWORD_LENGTH = 10;
+
+function countCharacterClasses(value: string): number {
+  return (
+    Number(/[a-z]/.test(value)) +
+    Number(/[A-Z]/.test(value)) +
+    Number(/[0-9]/.test(value)) +
+    Number(/[^A-Za-z0-9]/.test(value))
+  );
+}
+
+function RuleRow({ label, ok }: { readonly label: string; readonly ok: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Check size={13} color={ok ? colors.greenInk : colors.slateMuted} strokeWidth={2.4} />
+      <AppText style={{ fontSize: 12, color: ok ? colors.greenInk : colors.slateText }}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
 
 export function ResetPasswordScreen({ token }: ResetPasswordScreenProps) {
   const theme = useFocusTheme();
@@ -18,52 +44,43 @@ export function ResetPasswordScreen({ token }: ResetPasswordScreenProps) {
   const confirm = useConfirmPasswordReset();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const centered = {
-    width: "100%" as const,
-    maxWidth: 480,
-    alignSelf: "center" as const,
-  };
+  function backToLogin(): void {
+    router.replace("/login");
+  }
 
-  const field = {
-    minHeight: 48,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.bg.surfaceAlt,
-    color: theme.colors.text.primary,
-    fontFamily: theme.fontFamilies.text,
-    fontSize: theme.typography.md.size,
+  const topSwitch = {
+    topPrompt: t("auth.forgot.topPrompt"),
+    topActionLabel: t("auth.register.switch"),
+    onTopAction: backToLogin,
   };
 
   if (token === undefined || token.length === 0) {
     return (
-      <Screen>
-        <View style={{ flex: 1, justifyContent: "center", gap: theme.spacing.md, ...centered }}>
-          <Card style={{ gap: theme.spacing.md }}>
-            <AppText tone="title">{t("auth.reset.invalidTitle")}</AppText>
-            <AppText tone="muted">{t("auth.reset.invalidBody")}</AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("auth.reset.backToLogin")}
-              onPress={() => {
-                router.replace("/login");
-              }}
+      <AuthLayout {...topSwitch}>
+        <View style={{ width: "100%", gap: 22 }}>
+          <View style={{ gap: 8 }}>
+            <AppText
               style={{
-                minHeight: 48,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: theme.radii.pill,
-                backgroundColor: theme.colors.accent,
+                fontFamily: theme.fontFamilies.display,
+                fontSize: 30,
+                lineHeight: 36,
+                fontWeight: "700",
+                letterSpacing: -0.9,
+                color: colors.navy,
               }}
             >
-              <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
-                {t("auth.reset.backToLogin")}
-              </AppText>
-            </Pressable>
-          </Card>
+              {t("auth.reset.invalidTitle")}
+            </AppText>
+            <AppText style={{ fontSize: 13.5, lineHeight: 20, color: colors.slateText }}>
+              {t("auth.reset.invalidBody")}
+            </AppText>
+          </View>
+          <AuthSubmitButton label={t("auth.reset.backToLogin")} onPress={backToLogin} pending={false} />
         </View>
-      </Screen>
+      </AuthLayout>
     );
   }
 
@@ -87,69 +104,100 @@ export function ResetPasswordScreen({ token }: ResetPasswordScreenProps) {
     );
   }
 
+  const lengthOk = password.length >= MIN_PASSWORD_LENGTH;
+  const classesOk = countCharacterClasses(password) >= 2;
+
   return (
-    <Screen>
-      <View style={{ flex: 1, justifyContent: "center", gap: theme.spacing.md, ...centered }}>
-        <Card style={{ gap: theme.spacing.md }}>
-          <AppText tone="display" style={{ fontSize: 30, lineHeight: 38 }}>
-            {t("auth.reset.title")}
-          </AppText>
-          <AppText tone="muted">{t("auth.reset.subtitle")}</AppText>
-
-          <AppText tone="muted">{t("settings.fields.newPassword")}</AppText>
-          <TextInput
-            accessibilityLabel={t("settings.fields.newPassword")}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            style={field}
-          />
-
-          <AppText tone="muted">{t("auth.reset.confirmPassword")}</AppText>
-          <TextInput
-            accessibilityLabel={t("auth.reset.confirmPassword")}
-            secureTextEntry
-            value={confirmation}
-            onChangeText={setConfirmation}
-            style={field}
-          />
-
-          {localError === null ? null : (
-            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-              {localError}
-            </AppText>
-          )}
-          {confirm.isError ? (
-            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-              {t(appErrorMessageKey(confirm.error))}
-            </AppText>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("auth.reset.submit")}
-            accessibilityState={{ disabled: confirm.isPending }}
-            disabled={confirm.isPending}
-            onPress={submit}
+    <AuthLayout {...topSwitch}>
+      <View style={{ width: "100%", gap: 22 }}>
+        <View style={{ gap: 8 }}>
+          <AppText
             style={{
-              minHeight: 48,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: theme.radii.pill,
-              backgroundColor: theme.colors.accent,
-              opacity: confirm.isPending ? 0.6 : 1,
+              fontFamily: theme.fontFamilies.display,
+              fontSize: 30,
+              lineHeight: 36,
+              fontWeight: "700",
+              letterSpacing: -0.9,
+              color: colors.navy,
             }}
           >
-            {confirm.isPending ? (
-              <ActivityIndicator color={theme.colors.text.onAccent} />
-            ) : (
-              <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
-                {t("auth.reset.submit")}
-              </AppText>
-            )}
-          </Pressable>
-        </Card>
+            {t("auth.reset.title")}
+          </AppText>
+          <AppText style={{ fontSize: 13.5, lineHeight: 20, color: colors.slateText }}>
+            {t("auth.reset.subtitle")}
+          </AppText>
+        </View>
+
+        <View style={{ gap: 16 }}>
+          <AuthField
+            label={t("settings.fields.newPassword")}
+            icon={Lock}
+            secure
+            revealed={showPassword}
+            onToggleReveal={() => setShowPassword((previous) => !previous)}
+            value={password}
+            onChangeText={setPassword}
+            placeholder={t("auth.placeholders.passwordRegister")}
+            autoComplete="new-password"
+            editable={!confirm.isPending}
+          />
+
+          <AuthField
+            label={t("auth.reset.confirmPassword")}
+            icon={Lock}
+            secure
+            revealed={showPassword}
+            onToggleReveal={() => setShowPassword((previous) => !previous)}
+            value={confirmation}
+            onChangeText={setConfirmation}
+            placeholder={t("auth.reset.confirmPlaceholder")}
+            autoComplete="new-password"
+            editable={!confirm.isPending}
+          />
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <RuleRow label={t("auth.reset.ruleLength")} ok={lengthOk} />
+          <RuleRow label={t("auth.reset.ruleClasses")} ok={classesOk} />
+        </View>
+
+        {localError === null ? null : (
+          <View style={{ padding: 12, borderRadius: 10, backgroundColor: colors.roseSoft }}>
+            <AppText style={{ color: colors.roseInk, fontSize: 12.5 }}>{localError}</AppText>
+          </View>
+        )}
+        {confirm.isError ? (
+          <View style={{ padding: 12, borderRadius: 10, backgroundColor: colors.roseSoft }}>
+            <AppText style={{ color: colors.roseInk, fontSize: 12.5 }}>
+              {t(appErrorMessageKey(confirm.error))}
+            </AppText>
+          </View>
+        ) : null}
+
+        <AuthSubmitButton
+          label={t("auth.reset.submit")}
+          onPress={submit}
+          pending={confirm.isPending}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("auth.backToLogin")}
+          onPress={backToLogin}
+          style={{ alignSelf: "center" }}
+        >
+          <AppText
+            style={{
+              fontSize: 12.5,
+              fontWeight: "500",
+              color: colors.violet,
+              textDecorationLine: "underline",
+            }}
+          >
+            {t("auth.backToLogin")}
+          </AppText>
+        </Pressable>
       </View>
-    </Screen>
+    </AuthLayout>
   );
 }

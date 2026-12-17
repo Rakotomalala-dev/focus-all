@@ -87,9 +87,9 @@ describe("AuthScreen", () => {
     render(<AuthScreen />);
 
     fireEvent.press(screen.getByLabelText("Mot de passe oublié ?"));
-    expect(screen.getByText("Mot de passe oublié")).toBeTruthy();
+    expect(screen.getByText("Mot de passe oublié ?")).toBeTruthy();
 
-    fireEvent.changeText(screen.getByLabelText("E-mail"), "ada@focus.local");
+    fireEvent.changeText(screen.getByLabelText("Adresse e-mail"), "ada@focus.local");
     fireEvent.press(screen.getByLabelText("Envoyer le lien"));
 
     await waitFor(() => {
@@ -100,8 +100,8 @@ describe("AuthScreen", () => {
   it("ouvre en mode connexion sans champ de nom", () => {
     render(<AuthScreen />);
 
-    expect(screen.getByText("Connexion")).toBeTruthy();
-    expect(screen.getByLabelText("E-mail")).toBeTruthy();
+    expect(screen.getByText("Ravi de vous revoir")).toBeTruthy();
+    expect(screen.getByLabelText("Adresse e-mail")).toBeTruthy();
     expect(screen.getByLabelText("Mot de passe")).toBeTruthy();
     expect(screen.queryByLabelText("Nom affiché")).toBeNull();
   });
@@ -122,7 +122,7 @@ describe("AuthScreen", () => {
   it("envoie les identifiants saisis", async () => {
     render(<AuthScreen />);
 
-    fireEvent.changeText(screen.getByLabelText("E-mail"), "demo@focus.local");
+    fireEvent.changeText(screen.getByLabelText("Adresse e-mail"), "demo@focus.local");
     fireEvent.changeText(screen.getByLabelText("Mot de passe"), "focus-dev-password");
     fireEvent.press(screen.getByLabelText("Se connecter"));
 
@@ -148,11 +148,11 @@ describe("AuthScreen", () => {
 
     fireEvent.press(screen.getByLabelText("Créer un compte"));
 
-    expect(screen.getByText("Créer un compte")).toBeTruthy();
+    expect(screen.getByText("Créer votre compte")).toBeTruthy();
     expect(screen.getByLabelText("Nom affiché")).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText("Nom affiché"), "Ada");
-    fireEvent.changeText(screen.getByLabelText("E-mail"), "ada@focus.local");
+    fireEvent.changeText(screen.getByLabelText("Adresse e-mail"), "ada@focus.local");
     fireEvent.changeText(screen.getByLabelText("Mot de passe"), "motdepasse-solide");
     fireEvent.press(screen.getByLabelText("Créer mon compte"));
 

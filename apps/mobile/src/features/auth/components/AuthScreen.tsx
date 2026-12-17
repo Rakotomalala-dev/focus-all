@@ -1,5 +1,6 @@
 import { emailSchema, loginInputSchema, registerInputSchema } from "@focus/contracts";
 
+import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,19 +8,9 @@ import { useLocalSearchParams } from "expo-router";
 import { Controller, useForm, type Control } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 
-import { Check, Eye, EyeOff, LockKeyhole, Mail, Sparkles, UserRound } from "lucide-react-native";
+import { Check, Lock, Mail, User, type LucideIcon } from "lucide-react-native";
 
 import {
   AppError,
@@ -29,7 +20,7 @@ import {
 
 import { detectTimezone } from "../../../data/device/timezone";
 
-import Logo from "../../../../assets/images/logo.png";
+import { AuthField, AuthLayout, AuthSubmitButton } from "./AuthLayout";
 
 import {
   useCompleteGoogleSignIn,
@@ -41,7 +32,6 @@ import {
   useStartGoogleSignIn,
   useVerifyMfa,
 } from "../api/use-auth";
-
 
 type AuthMode = "login" | "register" | "forgot";
 
@@ -62,18 +52,49 @@ type MessageKey =
 
 type FieldName = keyof AuthForm;
 
+type StrengthLevel = "weak" | "medium" | "good" | "strong";
+
+// Indicateur de sécurité du mot de passe à l'inscription : longueur minimale,
+// deux types de caractères (règle du contrat), chiffre et symbole.
+function passwordStrength(value: string): {
+  readonly score: number;
+  readonly level: StrengthLevel;
+} {
+  const classes =
+    Number(/[a-z]/.test(value)) +
+    Number(/[A-Z]/.test(value)) +
+    Number(/[0-9]/.test(value)) +
+    Number(/[^A-Za-z0-9]/.test(value));
+  const checks = [
+    value.length >= 10,
+    classes >= 2,
+    /[0-9]/.test(value),
+    /[^A-Za-z0-9]/.test(value),
+  ];
+  const score = checks.filter(Boolean).length;
+  const level: StrengthLevel =
+    score <= 1 ? "weak" : score === 2 ? "medium" : score === 3 ? "good" : "strong";
+  return { score, level };
+}
+
+const STRENGTH_COLORS: Readonly<Record<StrengthLevel, string>> = {
+  weak: colors.roseInk,
+  medium: colors.amberInk,
+  good: colors.greenInk,
+  strong: colors.greenInk,
+};
+
+const MFA_DIGITS: readonly number[] = [0, 1, 2, 3, 4, 5];
+
 export function AuthScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
-  // Le panneau décoratif n'apparaît qu'à partir d'un format desktop : en
-  // dessous, le formulaire occupe toute la largeur.
-  const isWide = Platform.OS === "web" && width >= 900;
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [validationKey, setValidationKey] = useState<MessageKey | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
 
   const login = useLogin();
   const register = useRegister();
@@ -92,6 +113,7 @@ export function AuthScreen() {
   const mfaChallenge = useMfaChallenge();
   const setMfaChallenge = useSetMfaChallenge();
   const [mfaCode, setMfaCode] = useState("");
+  const mfaInputs = useRef<(TextInput | null)[]>([]);
 
   const mutation =
     mfaChallenge !== null
@@ -212,7 +234,13 @@ export function AuthScreen() {
     setMode(next);
     setValidationKey(null);
     setShowPassword(false);
+    setPasswordValue("");
     resetForm();
+  }
+
+  function leaveMfa() {
+    setMfaChallenge(null);
+    setMfaCode("");
   }
 
   function messageFor(error: unknown): MessageKey {
@@ -262,598 +290,383 @@ export function AuthScreen() {
           ? "auth.register.submit"
           : "auth.forgot.submit";
 
-  const onAccent = theme.colors.text.onAccent;
   // Un code à 6 chiffres est la seule saisie valide de la seconde étape.
   const mfaSubmitting =
-    mutation.isPending ||
-    (mfaChallenge !== null && mfaCode.trim().length !== 6);
+    mutation.isPending || (mfaChallenge !== null && mfaCode.trim().length !== 6);
+
+  function placeholderFor(name: FieldName): string {
+    if (name === "email") return t("auth.placeholders.email");
+    if (name === "displayName") return t("auth.placeholders.name");
+    if (name === "password") {
+      return mode === "register"
+        ? t("auth.placeholders.passwordRegister")
+        : t("auth.placeholders.passwordLogin");
+    }
+    return "";
+  }
 
   function renderField(
     controlRef: Control<AuthForm>,
     name: FieldName,
     options: {
+      readonly icon: LucideIcon;
       readonly secure?: boolean;
       readonly email?: boolean;
       readonly autoComplete: "email" | "current-password" | "new-password" | "name";
     },
   ) {
-    const Icon = name === "email" ? Mail : name === "password" ? LockKeyhole : UserRound;
-
     return (
       <Controller
         control={controlRef}
         name={name}
         render={({ field: { onBlur, onChange, value } }) => (
-          <View style={{ gap: 9 }}>
-            <AppText
-              style={{
-                fontSize: 12,
-                fontWeight: "700",
-              }}
-            >
-              {t(`auth.fields.${name}`)}
-            </AppText>
-
-            <View
-              style={{
-                minHeight: 54,
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 15,
-                gap: 12,
-                borderWidth: 1,
-                borderRadius: theme.radii.md,
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.bg.surfaceAlt,
-              }}
-            >
-              <Icon size={19} color={theme.colors.text.muted} strokeWidth={1.8} />
-
-              <TextInput
-                accessibilityLabel={t(`auth.fields.${name}`)}
-                autoCapitalize="none"
-                autoComplete={options.autoComplete}
-                autoCorrect={false}
-                keyboardType={options.email ? "email-address" : "default"}
-                secureTextEntry={options.secure && !showPassword}
-                placeholder={name === "email" ? "example@email.com" : undefined}
-                placeholderTextColor={theme.colors.text.muted}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                editable={!mutation.isPending}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 50,
-                  color: theme.colors.text.primary,
-                  fontFamily: theme.fontFamilies.text,
-                  fontSize: 14,
-                  outline: "none",
-                }}
-              />
-
-              {options.secure ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t(
-                    showPassword ? "auth.fields.hidePassword" : "auth.fields.showPassword",
-                  )}
-                  onPress={() => setShowPassword((previous) => !previous)}
-                  hitSlop={10}
-                >
-                  {showPassword ? (
-                    <EyeOff size={19} color={theme.colors.text.muted} />
-                  ) : (
-                    <Eye size={19} color={theme.colors.text.muted} />
-                  )}
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
+          <AuthField
+            label={t(`auth.fields.${name}`)}
+            icon={options.icon}
+            value={value}
+            onBlur={onBlur}
+            onChangeText={(next: string) => {
+              onChange(next);
+              if (name === "password") {
+                setPasswordValue(next);
+              }
+            }}
+            placeholder={placeholderFor(name)}
+            secure={options.secure}
+            revealed={showPassword}
+            onToggleReveal={
+              options.secure === true ? () => setShowPassword((previous) => !previous) : undefined
+            }
+            keyboardType={options.email === true ? "email-address" : "default"}
+            autoComplete={options.autoComplete}
+            editable={!mutation.isPending}
+          />
         )}
       />
     );
   }
 
-  return (
-    <ScrollView
-      contentContainerStyle={{
-        backgroundColor: theme.colors.bg.canvas,
-        flexGrow: 1,
-        justifyContent: "center",
-        padding: isWide ? 24 : theme.spacing["xl"],
-      }}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <View
-        style={{
-          width: "100%",
-          maxWidth: isWide ? 1050 : 480,
-          alignSelf: "center",
-          flexDirection: isWide ? "row" : "column",
-          borderRadius: theme.radii.xl,
-          overflow: "hidden",
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.bg.surface,
-          ...(isWide
-            ? {
-              minHeight: 620,
-              boxShadow: theme.elevation.lg.boxShadow,
-            }
-            : {}),
-        }}
-      >
-        {/* FORM PANEL */}
+  function changeMfaDigit(index: number, text: string): void {
+    const digits = text.replace(/[^0-9]/g, "");
 
+    if (digits.length === 0) {
+      setMfaCode(mfaCode.slice(0, index) + mfaCode.slice(index + 1));
+      return;
+    }
+
+    if (digits.length > 1) {
+      const next = (mfaCode.slice(0, index) + digits).slice(0, 6);
+      setMfaCode(next);
+      mfaInputs.current[Math.min(index + digits.length, 5)]?.focus();
+      return;
+    }
+
+    const next = (mfaCode.slice(0, index) + digits + mfaCode.slice(index + 1)).slice(0, 6);
+    setMfaCode(next);
+    if (index < 5) {
+      mfaInputs.current[index + 1]?.focus();
+    }
+  }
+
+  const strength = passwordStrength(passwordValue);
+
+  const forgotInfo =
+    mode === "forgot" && mfaChallenge === null ? (
+      reset.isSuccess ? (
         <View
+          accessibilityLiveRegion="polite"
           style={{
-            flex: 1,
-            justifyContent: "center",
-            padding: isWide ? 52 : 24,
-            gap: 28,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            padding: 14,
+            borderRadius: 10,
+            backgroundColor: colors.greenSoft,
           }}
         >
-
-          <View style={{ gap: 10 }}>
-            <AppText
-              tone="display"
-              style={{
-                fontSize: 30,
-                fontWeight: "800",
-                letterSpacing: -1.2,
-              }}
-            >
-              {t(title)}
-            </AppText>
-
-            <AppText
-              tone="muted"
-              style={{
-                fontSize: 14,
-                lineHeight: 22,
-              }}
-            >
-              {t(subtitle)}
-            </AppText>
-          </View>
-
-          {/* FIELDS */}
-
-          <View style={{ gap: 19 }}>
-            {mfaChallenge !== null ? (
-              <View style={{ gap: 9 }}>
-                <AppText style={{ fontSize: 12, fontWeight: "700" }}>
-                  {t("auth.mfa.codeLabel")}
-                </AppText>
-
-                <View
-                  style={{
-                    minHeight: 54,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingHorizontal: 15,
-                    borderRadius: theme.radii.md,
-                    borderWidth: 1,
-                    borderColor: theme.colors.border,
-                    backgroundColor: theme.colors.bg.surfaceAlt,
-                  }}
-                >
-                  <TextInput
-                    accessibilityLabel={t("auth.mfa.codeLabel")}
-                    autoComplete="one-time-code"
-                    autoCorrect={false}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    value={mfaCode}
-                    onChangeText={setMfaCode}
-                    placeholder="000000"
-                    placeholderTextColor={theme.colors.text.muted}
-                    editable={!verifyMfa.isPending}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      minHeight: 50,
-                      letterSpacing: 6,
-                      color: theme.colors.text.primary,
-                      fontFamily: theme.fontFamilies.text,
-                      fontSize: 18,
-                      outline: "none",
-                    }}
-                  />
-                </View>
-
-                <AppText tone="muted" style={{ fontSize: 11, lineHeight: 18 }}>
-                  {t("auth.mfa.hint")}
-                </AppText>
-              </View>
-            ) : (
-              <>
-                {mode === "register"
-                  ? renderField(control, "displayName", {
-                    autoComplete: "name",
-                  })
-                  : null}
-
-                {renderField(control, "email", {
-                  email: true,
-                  autoComplete: "email",
-                })}
-
-                {mode !== "forgot"
-                  ? renderField(control, "password", {
-                    secure: true,
-                    autoComplete:
-                      mode === "login" ? "current-password" : "new-password",
-                  })
-                  : null}
-
-                {mode === "register" ? (
-                  <AppText tone="muted" style={{ fontSize: 11, lineHeight: 18 }}>
-                    {t("auth.passwordHint")}
-                  </AppText>
-                ) : null}
-              </>
-            )}
-          </View>
-
-          {/* SUCCESS */}
-
-          {mode === "forgot" && reset.isSuccess ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                padding: 13,
-                borderRadius: 12,
-                backgroundColor: theme.colors.bg.canvas,
-              }}
-            >
-              <Check size={19} color={theme.colors.state.success} />
-
-              <View style={{ flex: 1 }}>
-                <AppText style={{ fontSize: 12 }}>{t("auth.forgot.sent")}</AppText>
-              </View>
-            </View>
-          ) : null}
-
-          {/* ERROR */}
-
-          {errorMessage !== null ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                padding: 13,
-                borderRadius: 12,
-                backgroundColor: theme.colors.bg.canvas,
-                borderWidth: 1,
-                borderColor: theme.colors.state.danger,
-              }}
-            >
-              <AppText
-                style={{
-                  color: theme.colors.state.danger,
-                  fontSize: 12,
-                }}
-              >
-                {t(errorMessage)}
-              </AppText>
-            </View>
-          ) : null}
-
-          {/* SUBMIT */}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(submitLabel)}
-            accessibilityState={{ disabled: mfaSubmitting }}
-            disabled={mfaSubmitting}
-            onPress={() => void submit()}
-            style={({ hovered, pressed }) => ({
-              minHeight: 54,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              borderRadius: theme.radii.pill,
-              backgroundColor: theme.colors.accent,
-              opacity: mutation.isPending ? 0.65 : 1,
-              transform: [{ scale: pressed ? 0.99 : 1 }],
-              ...(Platform.OS === "web" && hovered ? { filter: "brightness(0.94)" as never } : {}),
-            })}
-          >
-            {mutation.isPending ? (
-              <ActivityIndicator color={onAccent} />
-            ) : (
-              <>
-                <AppText
-                  style={{
-                    color: theme.colors.text.onAccent,
-                    fontSize: 20,
-                  }}
-                >
-                  {t(submitLabel)}
-                </AppText>
-              </>
-            )}
-          </Pressable>
-
-          {/* GOOGLE (RF-05) */}
-
-          {mode === "login" && mfaChallenge === null ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("auth.google.button")}
-              accessibilityState={{ disabled: googleStart.isPending }}
-              disabled={googleStart.isPending}
-              onPress={() => googleStart.mutate()}
-              style={({ pressed }) => ({
-                minHeight: 54,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: theme.radii.pill,
-                borderWidth: 1,
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.bg.surface,
-                transform: [{ scale: pressed ? 0.99 : 1 }],
-              })}
-            >
-              <AppText style={{ fontSize: 15 }}>{t("auth.google.button")}</AppText>
-            </Pressable>
-          ) : null}
-
-          {/* MFA : retour à l'étape identifiants */}
-
-          {mfaChallenge !== null ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("auth.mfa.back")}
-              onPress={() => {
-                setMfaChallenge(null);
-                setMfaCode("");
-                setValidationKey(null);
-              }}
-              style={{
-                minHeight: 32,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <AppText tone="muted" style={{ fontSize: 13 }}>
-                {t("auth.mfa.back")}
-              </AppText>
-            </Pressable>
-          ) : null}
-
-          {/* FORGOT PASSWORD */}
-
-          {mode === "login" && mfaChallenge === null ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("auth.forgot.link")}
-              onPress={() => switchMode("forgot")}
-              style={{
-                minHeight: 32,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <AppText
-                tone="muted"
-                style={{
-                  fontSize: 13,
-                }}
-              >
-                {t("auth.forgot.link")}
-              </AppText>
-            </Pressable>
-          ) : null}
-
-          {/* SWITCH MODE */}
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              flexWrap: "wrap",
-              gap: 5,
-            }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(
-                mode === "login"
-                  ? "auth.login.switch"
-                  : mode === "register"
-                    ? "auth.register.switch"
-                    : "auth.forgot.back",
-              )}
-              onPress={() => switchMode(mode === "login" ? "register" : "login")}
-            >
-              <AppText
-                style={{
-                  color: theme.colors.accent,
-                  fontSize: 12,
-                }}
-              >
-                {t(
-                  mode === "login"
-                    ? "auth.login.switch"
-                    : mode === "register"
-                      ? "auth.register.switch"
-                      : "auth.forgot.back",
-                )}
-              </AppText>
-            </Pressable>
-          </View>
+          <Check size={16} color={colors.greenInk} />
+          <AppText style={{ flex: 1, fontSize: 12.5, lineHeight: 18, color: colors.greenInk }}>
+            {t("auth.forgot.sent")}
+          </AppText>
         </View>
+      ) : (
+        <View style={{ padding: 14, borderRadius: 10, backgroundColor: colors.mist }}>
+          <AppText style={{ fontSize: 12.5, lineHeight: 18, color: colors.slateText }}>
+            {t("auth.forgot.info")}
+          </AppText>
+        </View>
+      )
+    ) : null;
 
-        {/* DECORATIVE PANEL - WEB ONLY */}
+  const formPanel = (
+    <View style={{ width: "100%", gap: 22 }}>
+      <View style={{ gap: 8 }}>
+        <AppText
+          style={{
+            fontFamily: theme.fontFamilies.display,
+            fontSize: 30,
+            lineHeight: 36,
+            fontWeight: "700",
+            letterSpacing: -0.9,
+            color: colors.navy,
+          }}
+        >
+          {t(title)}
+        </AppText>
 
-        {isWide ? (
-          <View
-            style={{
-              width: "42%",
-              minHeight: 620,
-              padding: 36,
-              justifyContent: "space-between",
-              backgroundColor: theme.colors.bg.surfaceAlt,
-              borderLeftWidth: 1,
-              borderLeftColor: theme.colors.border,
-            }}
-          >
-            <View
-              style={{
-                alignSelf: "flex-end",
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 30,
-                borderWidth: 1,
-                borderColor: theme.colors.border,
-              }}
-            >
-              <AppText tone="muted" style={{ fontSize: 10 }}>
-                FOCUS / PRODUCTIVITY
-              </AppText>
-            </View>
+        <AppText style={{ fontSize: 13.5, lineHeight: 20, color: colors.slateText }}>
+          {t(subtitle)}
+        </AppText>
+      </View>
 
-            <View style={{ gap: 24, }}>
-              <View style={{ gap: 24, flexDirection: "row" }} >
-                <Image
-                  source={Logo}
-                  style={styles.image}
-                  resizeMode="contain"
+      <View style={{ gap: 16 }}>
+        {mfaChallenge !== null ? (
+          <View style={{ gap: 7 }}>
+            <AppText style={{ fontSize: 12.5, fontWeight: "600", color: colors.navy }}>
+              {t("auth.mfa.codeLabel")}
+            </AppText>
+
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {MFA_DIGITS.map((index) => (
+                <TextInput
+                  key={index}
+                  ref={(node) => {
+                    mfaInputs.current[index] = node;
+                  }}
+                  accessibilityLabel={
+                    index === 0 ? t("auth.mfa.codeLabel") : `${t("auth.mfa.codeLabel")} ${index + 1}`
+                  }
+                  value={mfaCode.charAt(index)}
+                  onChangeText={(text) => {
+                    changeMfaDigit(index, text);
+                  }}
+                  onKeyPress={({ nativeEvent }) => {
+                    if (
+                      nativeEvent.key === "Backspace" &&
+                      mfaCode.charAt(index) === "" &&
+                      index > 0
+                    ) {
+                      mfaInputs.current[index - 1]?.focus();
+                    }
+                  }}
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  autoCorrect={false}
+                  keyboardType="number-pad"
+                  maxLength={index === 0 ? 6 : 1}
+                  editable={!verifyMfa.isPending}
+                  placeholder="0"
+                  placeholderTextColor={colors.mistDeep}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: 46,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.fieldBorder,
+                    backgroundColor: colors.white,
+                    textAlign: "center",
+                    color: colors.navy,
+                    fontFamily: theme.fontFamilies.text,
+                    fontSize: 17,
+                    outline: "none",
+                  }}
                 />
-                <AppText
-                  tone="display"
-                  style={{
-                    fontSize: 36,
-                    fontWeight: "800",
-                    letterSpacing: -1.5,
-                    lineHeight: 43,
-                  }}
-                >
-                  {t("app.name")}
-                  {"\n"}
-                  <AppText
-                    style={{
-                      color: theme.colors.accent,
-                      fontSize: 36,
-                      fontWeight: "800",
-                    }}
-                  >
-                    your focus.
-                  </AppText>
-                </AppText>
-              </View>
+              ))}
+            </View>
+          </View>
+        ) : (
+          <>
+            {mode === "register"
+              ? renderField(control, "displayName", {
+                  icon: User,
+                  autoComplete: "name",
+                })
+              : null}
 
-              <AppText
-                tone="muted"
-                style={{
-                  fontSize: 14,
-                  lineHeight: 24,
-                  maxWidth: 290,
-                }}
-              >
-                Organize your tasks, manage your projects and make every moment count.
-              </AppText>
+            {renderField(control, "email", {
+              icon: Mail,
+              email: true,
+              autoComplete: "email",
+            })}
 
-              {/* PRODUCT PREVIEW */}
+            {mode !== "forgot"
+              ? renderField(control, "password", {
+                  icon: Lock,
+                  secure: true,
+                  autoComplete: mode === "login" ? "current-password" : "new-password",
+                })
+              : null}
 
-              <View
-                style={{
-                  padding: 20,
-                  borderRadius: 18,
-                  borderWidth: 1,
-                  borderColor: theme.colors.border,
-                  backgroundColor: theme.colors.bg.surface,
-                  gap: 17,
-                }}
-              >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <AppText style={{ fontWeight: "700", fontSize: 13 }}>Daily progress</AppText>
-
-                  <Sparkles size={17} color={theme.colors.accent} />
-                </View>
-
-                <View style={{ gap: 8 }}>
-                  <View
-                    style={{
-                      height: 8,
-                      borderRadius: 10,
-                      backgroundColor: theme.colors.bg.canvas,
-                      overflow: "hidden",
-                    }}
-                  >
+            {mode === "register" ? (
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {MFA_DIGITS.slice(0, 4).map((index) => (
                     <View
+                      key={index}
                       style={{
-                        width: "72%",
-                        height: "100%",
-                        borderRadius: 10,
-                        backgroundColor: theme.colors.accent,
+                        flex: 1,
+                        height: 4,
+                        borderRadius: 999,
+                        backgroundColor:
+                          index < strength.score
+                            ? STRENGTH_COLORS[strength.level]
+                            : colors.mistDeep,
                       }}
                     />
-                  </View>
-
-                  <AppText tone="muted" style={{ fontSize: 11 }}>
-                    Stay organized. Keep moving forward.
-                  </AppText>
+                  ))}
                 </View>
-
-                {["Plan your day", "Manage projects", "Reach your goals"].map((item) => (
-                  <View
-                    key={item}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 10,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: 23,
-                        height: 23,
-                        borderRadius: 8,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: theme.colors.bg.purple,
-                      }}
-                    >
-                      <Check size={13} color={theme.colors.text.purple} />
-                    </View>
-
-                    <AppText tone="muted" style={{ fontSize: 12 }}>
-                      {item}
-                    </AppText>
-                  </View>
-                ))}
+                {strength.score > 0 ? (
+                  <AppText style={{ fontSize: 11.5, lineHeight: 17, color: colors.slateText }}>
+                    {t(`auth.register.strength.${strength.level}`)}
+                  </AppText>
+                ) : null}
               </View>
-            </View>
-
-            <AppText tone="muted" style={{ fontSize: 10 }}>
-              FOCUS - ORGANIZE YOUR WORKFLOW
-            </AppText>
-          </View>
-        ) : null}
+            ) : null}
+          </>
+        )}
       </View>
-    </ScrollView>
+
+      {/* MOT DE PASSE OUBLIÉ */}
+
+      {mode === "login" && mfaChallenge === null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("auth.forgot.link")}
+          onPress={() => switchMode("forgot")}
+          hitSlop={6}
+          style={{ alignSelf: "flex-end", marginTop: -6 }}
+        >
+          <AppText
+            style={{
+              fontSize: 12.5,
+              fontWeight: "500",
+              color: colors.violet,
+              textDecorationLine: "underline",
+            }}
+          >
+            {t("auth.forgot.link")}
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {forgotInfo}
+
+      {/* ERROR */}
+
+      {errorMessage !== null ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={{
+            padding: 12,
+            borderRadius: 10,
+            backgroundColor: colors.roseSoft,
+          }}
+        >
+          <AppText style={{ color: colors.roseInk, fontSize: 12.5 }}>{t(errorMessage)}</AppText>
+        </View>
+      ) : null}
+
+      {/* SUBMIT */}
+
+      <AuthSubmitButton
+        label={t(submitLabel)}
+        onPress={() => void submit()}
+        pending={mutation.isPending}
+        disabled={mfaSubmitting}
+      />
+
+      {/* MFA : rappel du code temporaire */}
+
+      {mfaChallenge !== null ? (
+        <AppText style={{ textAlign: "center", fontSize: 12, color: colors.slateText }}>
+          {t("auth.mfa.hint")}
+        </AppText>
+      ) : null}
+
+      {/* GOOGLE (RF-05) */}
+
+      {mode === "login" && mfaChallenge === null ? (
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.fieldBorder }} />
+            <AppText style={{ fontSize: 11.5, color: colors.slateMuted }}>{t("auth.or")}</AppText>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.fieldBorder }} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.google.button")}
+            accessibilityState={{ disabled: googleStart.isPending }}
+            disabled={googleStart.isPending}
+            onPress={() => googleStart.mutate()}
+            style={({ hovered, pressed }) => ({
+              height: 46,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: colors.fieldBorder,
+              backgroundColor: hovered || pressed ? colors.mist : colors.white,
+            })}
+          >
+            <AppText style={{ fontSize: 13.5, fontWeight: "500", color: colors.navy }}>
+              {t("auth.google.button")}
+            </AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* RETOUR À LA CONNEXION (mot de passe oublié, MFA) */}
+
+      {mode === "forgot" || mfaChallenge !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("auth.backToLogin")}
+          onPress={() => {
+            if (mfaChallenge !== null) {
+              leaveMfa();
+            }
+            switchMode("login");
+          }}
+          style={{ alignSelf: "center" }}
+        >
+          <AppText
+            style={{
+              fontSize: 12.5,
+              fontWeight: "500",
+              color: colors.violet,
+              textDecorationLine: "underline",
+            }}
+          >
+            {t("auth.backToLogin")}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
+  let topPrompt: string | undefined;
+  let topAction: string | undefined;
+  let onTopAction: (() => void) | undefined;
+
+  if (mfaChallenge === null) {
+    if (mode === "login") {
+      topPrompt = t("auth.login.switchPrefix");
+      topAction = t("auth.login.switch");
+      onTopAction = () => switchMode("register");
+    } else if (mode === "register") {
+      topPrompt = t("auth.register.switchPrefix");
+      topAction = t("auth.register.switch");
+      onTopAction = () => switchMode("login");
+    } else {
+      topPrompt = t("auth.forgot.topPrompt");
+      topAction = t("auth.forgot.topAction");
+      onTopAction = () => switchMode("login");
+    }
+  }
+
+  return (
+    <AuthLayout topPrompt={topPrompt} topActionLabel={topAction} onTopAction={onTopAction}>
+      {formPanel}
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  image: {
-    width: 90,
-    height: 90,
-  },
-});
