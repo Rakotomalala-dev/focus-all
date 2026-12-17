@@ -24,6 +24,10 @@ vi.mock("../../collaboration", () => ({
   WorkspaceMembers: () => null,
 }));
 
+vi.mock("../../tasks/api/use-tasks", () => ({
+  useTasks: () => ({ status: "success", data: { items: [], nextCursor: null } }),
+}));
+
 vi.mock("../api/use-projects", () => ({
   useProjects: () => mocks.useProjects(),
   useUpdateProject: () => ({ ...mocks.updateResult, mutateAsync: mocks.updateMutateAsync }),

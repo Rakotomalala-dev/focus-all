@@ -1,5 +1,6 @@
 import type { ThemePreference, TimeFormat, WeekStart } from "@focus/contracts";
 import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -126,6 +127,7 @@ export function SettingsScreen() {
   const [deletionConfirmation, setDeletionConfirmation] = useState("");
   const [exportJobId, setExportJobId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [editingRow, setEditingRow] = useState<string | null>(null);
   const exportJob = useExportJob(exportJobId);
 
   if (user === null) {
@@ -200,10 +202,10 @@ export function SettingsScreen() {
         contentContainerStyle={
           Platform.OS === "web"
             ? {
-                padding: theme.spacing["2xl"],
-                gap: theme.spacing.lg,
+                padding: 28,
+                gap: 18,
                 width: "100%",
-                maxWidth: 960,
+                maxWidth: 1100,
                 alignSelf: "center",
               }
             : { padding: theme.spacing.xl, gap: theme.spacing.lg }
@@ -213,9 +215,9 @@ export function SettingsScreen() {
           <View
             accessibilityLabel={t("settings.avatarLabel", { name: user.displayName })}
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
+              width: 48,
+              height: 48,
+              borderRadius: 24,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: theme.colors.accent,
@@ -225,13 +227,137 @@ export function SettingsScreen() {
               {initialsOf(user.displayName)}
             </AppText>
           </View>
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
-            <AppText tone="display">{t("settings.title")}</AppText>
-            <AppText tone="muted">{user.email}</AppText>
+          <View style={{ flex: 1 }}>
+            <PageHeader title={Platform.OS === "web" ? t("settings.title") : t("views.nav.settings")} subtitle={Platform.OS === "web" ? t("settings.subtitle") : t("settings.mobileSubtitle")} />
+            <AppText tone="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
+              {user.email}
+            </AppText>
           </View>
         </View>
 
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: 18,
+            flexWrap: "wrap",
+          }}
+        >
+          {Platform.OS === "web" ? (
+            <Panel style={{ width: 250, gap: 4, padding: 16 }}>
+              {[
+                "settings.profile.title",
+                "settings.preferences.title",
+                "settings.notifications",
+                "settings.navSecurity",
+                "settings.workspaceSection",
+                "settings.dataSection",
+              ].map((key, index) => (
+                <View
+                  key={key}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    backgroundColor: index === 0 ? theme.colors.bg.surfaceAlt : "transparent",
+                  }}
+                >
+                  <AppText
+                    style={{
+                      fontSize: 13,
+                      fontWeight: index === 0 ? "600" : "500",
+                      color: index === 0 ? theme.colors.text.link : theme.colors.text.primary,
+                    }}
+                  >
+                    {t(key)}
+                  </AppText>
+                </View>
+              ))}
+            </Panel>
+          ) : null}
+
+          <View style={{ flex: 1, minWidth: 300, gap: theme.spacing.lg }}>
+
         <Section title={t("settings.profile.title")}>
+          {Platform.OS === "web" ? (
+            <>
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                {t("settings.profile.description")}
+              </AppText>
+              <SettingRow
+                label={t("settings.fields.displayName")}
+                value={displayName}
+                actionLabel={t("settings.edit")}
+                onAction={() => setEditingRow(editingRow === "profile" ? null : "profile")}
+              >
+                {editingRow === "profile" ? (
+                  <>
+                    <TextInput
+                      accessibilityLabel={t("settings.fields.displayName")}
+                      value={displayName}
+                      onChangeText={setDisplayName}
+                      style={fieldStyle(theme)}
+                    />
+                    <TextInput
+                      accessibilityLabel={t("settings.fields.avatarUrl")}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={avatarUrl}
+                      onChangeText={setAvatarUrl}
+                      placeholder={t("settings.fields.avatarPlaceholder")}
+                      placeholderTextColor={theme.colors.text.muted}
+                      style={fieldStyle(theme)}
+                    />
+                    <View style={{ alignSelf: "flex-start" }}>
+                      <Action
+                        label={t("settings.profile.save")}
+                        pending={update.isPending}
+                        onPress={saveProfile}
+                      />
+                    </View>
+                  </>
+                ) : null}
+              </SettingRow>
+              <SettingRow label={t("settings.fields.email")} value={user.email} />
+              <SettingRow
+                label={t("settings.fields.timezone")}
+                value={timezone.length > 0 ? timezone : "Europe/Paris"}
+                actionLabel={t("settings.edit")}
+                onAction={() => setEditingRow(editingRow === "timezone" ? null : "timezone")}
+              >
+                {editingRow === "timezone" ? (
+                  <>
+                    <TextInput
+                      accessibilityLabel={t("settings.fields.timezone")}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={timezone}
+                      onChangeText={setTimezone}
+                      placeholder="Europe/Paris"
+                      placeholderTextColor={theme.colors.text.muted}
+                      style={fieldStyle(theme)}
+                    />
+                    <View style={{ alignSelf: "flex-start" }}>
+                      <Action
+                        label={t("settings.profile.save")}
+                        pending={update.isPending}
+                        onPress={saveProfile}
+                      />
+                    </View>
+                  </>
+                ) : null}
+              </SettingRow>
+              {update.isError ? (
+                <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+                  {t(appErrorMessageKey(update.error))}
+                </AppText>
+              ) : null}
+              {update.isSuccess ? (
+                <AppText tone="muted">{t("settings.profile.saved")}</AppText>
+              ) : null}
+            </>
+          ) : (
+            <>
           <AppText tone="muted">{t("settings.fields.displayName")}</AppText>
           <TextInput
             accessibilityLabel={t("settings.fields.displayName")}
@@ -272,9 +398,115 @@ export function SettingsScreen() {
             </AppText>
           ) : null}
           {update.isSuccess ? <AppText tone="muted">{t("settings.profile.saved")}</AppText> : null}
+        
+            </>
+          )}
         </Section>
 
         <Section title={t("settings.preferences.title")}>
+          {Platform.OS === "web" ? (
+            <>
+              <SettingRow
+                label={t("settings.fields.language")}
+                value={t(`settings.languages.${user.locale}`)}
+                actionLabel={t("settings.edit")}
+                onAction={() => setEditingRow(editingRow === "language" ? null : "language")}
+              >
+                {editingRow === "language" ? (
+                  <Choice
+                    label={t("settings.fields.language")}
+                    value={user.locale}
+                    options={[
+                      { value: "fr" as const, label: t("settings.languages.fr") },
+                      { value: "en" as const, label: t("settings.languages.en") },
+                    ]}
+                    onChange={(locale) => {
+                      savePreference({ locale });
+                      setEditingRow(null);
+                    }}
+                  />
+                ) : null}
+              </SettingRow>
+              <SettingRow
+                label={t("settings.fields.appearance")}
+                value={t(`settings.themes.${user.theme}`)}
+                actionLabel={t("settings.edit")}
+                onAction={() => setEditingRow(editingRow === "theme" ? null : "theme")}
+              >
+                {editingRow === "theme" ? (
+                  <Choice
+                    label={t("settings.fields.appearance")}
+                    value={user.theme}
+                    options={[
+                      { value: "SYSTEM" as const, label: t("settings.themes.SYSTEM") },
+                      { value: "LIGHT" as const, label: t("settings.themes.LIGHT") },
+                      { value: "DARK" as const, label: t("settings.themes.DARK") },
+                    ]}
+                    onChange={(nextTheme) => {
+                      savePreference({ theme: nextTheme });
+                      setEditingRow(null);
+                    }}
+                  />
+                ) : null}
+              </SettingRow>
+              <SettingRow
+                label={t("settings.fields.weekStart")}
+                value={t(`settings.weekStarts.${user.weekStartsOn}`)}
+                actionLabel={t("settings.edit")}
+                onAction={() => setEditingRow(editingRow === "weekStart" ? null : "weekStart")}
+              >
+                {editingRow === "weekStart" ? (
+                  <Choice
+                    label={t("settings.fields.weekStart")}
+                    value={user.weekStartsOn}
+                    options={[
+                      { value: "MONDAY" as const, label: t("settings.weekStarts.MONDAY") },
+                      { value: "SUNDAY" as const, label: t("settings.weekStarts.SUNDAY") },
+                    ]}
+                    onChange={(weekStartsOn) => {
+                      savePreference({ weekStartsOn });
+                      setEditingRow(null);
+                    }}
+                  />
+                ) : null}
+              </SettingRow>
+              <Choice
+                label={t("settings.fields.quickAddParsing")}
+                value={user.quickAddParsingEnabled ? "ON" : "OFF"}
+                options={[
+                  { value: "ON" as const, label: t("settings.toggle.on") },
+                  { value: "OFF" as const, label: t("settings.toggle.off") },
+                ]}
+                onChange={(value) => {
+                  savePreference({ quickAddParsingEnabled: value === "ON" });
+                }}
+              />
+              <Choice
+                label={t("settings.fields.timeFormat")}
+                value={user.timeFormat}
+                options={[
+                  { value: "H24" as const, label: t("settings.timeFormats.H24") },
+                  { value: "H12" as const, label: t("settings.timeFormats.H12") },
+                ]}
+                onChange={(timeFormat) => {
+                  savePreference({ timeFormat });
+                }}
+              />
+              <Choice
+                label={t("settings.fields.telemetry")}
+                value={user.telemetryEnabled ? "ON" : "OFF"}
+                options={[
+                  { value: "ON" as const, label: t("settings.toggle.on") },
+                  { value: "OFF" as const, label: t("settings.toggle.off") },
+                ]}
+                onChange={(value) => {
+                  savePreference({ telemetryEnabled: value === "ON" });
+                }}
+              />
+              <AppText tone="muted">{t("settings.telemetryHint")}</AppText>
+            </>
+          ) : (
+            <>
           <Choice
             label={t("settings.fields.quickAddParsing")}
             value={user.quickAddParsingEnabled ? "ON" : "OFF"}
@@ -343,6 +575,9 @@ export function SettingsScreen() {
               savePreference({ theme: nextTheme });
             }}
           />
+        
+            </>
+          )}
         </Section>
 
         <Section title={t("settings.security.title")}>
@@ -636,8 +871,46 @@ export function SettingsScreen() {
             </AppText>
           ) : null}
         </Section>
+          </View>
+        </View>
       </ScrollView>
     </Screen>
+  );
+}
+
+type SettingRowProps = {
+  readonly label: string;
+  readonly value: string;
+  readonly actionLabel?: string;
+  readonly onAction?: () => void;
+  readonly children?: ReactNode;
+};
+
+function SettingRow({ label, value, actionLabel, onAction, children }: SettingRowProps) {
+  const theme = useFocusTheme();
+  return (
+    <View
+      style={{
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 14,
+        backgroundColor: theme.colors.bg.canvas,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <AppText style={{ fontSize: 13.5, fontWeight: "600" }}>{label}</AppText>
+          <AppText tone="muted" style={{ fontSize: 12 }} numberOfLines={1}>
+            {value}
+          </AppText>
+        </View>
+        {actionLabel === undefined || onAction === undefined ? null : (
+          <ActionPill tone="link" label={actionLabel} onPress={onAction} />
+        )}
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -648,11 +921,19 @@ type SectionProps = {
 
 function Section({ title, children }: SectionProps) {
   const theme = useFocusTheme();
+  if (Platform.OS === "web") {
+    return (
+      <Panel style={{ gap: 14 }}>
+        <AppText style={{ fontSize: 16, fontWeight: "700" }}>{title}</AppText>
+        <View style={{ gap: theme.spacing.sm }}>{children}</View>
+      </Panel>
+    );
+  }
   return (
-    <Card style={{ gap: theme.spacing.md }}>
-      <AppText tone="title">{title}</AppText>
+    <Panel style={{ gap: theme.spacing.md }}>
+      <AppText style={{ fontSize: 15.5, fontWeight: "700" }}>{title}</AppText>
       <View style={{ gap: theme.spacing.sm }}>{children}</View>
-    </Card>
+    </Panel>
   );
 }
 

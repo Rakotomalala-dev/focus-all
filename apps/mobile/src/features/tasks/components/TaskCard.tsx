@@ -1,8 +1,10 @@
 import type { Task } from "@focus/contracts";
+import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
 import { CalendarDays, Check } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { PriorityTag } from "../../../components/web/web-kit";
 import { formatDueDate } from "../utils/format-due-date";
 
 export type TaskCardProps = {
@@ -15,6 +17,9 @@ export type TaskCardProps = {
   // de la cocher, et le corps de la ligne sélectionne au lieu d'ouvrir.
   readonly isSelected?: boolean | undefined;
   readonly onSelect?: ((task: Task) => void) | undefined;
+  // Nom du projet affiché sous le titre sur mobile (« Projet · échéance »).
+  readonly projectName?: string | undefined;
+  readonly dateLabel?: string | undefined;
 };
 
 // Ligne de tâche partagée par Mes tâches et Prochain. Elle ne porte plus sa
@@ -29,6 +34,8 @@ export function TaskCard({
   isPending,
   isSelected,
   onSelect,
+  projectName,
+  dateLabel,
 }: TaskCardProps) {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
@@ -36,6 +43,13 @@ export function TaskCard({
   const selectable = onSelect !== undefined;
   const overdue =
     task.dueDate !== undefined && !isDone && task.dueDate < new Date().toISOString().slice(0, 10);
+  const isMobile = Platform.OS !== "web";
+  const dueLabel =
+    task.dueDate === undefined
+      ? undefined
+      : task.dueTime === undefined
+        ? formatDueDate(task.dueDate, i18n.language)
+        : `${formatDueDate(task.dueDate, i18n.language)} · ${task.dueTime}`;
 
   const meta =
     task.priority === "NONE"
@@ -44,6 +58,14 @@ export function TaskCard({
           status: t(`tasks.status.${task.status}`),
           priority: t(`tasks.priority.${task.priority}`),
         });
+  // Sur mobile, la ligne secondaire reprend « Projet · échéance » quand le
+  // parent fournit le contexte ; sinon elle garde statut · priorité.
+  const mobileMeta =
+    projectName === undefined && dateLabel === undefined
+      ? meta
+      : [projectName, dateLabel ?? dueLabel ?? t(`tasks.status.${task.status}`)]
+          .filter((part): part is string => part !== undefined && part.length > 0)
+          .join("  ·  ");
 
   return (
     <View
@@ -77,20 +99,22 @@ export function TaskCard({
           style={{
             width: 20,
             height: 20,
-            borderRadius: theme.radii.pill,
+            borderRadius: isMobile ? 5 : theme.radii.pill,
             borderWidth: 1.5,
             alignItems: "center",
             justifyContent: "center",
             borderColor: isSelected === true
               ? theme.colors.accent
               : isDone
-                ? theme.colors.state.success
-                : theme.colors.border,
+                ? theme.colors.accent
+                : isMobile
+                  ? colors.checkboxBorder
+                  : theme.colors.border,
             backgroundColor:
               isSelected === true
                 ? theme.colors.accent
                 : isDone
-                  ? theme.colors.state.success
+                  ? theme.colors.accent
                   : "transparent",
           }}
         >
@@ -130,18 +154,19 @@ export function TaskCard({
         <AppText
           style={
             isDone
-              ? { textDecorationLine: "line-through", color: theme.colors.text.muted }
-              : { fontWeight: "500" }
+              ? { fontSize: 14, fontWeight: "600", textDecorationLine: "line-through", color: theme.colors.text.muted }
+              : { fontSize: 14, fontWeight: "600", color: theme.colors.text.primary }
           }
         >
           {task.title}
         </AppText>
 
-        <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
-          {meta}
+        <AppText tone="muted" style={{ fontSize: isMobile ? 11.5 : theme.typography.xs.size }}>
+          {isMobile ? mobileMeta : meta}
         </AppText>
 
-        {task.dueDate === undefined ? null : (
+
+        {task.dueDate === undefined || isMobile ? null : (
           <View
             style={{
               flexDirection: "row",
@@ -173,6 +198,13 @@ export function TaskCard({
           </View>
         )}
       </Pressable>
+
+      {task.priority === "NONE" ? null : (
+        <PriorityTag
+          priority={task.priority}
+          label={t(`tasks.priority.short.${task.priority}`)}
+        />
+      )}
     </View>
   );
 }

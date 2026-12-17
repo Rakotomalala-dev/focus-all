@@ -1,26 +1,29 @@
 import type { Task, TodaySection, ViewCard } from "@focus/contracts";
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { colors } from "@focus/design-tokens";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
+import { Platform, Pressable, View } from "react-native";
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
+import { useSessionStore } from "../../../data/auth/session-store";
+import {
+  ActionPill,
+  Bar,
+  PageHeader,
+  Panel,
+  PriorityTag,
+  TagLabel,
+} from "../../../components/web/web-kit";
 import { useSetViewTaskStatus, useToday, useTogglePin } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
 import { formatDay } from "../utils/format-day";
+import { TaskDetailOverlay } from "../../tasks";
 import { ViewError, ViewLoading } from "./ViewStates";
 
-// RF-31 : quatre sections actives + une section repliée « Accomplies », une
-// charge globale, et l'épingle sur chaque carte pour garder une tâche sans
-// échéance dans Aujourd'hui.
-//
-// Mise en page : une seule feuille (une page de carnet), largeur bornée pour la
-// lisibilité et alignée à gauche, un filet entre les sections au lieu d'une
-// carte par section, et un filet de marge continu devant les tâches. La charge
-// n'est écrite qu'une fois : les anciennes cartes de statistiques redisaient la
-// même information que l'en-tête.
-const SHEET_MAX_WIDTH = 880;
-
+// RF-31 : tableau de bord du jour. La progression et les compteurs ouvrent la
+// page, la liste « À faire aujourd'hui » garde les sections repliables et
+// l'épingle, la colonne de droite propose le prochain pas et le projet du jour.
 export function TodayScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
@@ -28,12 +31,43 @@ export function TodayScreen() {
   const todayQuery = useToday();
   const setStatus = useSetViewTaskStatus();
   const togglePin = useTogglePin();
+  const displayName = useSessionStore((state) => state.user?.displayName ?? "");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const viewDate =
     todayQuery.status === "success" ? todayQuery.data.date : new Date().toISOString().slice(0, 10);
 
+  const sections = todayQuery.status === "success" ? todayQuery.data.sections : [];
+  const allCards = sections.flatMap((section) => section.tasks.map((card) => ({ card, section })));
+  const doneCount = sections
+    .filter((section) => section.key === "COMPLETED")
+    .reduce((sum, section) => sum + section.count, 0);
+  const totalCount = sections.reduce((sum, section) => sum + section.count, 0);
+  const activeSections = sections.filter((section) => section.key !== "COMPLETED");
+  const activeCount = activeSections.reduce((sum, section) => sum + section.count, 0);
+  const activeCards = activeSections.flatMap((section) => section.tasks);
+  const focusMinutes = sections
+    .filter((section) => section.key === "COMPLETED")
+    .flatMap((section) => section.tasks)
+    .reduce((sum, card) => sum + (card.task.estimateMinutes ?? 0), 0);
+  const todayCount =
+    sections.find((section) => section.key === "TODAY")?.count ?? activeCount;
+
+  const projectGroups = new Map<string, { done: number; total: number }>();
+  for (const card of allCards) {
+    const name = card.card.projectName;
+    if (name === null) continue;
+    const entry = projectGroups.get(name) ?? { done: 0, total: 0 };
+    entry.total += 1;
+    if (card.card.task.status === "DONE") entry.done += 1;
+    projectGroups.set(name, entry);
+  }
+  const topProjectEntry = [...projectGroups.entries()].sort(
+    (a, b) => b[1].total - a[1].total,
+  )[0];
+
   function openTask(task: Task): void {
-    router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
+    setOpenTaskId(task.id);
   }
 
   function isCollapsed(section: TodaySection): boolean {
@@ -43,14 +77,16 @@ export function TodayScreen() {
   function renderTask(card: ViewCard) {
     const task = card.task;
     const isDone = task.status === "DONE";
-    const overdue = task.dueDate !== undefined && !isDone && task.dueDate < viewDate;
-    const meta =
-      task.priority === "NONE"
-        ? t("tasks.card.meta", { status: t(`tasks.status.${task.status}`) })
-        : t("tasks.card.metaWithPriority", {
-            status: t(`tasks.status.${task.status}`),
-            priority: t(`tasks.priority.${task.priority}`),
-          });
+    const dueLabel =
+      task.dueDate === undefined
+        ? undefined
+        : task.dueDate === viewDate
+          ? t("views.today.title")
+          : formatDay(task.dueDate, i18n.language, { day: "numeric", month: "short" });
+    const metaParts = [
+      card.projectName,
+      dueLabel ?? (isDone ? undefined : t(`tasks.status.${task.status}`)),
+    ].filter((part): part is string => part !== undefined && part !== null);
 
     return (
       <View
@@ -58,9 +94,10 @@ export function TodayScreen() {
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: theme.spacing.sm,
-          minHeight: 56,
-          paddingRight: theme.spacing.lg,
+          gap: 12,
+          paddingVertical: 13,
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.border,
         }}
       >
         <Pressable
@@ -73,28 +110,23 @@ export function TodayScreen() {
           }
           disabled={setStatus.isPending}
           onPress={() => {
-            setStatus.mutate({
-              task,
-              status: isDone ? "TODO" : "DONE",
-            });
+            setStatus.mutate({ task, status: isDone ? "TODO" : "DONE" });
           }}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
         >
           <View
             style={{
-              width: 20,
-              height: 20,
-              borderRadius: theme.radii.pill,
+              width: 18,
+              height: 18,
+              borderRadius: 5,
               borderWidth: 1.5,
               alignItems: "center",
               justifyContent: "center",
-              borderColor: isDone ? theme.colors.state.success : theme.colors.border,
-              backgroundColor: isDone ? theme.colors.state.success : "transparent",
+              borderColor: isDone ? colors.violet : colors.checkboxBorder,
+              backgroundColor: isDone ? colors.violet : "transparent",
             }}
           >
-            {isDone ? (
-              <Check size={12} color={theme.colors.text.onAccent} strokeWidth={2.4} />
-            ) : null}
+            {isDone ? <Check size={11} color={colors.white} strokeWidth={2.6} /> : null}
           </View>
         </Pressable>
 
@@ -106,9 +138,7 @@ export function TodayScreen() {
             flex: 1,
             minWidth: 0,
             gap: 2,
-            minHeight: 44,
-            justifyContent: "center",
-            paddingVertical: theme.spacing.xs,
+            paddingVertical: 2,
             opacity: pressed ? 0.7 : 1,
           })}
         >
@@ -116,57 +146,36 @@ export function TodayScreen() {
             style={
               isDone
                 ? {
+                    fontSize: 13.5,
+                    fontWeight: "600",
                     textDecorationLine: "line-through",
                     color: theme.colors.text.muted,
                   }
-                : { fontWeight: "500" }
+                : { fontSize: 14, fontWeight: "600", color: theme.colors.text.primary }
             }
           >
             {task.title}
           </AppText>
 
-          <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
-            {meta}
-          </AppText>
+          {metaParts.length === 0 ? null : (
+            <AppText tone="muted" style={{ fontSize: 11.5 }}>
+              {metaParts.join("  ·  ")}
+            </AppText>
+          )}
 
           {card.subtaskCount === 0 ? null : (
-            <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
+            <AppText tone="muted" style={{ fontSize: 11.5 }}>
               {t("views.subtasks", {
                 done: card.subtaskDoneCount,
                 total: card.subtaskCount,
               })}
             </AppText>
           )}
-
-          {task.dueDate === undefined ? null : (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.xs,
-                marginTop: 2,
-              }}
-            >
-              <CalendarDays
-                size={16}
-                strokeWidth={1.5}
-                color={overdue ? theme.colors.state.danger : theme.colors.text.muted}
-              />
-              <AppText
-                style={{
-                  fontSize: theme.typography.xs.size,
-                  lineHeight: theme.typography.xs.lineHeight,
-                  fontVariant: ["tabular-nums"] as const,
-                  color: overdue ? theme.colors.state.danger : theme.colors.text.muted,
-                }}
-              >
-                {t("tasks.dueDate", {
-                  date: formatDay(task.dueDate, i18n.language, { day: "numeric", month: "short" }),
-                })}
-              </AppText>
-            </View>
-          )}
         </Pressable>
+
+        {task.priority === "NONE" ? null : (
+          <PriorityTag priority={task.priority} label={t(`tasks.priority.${task.priority}`)} />
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -175,11 +184,11 @@ export function TodayScreen() {
             title: task.title,
           })}
           onPress={() => togglePin.mutate(task)}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}
         >
           <Star
-            size={16}
-            strokeWidth={1.5}
+            size={15}
+            strokeWidth={1.6}
             color={task.pinned ? theme.colors.accent : theme.colors.text.muted}
             fill={task.pinned ? theme.colors.accent : "none"}
           />
@@ -188,20 +197,10 @@ export function TodayScreen() {
     );
   }
 
-  function renderSection(section: TodaySection, index: number) {
+  function renderSection(section: TodaySection) {
     const open = !isCollapsed(section);
     return (
-      <View
-        key={section.key}
-        style={
-          index === 0
-            ? undefined
-            : {
-                borderTopWidth: theme.border.width,
-                borderTopColor: theme.colors.border,
-              }
-        }
-      >
+      <View key={section.key}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
@@ -210,91 +209,53 @@ export function TodayScreen() {
           })}
           onPress={() => setCollapsed((current) => ({ ...current, [section.key]: open }))}
           style={{
-            minHeight: 44,
+            minHeight: 40,
             flexDirection: "row",
             alignItems: "center",
-            gap: theme.spacing.md,
-            paddingHorizontal: theme.spacing.lg,
+            gap: theme.spacing.sm,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.border,
           }}
         >
-          <AppText style={{ flex: 1, fontWeight: "500" }}>
+          <AppText
+            style={{ flex: 1, fontSize: 12.5, fontWeight: "600", color: theme.colors.text.muted }}
+          >
             {t(`views.today.sections.${section.key}`)}
           </AppText>
-
-          <AppText
-            tone="muted"
-            style={{
-              fontSize: theme.typography.xs.size,
-              fontVariant: ["tabular-nums"] as const,
-            }}
-          >
+          <AppText tone="muted" style={{ fontSize: 11, fontVariant: ["tabular-nums"] }}>
             {t("views.today.sectionMeta", {
               count: section.count,
               duration: formatDuration(section.estimateMinutes),
             })}
           </AppText>
-
-          {section.hasMore ? (
-            <AppText tone="muted" style={{ fontSize: theme.typography.xs.size }}>
-              {t("views.truncated", {
-                shown: section.tasks.length,
-                total: section.count,
-              })}
-            </AppText>
-          ) : null}
-
-          {/* Colonne de 44 px : le chevron s'aligne sur l'étoile d'épingle des lignes. */}
-          <View style={{ width: 44, alignItems: "center", justifyContent: "center" }}>
-            {open ? (
-              <ChevronDown size={16} strokeWidth={1.5} color={theme.colors.text.muted} />
-            ) : (
-              <ChevronRight size={16} strokeWidth={1.5} color={theme.colors.text.muted} />
-            )}
-          </View>
+          {open ? (
+            <ChevronDown size={15} strokeWidth={1.7} color={theme.colors.text.muted} />
+          ) : (
+            <ChevronRight size={15} strokeWidth={1.7} color={theme.colors.text.muted} />
+          )}
         </Pressable>
-
-        {open ? (
-          <View
-            style={{
-              marginLeft: theme.spacing.lg,
-              paddingBottom: theme.spacing.xs,
-            }}
-          >
-            {section.tasks.map(renderTask)}
-          </View>
-        ) : null}
+        {open ? <View>{section.tasks.map(renderTask)}</View> : null}
       </View>
     );
   }
 
   function renderEmpty() {
     return (
-      <Card style={{ gap: theme.spacing.md, alignItems: "flex-start" }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="title" style={{ fontWeight: "500" }}>
+      <Panel style={{ gap: theme.spacing.md, alignItems: "flex-start" }}>
+        <View style={{ gap: 4 }}>
+          <AppText tone="title" style={{ fontWeight: "600" }}>
             {t("views.today.empty.title")}
           </AppText>
           <AppText tone="muted">{t("views.today.empty.body")}</AppText>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("views.today.empty.action")}
+        <ActionPill
+          label={t("views.today.empty.action")}
+          tone="primary"
+          icon={ArrowRight}
           onPress={() => router.push("/")}
-          style={({ hovered, pressed }) => ({
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: theme.spacing.lg,
-            borderRadius: theme.radii.md,
-            borderWidth: theme.border.width,
-            borderColor: theme.colors.border,
-            backgroundColor:
-              hovered === true || pressed ? theme.colors.bg.canvas : theme.colors.bg.surfaceAlt,
-          })}
-        >
-          <AppText style={{ fontWeight: "500" }}>{t("views.today.empty.action")}</AppText>
-        </Pressable>
-      </Card>
+        />
+      </Panel>
     );
   }
 
@@ -317,61 +278,248 @@ export function TodayScreen() {
       return renderEmpty();
     }
 
+    const progressRatio = totalCount === 0 ? 0 : doneCount / totalCount;
+    const loadText = t("views.today.load", {
+      count: todayQuery.data.loadTaskCount,
+      duration: formatDuration(todayQuery.data.loadMinutes),
+    });
+    const projectDone = topProjectEntry === undefined ? 0 : topProjectEntry[1].done;
+    const projectTotal = topProjectEntry === undefined ? 0 : topProjectEntry[1].total;
+
     return (
-      <Card padded={false} style={{ overflow: "hidden" }}>
-        {todayQuery.data.sections.map(renderSection)}
-      </Card>
+      <View style={{ gap: 18 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
+          <View
+            style={{
+              flex: 1.5,
+              minWidth: Platform.OS === "web" ? 280 : 0,
+              borderRadius: 18,
+              padding: 24,
+              gap: 8,
+              backgroundColor: colors.violet,
+            }}
+          >
+            <AppText style={{ fontSize: 13, color: colors.whiteMuted }}>
+              {t("views.today.progressTag")}
+            </AppText>
+            <AppText
+              style={{
+                fontFamily: theme.fontFamilies.display,
+                fontSize: 27,
+                lineHeight: 34,
+                fontWeight: "700",
+                letterSpacing: -0.6,
+                color: colors.white,
+              }}
+            >
+              {t("views.today.progress", { count: doneCount, done: doneCount, total: totalCount })}
+            </AppText>
+            <View style={{ marginTop: 6 }}>
+              <Bar
+                ratio={progressRatio}
+                height={7}
+                fill={colors.white}
+                track={colors.whiteTrack}
+              />
+            </View>
+          </View>
+
+          <Panel style={{ flex: 1, minWidth: Platform.OS === "web" ? 180 : 120, gap: 4 }}>
+            <View
+              style={{
+                width: 28,
+                height: 4,
+                borderRadius: 99,
+                backgroundColor: colors.violet,
+                marginBottom: 10,
+              }}
+            />
+            <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
+              {t("views.today.focus")}
+            </AppText>
+            <AppText
+              style={{
+                fontFamily: theme.fontFamilies.display,
+                fontSize: 26,
+                lineHeight: 32,
+                fontWeight: "700",
+                color: theme.colors.text.primary,
+              }}
+            >
+              {formatDuration(focusMinutes)}
+            </AppText>
+            <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
+              {t("views.today.focusSub")}
+            </AppText>
+          </Panel>
+
+          <Panel style={{ flex: 1, minWidth: Platform.OS === "web" ? 180 : 120, gap: 4 }}>
+            <View
+              style={{
+                width: 28,
+                height: 4,
+                borderRadius: 99,
+                backgroundColor: colors.red,
+                marginBottom: 10,
+              }}
+            />
+            <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
+              {t("views.today.upcoming")}
+            </AppText>
+            <AppText
+              style={{
+                fontFamily: theme.fontFamilies.display,
+                fontSize: 26,
+                lineHeight: 32,
+                fontWeight: "700",
+                color: theme.colors.text.primary,
+              }}
+            >
+              {t("views.today.upcomingCount", { count: todayCount })}
+            </AppText>
+            <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
+              {t("views.today.upcomingSub")}
+            </AppText>
+          </Panel>
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+          <Panel style={{ flex: 1.7, minWidth: Platform.OS === "web" ? 340 : 0, gap: 6 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+              }}
+            >
+              <AppText
+                style={{
+                  fontFamily: theme.fontFamilies.display,
+                  fontSize: 17,
+                  fontWeight: "700",
+                  color: theme.colors.text.primary,
+                }}
+              >
+                {t("views.today.todoTitle")}
+              </AppText>
+              <ActionPill
+                label={`${t("views.today.seeAll")} →`}
+                tone="link"
+                onPress={() => router.push("/views/upcoming")}
+              />
+            </View>
+
+            <View style={{ gap: 2 }}>
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                {t("views.today.todoCount", { count: activeCount })}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                {loadText}
+              </AppText>
+            </View>
+
+            <View style={{ marginTop: 6 }}>
+              {activeSections.map(renderSection)}
+              {sections.filter((section) => section.key === "COMPLETED").map(renderSection)}
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <ActionPill
+                label={`+ ${t("views.today.addTask")}`}
+                tone="link"
+                onPress={() => router.push("/")}
+              />
+            </View>
+
+            {sections.some((section) => section.hasMore) ? (
+              <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                {t("views.truncated", {
+                  shown: activeCards.length,
+                  total: totalCount,
+                })}
+              </AppText>
+            ) : null}
+          </Panel>
+
+          <View style={{ flex: 1, minWidth: Platform.OS === "web" ? 270 : 0, gap: 16 }}>
+            <Panel style={{ gap: 10 }}>
+              <TagLabel>{t("views.today.nextStepTag")}</TagLabel>
+              <AppText
+                style={{ fontSize: 15.5, fontWeight: "600", color: theme.colors.text.primary }}
+              >
+                {t("views.today.nextStepTitle")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+                {t("views.today.nextStepBody")}
+              </AppText>
+              <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
+                <ActionPill
+                  label={`${t("views.today.startSession")} →`}
+                  tone="soft"
+                  onPress={() => router.push("/focus")}
+                />
+              </View>
+            </Panel>
+
+            {topProjectEntry === undefined ? null : (
+              <Panel style={{ gap: 10 }}>
+                <View
+                  style={{
+                    alignSelf: "flex-start",
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 9,
+                    backgroundColor: colors.violetSoft,
+                  }}
+                >
+                  <TagLabel>{t("views.today.projectOfDay")}</TagLabel>
+                </View>
+                <AppText
+                  style={{ fontSize: 15.5, fontWeight: "600", color: theme.colors.text.primary }}
+                >
+                  {topProjectEntry[0]}
+                </AppText>
+                <AppText
+                  style={{ fontSize: 13, fontWeight: "600", color: theme.colors.text.primary }}
+                >
+                  {t("views.today.projectTasks", { done: projectDone, total: projectTotal })}
+                </AppText>
+                <Bar ratio={projectTotal === 0 ? 0 : projectDone / projectTotal} height={6} />
+              </Panel>
+            )}
+          </View>
+        </View>
+      </View>
     );
   }
 
+  const header = (
+    <PageHeader
+      title={
+        displayName.length > 0
+          ? t("views.today.greeting", { name: displayName })
+          : t("views.today.greetingAnon")
+      }
+      subtitle={`${formatDay(viewDate, i18n.language, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      }).replace(/^./, (character) => character.toUpperCase())} · ${t("views.today.subtitle")}`}
+      right={Platform.OS === "web" ? (
+        <ActionPill
+                  label={t("views.today.personalize")}
+                  icon={CalendarDays}
+                  onPress={() => router.push("/settings")}
+                />
+      ) : undefined}
+    />
+  );
+
   return (
     <Screen>
-      <View
-        style={{
-          flex: 1,
-          width: "100%",
-          maxWidth: SHEET_MAX_WIDTH,
-          alignSelf: "flex-start",
-          gap: theme.spacing.lg,
-        }}
-      >
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText
-            tone="muted"
-            style={{
-              fontSize: theme.typography.xs.size,
-              lineHeight: theme.typography.xs.lineHeight,
-            }}
-          >
-            {formatDay(viewDate, i18n.language, {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </AppText>
-
-          <AppText
-            style={{
-              fontFamily: theme.fontFamilies.display,
-              fontSize: theme.typography.xl.size,
-              lineHeight: theme.typography.xl.lineHeight,
-              fontWeight: "500",
-              letterSpacing: -0.4,
-              color: theme.colors.text.primary,
-            }}
-          >
-            {t("views.today.title")}
-          </AppText>
-
-          {todayQuery.status === "success" ? (
-            <AppText tone="muted">
-              {t("views.today.load", {
-                count: todayQuery.data.loadTaskCount,
-                duration: formatDuration(todayQuery.data.loadMinutes),
-              })}
-            </AppText>
-          ) : null}
-        </View>
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
+        {header}
 
         {togglePin.isError ? (
           <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
@@ -381,6 +529,7 @@ export function TodayScreen() {
 
         {renderBody()}
       </View>
+      <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Screen>
   );
 }

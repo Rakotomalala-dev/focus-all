@@ -1,6 +1,8 @@
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useNotificationCenter, useNotificationCenterActions } from "../api/use-notification-center";
 
@@ -14,6 +16,7 @@ function formatDate(iso: string): string {
 export function NotificationsScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const router = useRouter();
   const query = useNotificationCenter();
   const { markRead, markAllRead } = useNotificationCenterActions();
 
@@ -24,7 +27,9 @@ export function NotificationsScreen() {
   if (query.status === "pending") {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm }}
+        >
           <ActivityIndicator color={theme.colors.accent} />
           <AppText tone="muted">{t("notifications.center.loading")}</AppText>
         </View>
@@ -35,7 +40,15 @@ export function NotificationsScreen() {
   if (query.status === "error") {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.sm, padding: theme.spacing.xl }}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            gap: theme.spacing.sm,
+            padding: theme.spacing.xl,
+          }}
+        >
           <AppText tone="title">{t("notifications.center.error")}</AppText>
           <AppText tone="muted">{t(appErrorMessageKey(query.error))}</AppText>
           <Pressable
@@ -51,89 +64,126 @@ export function NotificationsScreen() {
     );
   }
 
-  return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm }}>
-          <AppText tone="title">{t("notifications.center.title")}</AppText>
-          <AppText tone="muted">
-            {t("notifications.center.unreadCount", { count: unreadCount })}
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayItems = items.filter(
+    (item) => new Date(item.createdAt).getTime() >= todayStart.getTime(),
+  );
+  const earlierItems = items.filter(
+    (item) => new Date(item.createdAt).getTime() < todayStart.getTime(),
+  );
+
+  function renderItem(item: (typeof items)[number]) {
+    const isUnread = item.readAt === null;
+    return (
+      <Pressable
+        key={item.id}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title} · ${isUnread ? t("notifications.center.unread") : t("notifications.center.read")}`}
+        accessibilityState={{ disabled: markRead.isPending }}
+        onPress={() => {
+          if (isUnread) markRead.mutate(item.id);
+        }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          minHeight: 60,
+          paddingHorizontal: 16,
+          paddingVertical: 10,
+          borderRadius: 14,
+          backgroundColor: theme.colors.bg.canvas,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <AppText style={{ fontSize: 13.5, fontWeight: "600" }}>{item.title}</AppText>
+          <AppText tone="muted" style={{ fontSize: 11.5 }}>
+            {[item.body.length > 0 ? item.body : null, formatDate(item.createdAt)]
+              .filter((part): part is string => part !== null)
+              .join(" · ")}
           </AppText>
         </View>
+        <AppText style={{ fontSize: 12.5, fontWeight: "600", color: theme.colors.text.link }}>
+          {isUnread ? t("notifications.center.unread") : t("notifications.center.see")}
+        </AppText>
+      </Pressable>
+    );
+  }
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("notifications.center.markAll")}
-          accessibilityState={{ disabled: unreadCount === 0 || markAllRead.isPending }}
-          disabled={unreadCount === 0 || markAllRead.isPending}
-          onPress={() => markAllRead.mutate()}
-          style={{
-            minHeight: 44,
-            alignSelf: "flex-start",
-            justifyContent: "center",
-            paddingHorizontal: theme.spacing.md,
-            borderRadius: theme.radii.pill,
-            borderWidth: theme.border.width,
-            borderColor: theme.colors.border,
-            opacity: unreadCount === 0 ? 0.6 : 1,
-          }}
-        >
-          <AppText>{t("notifications.center.markAll")}</AppText>
-        </Pressable>
+  return (
+    <Screen>
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
+        <PageHeader
+          title={t("notifications.center.title")}
+          subtitle={t("notifications.center.subtitle")}
+          right={
+            <ActionPill
+              label={t("notifications.center.markAll")}
+              disabled={unreadCount === 0 || markAllRead.isPending}
+              onPress={() => markAllRead.mutate()}
+            />
+          }
+        />
 
-        {items.length === 0 ? <AppText tone="muted">{t("notifications.center.empty")}</AppText> : null}
-
-        {items.map((item) => {
-          const isUnread = item.readAt === null;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.title} · ${isUnread ? t("notifications.center.unread") : t("notifications.center.read")}`}
-              accessibilityState={{ disabled: markRead.isPending }}
-              onPress={() => {
-                if (isUnread) markRead.mutate(item.id);
-              }}
-              style={{
-                gap: theme.spacing.xs,
-                padding: theme.spacing.md,
-                borderRadius: theme.radii.md,
-                borderWidth: theme.border.width,
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.bg.surfaceAlt,
-              }}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+          <Panel style={{ flex: 2, minWidth: 320, gap: 12 }}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
             >
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm }}>
-                <AppText>{item.title}</AppText>
-                <AppText tone="muted">
-                  {isUnread ? t("notifications.center.unread") : t("notifications.center.read")}
-                </AppText>
-              </View>
-              {item.body.length > 0 ? <AppText tone="muted">{item.body}</AppText> : null}
-              <AppText tone="muted">{formatDate(item.createdAt)}</AppText>
-            </Pressable>
-          );
-        })}
+              <AppText style={{ fontSize: 15, fontWeight: "700" }}>
+                {t("notifications.center.today")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12 }}>
+                {t("notifications.center.unreadCount", { count: unreadCount })}
+              </AppText>
+            </View>
 
-        {query.hasNextPage ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("notifications.center.loadMore")}
-            accessibilityState={{ disabled: query.isFetchingNextPage }}
-            disabled={query.isFetchingNextPage}
-            onPress={() => void query.fetchNextPage()}
-            style={{ minHeight: 44, justifyContent: "center" }}
-          >
-            <AppText>{t("notifications.center.loadMore")}</AppText>
-          </Pressable>
-        ) : null}
+            {items.length === 0 ? (
+              <AppText tone="muted">{t("notifications.center.empty")}</AppText>
+            ) : null}
 
-        {markRead.isError ? (
-          <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-            {t(appErrorMessageKey(markRead.error))}
-          </AppText>
-        ) : null}
-      </ScrollView>
+            {todayItems.map(renderItem)}
+
+            {earlierItems.length > 0 ? (
+              <AppText style={{ fontSize: 13, fontWeight: "700", marginTop: 4 }}>
+                {t("notifications.center.week")}
+              </AppText>
+            ) : null}
+            {earlierItems.map(renderItem)}
+
+            {query.hasNextPage ? (
+              <ActionPill
+                label={t("notifications.center.loadMore")}
+                tone="link"
+                disabled={query.isFetchingNextPage}
+                onPress={() => void query.fetchNextPage()}
+              />
+            ) : null}
+
+            {markRead.isError ? (
+              <AppText style={{ color: theme.colors.state.danger }}>
+                {t(appErrorMessageKey(markRead.error))}
+              </AppText>
+            ) : null}
+          </Panel>
+
+          <Panel style={{ flex: 1, minWidth: 250, gap: 10 }}>
+            <AppText style={{ fontSize: 15, fontWeight: "700" }}>
+              {t("notifications.center.rhythmTitle")}
+            </AppText>
+            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+              {t("notifications.center.rhythmBody")}
+            </AppText>
+            <View style={{ alignSelf: "flex-start" }}>
+              <ActionPill
+                label={t("notifications.center.manage")}
+                tone="soft"
+                onPress={() => router.push("/settings")}
+              />
+            </View>
+          </Panel>
+        </View>
+      </View>
     </Screen>
   );
 }

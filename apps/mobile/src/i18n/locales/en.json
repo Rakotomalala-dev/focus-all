@@ -13,23 +13,33 @@
     "logout": "Sign out",
     "passwordHint": "10 characters minimum.",
     "fields": {
-      "email": "Email",
+      "email": "Email address",
       "password": "Password",
       "displayName": "Display name",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "show": "Show",
+      "hide": "Hide"
     },
     "login": {
-      "title": "Sign in",
-      "subtitle": "Get your tasks back on every device.",
+      "title": "Welcome back",
+      "subtitle": "Sign in to get back to your space.",
       "submit": "Sign in",
-      "switch": "Create an account"
+      "switch": "Create an account",
+      "switchPrefix": "No account yet?"
     },
     "register": {
-      "title": "Create an account",
-      "subtitle": "A personal workspace is created with your account.",
+      "title": "Create your account",
+      "subtitle": "Start organising your days with Focus.",
       "submit": "Create my account",
-      "switch": "I already have an account"
+      "switch": "Sign in",
+      "switchPrefix": "Already signed up?",
+      "strength": {
+        "weak": "Weak password",
+        "medium": "Fair password",
+        "good": "Good security · add a digit or a symbol to make it stronger.",
+        "strong": "Strong password"
+      }
     },
     "errors": {
       "invalidCredentials": "Incorrect email or password.",
@@ -37,22 +47,25 @@
       "validation": "Check the email and the password (10 characters minimum)."
     },
     "mfa": {
-      "title": "Two-step verification",
-      "subtitle": "Enter the 6-digit code from your authenticator app.",
+      "title": "Verify your identity",
+      "subtitle": "Enter the 6-digit code from your security app.",
       "codeLabel": "Verification code",
-      "hint": "A backup code is also accepted.",
+      "hint": "The code changes every 30 seconds.",
       "submit": "Verify",
       "invalid": "Invalid code. Try again.",
-      "back": "Back to sign-in"
+      "back": "← Back to sign in"
     },
     "forgot": {
-      "title": "Forgot password",
-      "subtitle": "Get a 30-minute link to choose a new password.",
+      "title": "Forgot password?",
+      "subtitle": "Enter your email address: we send you a link to choose a new password.",
       "submit": "Send the link",
       "link": "Forgot password?",
       "sent": "If an account exists for this email, a reset link has just been sent.",
-      "back": "Back to sign in",
-      "invalidEmail": "Enter a valid email address."
+      "back": "← Back to sign in",
+      "invalidEmail": "Enter a valid email address.",
+      "info": "If an account exists for this address, you will receive an email in a few moments.",
+      "topPrompt": "Remembered it?",
+      "topAction": "Sign in"
     },
     "google": {
       "button": "Continue with Google",
@@ -60,21 +73,52 @@
     },
     "reset": {
       "title": "New password",
-      "subtitle": "Choose a password of at least 10 characters, with two character types.",
+      "subtitle": "Choose a password that you do not use anywhere else.",
       "confirmPassword": "Confirm password",
       "submit": "Save password",
       "invalidTitle": "Invalid link",
       "invalidBody": "This reset link is incomplete or has expired.",
       "backToLogin": "Back to sign in",
       "invalidPassword": "The password needs at least 10 characters and two character types.",
-      "mismatch": "The two passwords do not match."
-    }
+      "mismatch": "The two passwords do not match.",
+      "confirmPlaceholder": "Repeat the password",
+      "ruleLength": "10 characters minimum",
+      "ruleClasses": "At least two character types"
+    },
+    "placeholders": {
+      "name": "Your name",
+      "email": "you@example.com",
+      "passwordRegister": "10 characters minimum",
+      "passwordLogin": "Your password"
+    },
+    "panel": {
+      "tagline": "A lighter\nmind.",
+      "subtitle": "A calm space to organise your tasks and move at your own pace.",
+      "footer": "Privacy · Security · Accessibility",
+      "pillar1": "One thing at a time",
+      "pillar2": "Tasks, projects and habits together",
+      "pillar3": "Synced in real time",
+      "copyright": "© Focus",
+      "demo": {
+        "today": "Today",
+        "progress": "2 of 5 done",
+        "task1": "Finish the mockups",
+        "task2": "Prepare the team meeting",
+        "task3": "Send the quote"
+      }
+    },
+    "backToLogin": "← Back to sign in",
+    "or": "or"
   },
   "settings": {
     "open": "Settings",
     "back": "Back",
     "signedOut": "Sign in to manage your account.",
     "title": "Settings",
+    "subtitle": "Customize your space and your experience.",
+    "notifications": "Notifications",
+    "workspaceSection": "Workspace",
+    "dataSection": "Data",
     "avatarLabel": "{{name}}'s avatar",
     "toggle": {
       "on": "On",
@@ -85,8 +129,8 @@
       "title": "Focus and time",
       "pomodoro": "Open Pomodoro mode",
       "time": "Track my time",
-    "habits": "Track my habits",
-    "weekly": "Read the weekly review",
+      "habits": "Track my habits",
+      "weekly": "Read the weekly review",
       "stats": "View statistics"
     },
     "desktop": {
@@ -113,12 +157,15 @@
       "currentPassword": "Current password",
       "newPassword": "New password",
       "deletionPassword": "Current password",
-      "deletionConfirmation": "Type DELETE to confirm"
+      "deletionConfirmation": "Type DELETE to confirm",
+      "appearance": "Appearance",
+      "email": "Email address"
     },
     "profile": {
       "title": "Profile",
       "save": "Save profile",
-      "saved": "Profile saved."
+      "saved": "Profile saved.",
+      "description": "Your personal information."
     },
     "preferences": {
       "title": "Preferences"
@@ -208,7 +255,8 @@
       "exportError": "Export is not possible right now.",
       "deleteHint": "Deleting disables the account immediately. Data is permanently purged after 30 days.",
       "delete": "Permanently delete my account"
-    }
+    },
+    "mobileSubtitle": "Your space"
   },
   "notifications": {
     "title": "Notifications",
@@ -223,7 +271,14 @@
       "loadMore": "Load more",
       "unread": "Unread",
       "read": "Read",
-      "unreadCount": "{{count}} unread"
+      "unreadCount": "{{count}} unread",
+      "subtitle": "Stay informed about what matters to you.",
+      "today": "Today",
+      "week": "This week",
+      "rhythmTitle": "At your own pace",
+      "rhythmBody": "Choose the reminders and notifications you want to receive.",
+      "manage": "Manage notifications",
+      "see": "View"
     },
     "hint": "Reminders on time, moved out of your quiet hours.",
     "channel": "Reminders",
@@ -259,7 +314,7 @@
     }
   },
   "focus": {
-    "pomodoro": "Pomodoro",
+    "pomodoro": "Focus",
     "hint": "Work in focus cycles, then take a breather in between.",
     "focus": "Focus",
     "break": "Break",
@@ -296,11 +351,37 @@
     "notificationChannel": "Focus",
     "notificationTitle": "Focus",
     "notificationFocusBody": "Focus cycle complete: time for a break.",
-    "notificationBreakBody": "Break over: back to focus."
+    "notificationBreakBody": "Break over: back to focus.",
+    "sessionTitle": "Focus session",
+    "sessionSubtitle": "Give time to what matters.",
+    "readyTitle": "Ready to start?",
+    "readyBody": "Pick a task, then start your session.",
+    "settingsButton": "Timer settings",
+    "relatedTask": "Linked task",
+    "changeTask": "Change",
+    "today": "Today",
+    "todayEmpty": "No completed session today.",
+    "todaySummary_one": "{{count}} session completed · {{minutes}} min",
+    "todaySummary_other": "{{count}} sessions completed · {{minutes}} min",
+    "historyTitle": "Your history",
+    "seeSessions": "Browse sessions",
+    "mobileTitle": "Focus",
+    "mobileSubtitle": "One thing at a time",
+    "workSession": "Work session",
+    "mobileStart": "Start focus"
+  },
+  "dates": {
+    "today": "Today",
+    "tomorrow": "Tomorrow"
   },
   "time": {
     "title": "Time tracking",
-    "hint": "Pick a task, then start the timer.",
+    "hint": "Understand where your time goes.",
+    "week": "This week",
+    "today": "Today",
+    "sessions": "Sessions",
+    "recent": "Recent entries",
+    "entryMeta": "{{day}} · {{project}}",
     "loading": "Loading the timer…",
     "error": "Time tracking could not be loaded.",
     "retry": "Retry",
@@ -316,11 +397,14 @@
     "start": "Start",
     "starting": "Starting…",
     "stop": "Stop",
-    "stopping": "Stopping…"
+    "stopping": "Stopping…",
+    "chooseTaskTitle": "Pick a task",
+    "mobileTitle": "Time",
+    "subtitle": "Where your time goes"
   },
   "habits": {
     "title": "Habits",
-    "hint": "Check a habit every day to build a streak.",
+    "hint": "Small actions, repeated at your own pace.",
     "loading": "Loading habits…",
     "error": "Habits could not be loaded.",
     "retry": "Try again",
@@ -351,10 +435,24 @@
       "targetIncrease": "Raise the target",
       "submit": "Create habit",
       "creating": "Creating…"
-    }
+    },
+    "week": "This week",
+    "regularity": "Your consistency",
+    "activeCount_one": "{{count}} active habit",
+    "activeCount_other": "{{count}} active habits",
+    "regularityBody": "Keep going at your own pace: every small action counts.",
+    "seeStats": "See statistics",
+    "new": "New habit",
+    "subtitle": "At your own pace",
+    "mobileFreq": {
+      "DAILY": "Every day",
+      "WEEKDAYS": "On weekdays"
+    },
+    "weeklyTargetDays": "{{count}} days out of 7"
   },
   "stats": {
     "title": "Statistics",
+    "subtitle": "A gentle overview of your progress.",
     "hint": "Completed tasks, breakdowns and time for the selected period.",
     "loading": "Loading statistics…",
     "error": {
@@ -376,6 +474,20 @@
       "7": "7 days",
       "30": "30 days"
     },
+    "rangeLabel": "Displayed period",
+    "ranges": {
+      "weekly": "This week"
+    },
+    "ofTotal": "Out of {{count}} tasks",
+    "focusCard": "Focus time",
+    "sessionsCount": "{{count}} sessions",
+    "habitsActive": "Active this week",
+    "weekActivity": "Weekly activity",
+    "tasksPerDay": "Tasks completed per day",
+    "barLabel": "{{day}}: {{count}} completed",
+    "byProjectCard": "By project",
+    "projectTasks": "{{count}} tasks",
+    "weeklyLink": "See the weekly review",
     "completedPeriod": "Tasks completed",
     "createdPeriod": "Tasks created",
     "timeTracked": "Time tracked",
@@ -398,7 +510,9 @@
     "noData": "—",
     "duration": "{{hours}} h {{minutes}} min",
     "durationMinutes": "{{minutes}} min",
-    "durationSeconds": "{{seconds}} s"
+    "durationSeconds": "{{seconds}} s",
+    "mobileSubtitle": "Your week",
+    "focusShort": "Focus"
   },
   "offline": {
     "title": "Offline data",
@@ -449,30 +563,58 @@
   },
   "trash": {
     "title": "Trash",
-    "hint": "Deleted items are kept for 30 days, then purged.",
+    "hint": "Find and restore deleted items.",
     "empty": "Trash is empty.",
     "tasks": "Deleted tasks",
     "projects": "Deleted projects",
+    "tasksShort": "Tasks",
+    "projectsShort": "Projects",
     "restore": "Restore",
-    "error": "Trash could not be loaded"
+    "error": "Trash could not be loaded",
+    "taskMeta": "Task · Deleted {{when}}",
+    "projectMeta": "Project · Deleted {{when}}",
+    "deletedToday": "today",
+    "deletedAgo_one": "{{count}} day ago",
+    "deletedAgo_other": "{{count}} days ago",
+    "emptyTrash": "Empty trash",
+    "emptyTrashInfo": "Deleted items are purged automatically after 30 days.",
+    "aboutTitle": "Good to know",
+    "aboutBody": "Deleted items are kept for a while before permanent deletion."
   },
   "tags": {
     "title": "Tags",
-    "hint": "Tags are shared across the workspace and usable in quick add with #name.",
+    "hint": "Organise your tasks with simple markers.",
     "new": "New tag",
     "create": "Create",
     "empty": "No tags yet.",
     "edit": "Rename tag {{name}}",
-    "editAction": "Rename",
+    "editAction": "Edit",
     "save": "Save",
     "delete": "Delete tag {{name}}",
     "deleteAction": "Delete",
     "confirmDelete": "Confirm deletion of tag {{name}}",
     "confirmAction": "Confirm",
-    "error": "Tags could not be loaded"
+    "error": "Tags could not be loaded",
+    "sideTitle": "Keep your tasks organised",
+    "sideBody": "Add several tags to a task to find it quickly.",
+    "createCard": "Create a tag",
+    "linked_one": "{{count}} linked task",
+    "cancel": "Cancel",
+    "linked_other": "{{count}} linked tasks"
   },
   "projects": {
     "title": "Projects",
+    "web": {
+      "subtitle": "All your workspaces, in one place.",
+      "newProject": "New project",
+      "badge": "PROJECT",
+      "tasksCount_one": "{{done}} / {{total}} task",
+      "tasksCount_other": "{{done}} / {{total}} tasks",
+      "lastActivity": "Last activity {{when}}",
+      "activityToday": "today",
+      "activityYesterday": "yesterday",
+      "cancelCreate": "Cancel"
+    },
     "loading": "Loading projects…",
     "active": "Active",
     "archived": "Archived",
@@ -525,6 +667,25 @@
     },
     "detail": {
       "title": "Edit project",
+      "editProject": "Edit project",
+      "subtitle": "Personal project · {{count}} of {{total}} tasks completed",
+      "subtitle_one": "Personal project · {{count}} of {{total}} task completed",
+      "subtitle_other": "Personal project · {{count}} of {{total}} tasks completed",
+      "tasksTitle": "Project tasks",
+      "noTasks": "No task in this project.",
+      "aboutTitle": "About",
+      "noDescription": "No description.",
+      "progression": "Progress",
+      "progressionValue": "{{done}} / {{total}} tasks completed",
+      "membersTitle": "Project members",
+      "noMembers": "No member yet.",
+      "manageMembers": "Manage members",
+      "roleOwner": "Owner",
+      "roleManager": "Manager",
+      "roleContributor": "Contributor",
+      "roleViewer": "Viewer",
+      "formTitle": "Edit",
+      "sharingTitle": "Sharing",
       "save": "Save",
       "archive": "Archive",
       "unarchive": "Unarchive",
@@ -557,10 +718,12 @@
       "violet": "Violet",
       "pink": "Pink",
       "brown": "Brown"
-    }
+    },
+    "subtitle": "Group your tasks by project."
   },
   "tasks": {
     "title": "My tasks",
+    "webTitle": "All tasks",
     "selection": {
       "start": "Select",
       "stop": "Clear selection",
@@ -613,7 +776,13 @@
       "LOW": "Low priority",
       "MEDIUM": "Medium priority",
       "HIGH": "High priority",
-      "URGENT": "Urgent priority"
+      "URGENT": "Urgent priority",
+      "short": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "URGENT": "Urgent"
+      }
     },
     "dueDate": "Due: {{date}}",
     "quick": {
@@ -621,9 +790,15 @@
       "priority": "Priority: {{priority}}",
       "tag": "Tag: #{{name}}",
       "project": "Project: {{name}}",
-      "recurrence": "Recurring task"
+      "recurrence": "Recurring task",
+      "all": "All tasks",
+      "todo": "To do",
+      "done": "Done",
+      "noProject": "No project",
+      "projects": "Projects"
     },
     "filters": {
+      "title": "Filters",
       "search": "Search tasks…",
       "all": "All statuses",
       "includeCompleted": "Include completed",
@@ -641,7 +816,8 @@
       "DUE_DATE": "Due date",
       "PRIORITY": "Priority",
       "CREATED_AT": "Created",
-      "TITLE": "Alphabetical"
+      "TITLE": "Alphabetical",
+      "title": "Sort"
     },
     "reorder": {
       "toggle": "Reorder",
@@ -654,7 +830,10 @@
     },
     "inbox": {
       "emptyHint": "Move all Inbox tasks to:",
-      "empty": "Empty Inbox"
+      "empty": "Empty Inbox",
+      "title": "Inbox",
+      "subtitle": "Capture an idea, organise it later.",
+      "add": "Add a task to the inbox"
     },
     "detail": {
       "title": "Edit task",
@@ -671,7 +850,25 @@
         "tooLarge": "The file is larger than 2 MB."
       },
       "cancel": "Cancel",
+      "close": "Close",
       "save": "Save",
+      "moreOptions": "More options",
+      "progression": "Progress",
+      "progressValue": "{{percent}}%",
+      "noDueDate": "No due date",
+      "unassigned": "Unassigned",
+      "downloadAll": "Download all",
+      "eisenhower": {
+        "hint": "Computed from priority and due date.",
+        "hidden": "Not in the matrix",
+        "hiddenHint": "Only to do and in progress tasks appear in the matrix."
+      },
+      "activityTab": "Activity",
+      "activity": {
+        "created": "Created on {{date}}",
+        "updated": "Updated on {{date}}",
+        "completed": "Completed on {{date}}"
+      },
       "dueDatePlaceholder": "YYYY-MM-DD",
       "shortcuts": {
         "TODAY": "Today",
@@ -693,7 +890,9 @@
         "reminders": "Reminders",
         "reminderOffsets": "Reminders relative to the due date",
         "section": "Section",
-        "assignee": "Assigned to"
+        "assignee": "Assigned to",
+        "recurrence": "Recurrence",
+        "eisenhower": "Eisenhower matrix"
       },
       "assigneeNone": "Nobody",
       "assigneeHint": "A project manager assigns the task to a project member.",
@@ -756,7 +955,9 @@
         "FIXED": "Fixed date",
         "AFTER_COMPLETION": "After completion"
       }
-    }
+    },
+    "subtitle": "Find and organise your actions in one place.",
+    "quickFilters": "Quick filters"
   },
   "views": {
     "nav": {
@@ -764,7 +965,9 @@
       "upcoming": "Upcoming",
       "calendar": "Calendar",
       "kanban": "Kanban",
-      "eisenhower": "Matrix"
+      "eisenhower": "Eisenhower",
+      "tasks": "Tasks",
+      "settings": "Settings"
     },
     "error": {
       "retry": "Try again"
@@ -813,11 +1016,36 @@
       },
       "error": {
         "title": "Today could not be loaded"
-      }
+      },
+      "greeting": "Hello {{name}},",
+      "greetingAnon": "Hello,",
+      "subtitle": "One thing at a time.",
+      "progressTag": "Your progress today",
+      "progress": "{{done}} of {{total}} tasks done",
+      "progress_one": "{{done}} of {{total}} task done",
+      "progress_other": "{{done}} of {{total}} tasks done",
+      "focus": "Focus",
+      "focusSub": "Focus time today",
+      "upcoming": "Upcoming",
+      "upcomingSub": "Next due dates",
+      "upcomingCount_one": "{{count}} task",
+      "upcomingCount_other": "{{count}} tasks",
+      "todoTitle": "To do today",
+      "todoCount_one": "{{count}} task needs your attention",
+      "todoCount_other": "{{count}} tasks need your attention",
+      "seeAll": "See all",
+      "personalize": "Customise",
+      "nextStepTag": "Your next step",
+      "nextStepTitle": "A moment to move forward",
+      "nextStepBody": "Start a session on your top task.",
+      "startSession": "Start a session",
+      "projectOfDay": "Project of the day",
+      "projectTasks": "{{done}} / {{total}} tasks",
+      "addTask": "Add a task"
     },
     "upcoming": {
       "title": "Upcoming",
-      "hint": "Seven rolling days, with the estimated load of each one.",
+      "hint": "See your load and your coming due dates.",
       "loading": "Loading the next seven days…",
       "dayMeta_one": "{{count}} task · {{duration}}",
       "dayMeta_other": "{{count}} tasks · {{duration}}",
@@ -853,37 +1081,48 @@
       "loading": "Loading the calendar…",
       "error": {
         "title": "Calendar could not be loaded"
+      },
+      "subtitle": "See your load and your coming due dates.",
+      "weekdays": {
+        "LUN": "MON",
+        "MAR": "TUE",
+        "MER": "WED",
+        "JEU": "THU",
+        "VEN": "FRI",
+        "SAM": "SAT",
+        "DIM": "SUN"
       }
     },
     "eisenhower": {
-    "title": "Eisenhower matrix",
-    "hint": "Urgent: due within 48 h. Important: high or urgent priority.",
-    "loading": "Loading the matrix…",
-    "error": {
-      "title": "The matrix could not be loaded"
+      "title": "Eisenhower matrix",
+      "hint": "Decide what to do, plan, delegate or drop.",
+      "loading": "Loading the matrix…",
+      "error": {
+        "title": "The matrix could not be loaded"
+      },
+      "empty": {
+        "title": "Nothing to sort",
+        "body": "Create a task to see it appear in a quadrant."
+      },
+      "quadrant": {
+        "DO": "Do now",
+        "SCHEDULE": "Schedule",
+        "DELEGATE": "Delegate",
+        "ELIMINATE": "Eliminate"
+      },
+      "count_one": "{{count}} task",
+      "count_other": "{{count}} tasks",
+      "move": "Change the quadrant of \"{{title}}\"",
+      "moveShort": "Change quadrant",
+      "target": "Move to {{quadrant}}",
+      "confirmBody": "Priority: {{priority}} · Due: {{due}}",
+      "noDue": "none",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "moveError": "The move could not be saved.",
+      "open": "Open \"{{title}}\"",
+      "allProjects": "All projects"
     },
-    "empty": {
-      "title": "Nothing to sort",
-      "body": "Create a task to see it appear in a quadrant."
-    },
-    "quadrant": {
-      "DO": "Do now",
-      "SCHEDULE": "Schedule",
-      "DELEGATE": "Delegate",
-      "ELIMINATE": "Eliminate"
-    },
-    "count_one": "{{count}} task",
-    "count_other": "{{count}} tasks",
-    "move": "Change the quadrant of \"{{title}}\"",
-    "moveShort": "Change quadrant",
-    "target": "Move to {{quadrant}}",
-    "confirmBody": "Priority: {{priority}} · Due: {{due}}",
-    "noDue": "none",
-    "confirm": "Confirm",
-    "cancel": "Cancel",
-    "moveError": "The move could not be saved.",
-    "open": "Open \"{{title}}\""
-  },
     "kanban": {
       "title": "Kanban",
       "hint": "Pick a project to show its board.",
@@ -907,7 +1146,12 @@
       },
       "error": {
         "title": "The board could not be loaded"
-      }
+      },
+      "subtitle": "Track your tasks from start to finish.",
+      "addTask": "+ Add a task",
+      "noDueDate": "No due date",
+      "progressPercent": "{{percent}}%",
+      "addToColumn": "Add a task to {{status}}"
     }
   },
   "shortcuts": {
@@ -937,13 +1181,35 @@
   },
   "weekly": {
     "title": "Weekly review",
+    "subtitle": "Take a moment to look back at the path you covered.",
     "loading": "Loading the review…",
     "error": "The weekly review could not be loaded.",
     "retry": "Try again",
     "weekLabel": "{{start}} to {{end}}",
+    "thisWeek": "This week",
+    "previousWeek": "Previous week",
     "completed": "Tasks completed",
     "postponed": "Reminders postponed",
     "tracked": "Time tracked",
+    "focusTitle": "Focus time",
+    "sessionsCount_one": "{{count}} session",
+    "sessionsCount_other": "{{count}} sessions",
+    "habitsTitle": "Habits kept",
+    "habitsActions": "Actions completed",
+    "summaryTitle": "Your week in short",
+    "summaryProjects_one": "You moved {{count}} project forward",
+    "summaryProjects_other": "You moved {{count}} projects forward",
+    "summaryProjectsHint": "Completed tasks stay available in their project.",
+    "summaryFocus": "A good place for focus",
+    "summaryFocusHint_one": "{{count}} session completed this week.",
+    "summaryFocusHint_other": "{{count}} sessions completed this week.",
+    "summaryNext": "Prepare the coming week",
+    "summaryNextHint": "Identify your next priorities.",
+    "plan": "Plan",
+    "nextTitle": "What now?",
+    "nextBody": "Take a few minutes to choose the important actions for the coming week.",
+    "nextAction": "See upcoming tasks",
+    "dayTitle": "Day by day",
     "daySummary": "{{completed}} task(s) · {{time}}",
     "empty": {
       "title": "A quiet week",
@@ -955,11 +1221,20 @@
       "plan": "Plan",
       "organize": "Organize",
       "account": "Account",
-      "focus": "Focus"
+      "focus": "Focus",
+      "daily": "Everyday",
+      "tasks": "Tasks",
+      "time": "Time",
+      "settings": "Settings"
     },
     "shell": {
       "subtitle": "Workspace",
-      "back": "Back"
+      "back": "Back",
+      "tagline": "A little better, every day",
+      "newTask": "New task",
+      "personal": "Personal workspace",
+      "search": "Search a task…",
+      "notifications": "Notifications"
     },
     "profile": {
       "open": "Open account menu",
@@ -972,6 +1247,11 @@
       "projects": "Active projects",
       "planned": "Planned tasks",
       "estimated": "Estimated load"
+    },
+    "tabs": {
+      "list": "List",
+      "board": "Board",
+      "calendar": "Calendar"
     }
   },
   "collaboration": {

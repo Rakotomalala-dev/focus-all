@@ -8,6 +8,7 @@ import { createElement, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Platform, View } from "react-native";
 import { BottomBar } from "../src/components/native/BottomBar";
+import { MobileFab } from "../src/components/native/MobileFab";
 import { WebShell } from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
 import { useSessionStore } from "../src/data/auth/session-store";
@@ -206,10 +207,11 @@ export default function RootLayout() {
           {withWebShell ? (
             <WebShell>{stack}</WebShell>
           ) : (
-            <>
+            <View style={{ flex: 1 }}>
               {stack}
+              {withBottomBar ? <MobileFab /> : null}
               {withBottomBar ? <BottomBar /> : null}
-            </>
+            </View>
           )}
         </View>
       </FocusThemeProvider>

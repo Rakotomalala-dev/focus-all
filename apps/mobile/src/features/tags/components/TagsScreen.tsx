@@ -1,19 +1,24 @@
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
-import { Hash, Pencil, Trash2 } from "lucide-react-native";
+import { colors } from "@focus/design-tokens";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import { Hash } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, TextInput, View } from "react-native";
+import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
+import { useTasks } from "../../tasks/api/use-tasks";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "../api/use-tags";
 
 export function TagsScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const tagsQuery = useTags();
+  const tasksQuery = useTasks({ includeCompleted: true, limit: 100, sort: "MANUAL" });
   const createTag = useCreateTag();
   const updateTag = useUpdateTag();
   const deleteTag = useDeleteTag();
   const [newName, setNewName] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -45,219 +50,226 @@ export function TagsScreen() {
         ? appErrorMessageKey(deleteTag.error)
         : null;
 
-  return (
-    <Screen style={{ padding: 0 }}>
-      <ScrollView
-        contentContainerStyle={
-          Platform.OS === "web"
-            ? {
-                padding: theme.spacing["2xl"],
-                gap: theme.spacing.lg,
-                width: "100%",
-                maxWidth: 960,
-                alignSelf: "center",
-              }
-            : { padding: theme.spacing.xl, gap: theme.spacing.lg }
-        }
-      >
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("tags.title")}</AppText>
-          <AppText tone="muted">{t("tags.hint")}</AppText>
-        </View>
+  const tasks = tasksQuery.status === "success" ? tasksQuery.data.items : [];
+  const linkedCount = (tagId: string): number =>
+    tasks.filter((task) => task.tagIds.includes(tagId)).length;
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-            <View
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: 48,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radii.md,
-                backgroundColor: theme.colors.bg.surfaceAlt,
+  function createTagFromInput(): void {
+    if (newName.trim().length === 0) return;
+    createTag.mutate(
+      { name: newName.trim() },
+      {
+        onSuccess: () => {
+          setNewName("");
+          setIsCreating(false);
+        },
+      },
+    );
+  }
+
+  return (
+    <Screen>
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
+        <PageHeader
+          title={t("tags.title")}
+          subtitle={t("tags.hint")}
+          right={
+            <ActionPill
+              label={`+ ${t("tags.new")}`}
+              onPress={() => {
+                setIsCreating(true);
+                setEditingId(null);
+                setConfirmDeleteId(null);
               }}
-            >
-              <Hash size={17} color={theme.colors.text.muted} strokeWidth={2} />
-              <TextInput
-                accessibilityLabel={t("tags.new")}
-                placeholder={t("tags.new")}
-                value={newName}
-                onChangeText={setNewName}
-                placeholderTextColor={theme.colors.text.muted}
+            />
+          }
+        />
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
+          <Panel style={{ flex: 2, minWidth: 320, gap: 12, padding: 20 }}>
+            {isCreating ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: 42,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: colors.fieldBorder,
+                    backgroundColor: colors.white,
+                  }}
+                >
+                  <Hash size={15} color={theme.colors.text.muted} strokeWidth={2} />
+                  <TextInput
+                    accessibilityLabel={t("tags.new")}
+                    placeholder={t("tags.new")}
+                    value={newName}
+                    onChangeText={setNewName}
+                    placeholderTextColor={theme.colors.text.muted}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      height: 40,
+                      color: theme.colors.text.primary,
+                      fontFamily: theme.fontFamilies.text,
+                      fontSize: 13,
+                      outline: "none",
+                    }}
+                  />
+                </View>
+                <ActionPill label={t("tags.create")} tone="primary" onPress={createTagFromInput} />
+                <ActionPill
+                  label={t("tags.cancel")}
+                  onPress={() => {
+                    setIsCreating(false);
+                    setNewName("");
+                  }}
+                />
+              </View>
+            ) : null}
+
+            {tagsQuery.data.length === 0 && !isCreating ? (
+              <AppText tone="muted">{t("tags.empty")}</AppText>
+            ) : null}
+
+            {tagsQuery.data.map((tag) => (
+              <View
+                key={tag.id}
                 style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 44,
-                  color: theme.colors.text.primary,
-                  fontFamily: theme.fontFamilies.text,
-                  fontSize: theme.typography.md.size,
-                  outline :"none"
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  minHeight: 60,
+                  paddingVertical: 10,
+                  borderBottomWidth: theme.border.width,
+                  borderBottomColor: theme.colors.border,
+                }}
+              >
+                {editingId === tag.id ? (
+                  <>
+                    <TextInput
+                      accessibilityLabel={t("tags.rename", { name: tag.name })}
+                      value={editingName}
+                      onChangeText={setEditingName}
+                      autoFocus
+                      style={{
+                        flex: 1,
+                        minHeight: 40,
+                        paddingHorizontal: 12,
+                        borderRadius: 10,
+                        backgroundColor: theme.colors.bg.surface,
+                        color: theme.colors.text.primary,
+                        fontFamily: theme.fontFamilies.text,
+                      }}
+                    />
+                    <ActionPill
+                      label={t("tags.save")}
+                      tone="link"
+                      onPress={() => {
+                        updateTag.mutate(
+                          { id: tag.id, patch: { name: editingName.trim() } },
+                          {
+                            onSuccess: () => {
+                              setEditingId(null);
+                              setEditingName("");
+                            },
+                          },
+                        );
+                      }}
+                    />
+                    <ActionPill
+                      label={
+                        confirmDeleteId === tag.id
+                          ? t("tags.confirmAction")
+                          : t("tags.deleteAction")
+                      }
+                      accessibilityLabel={
+                        confirmDeleteId === tag.id
+                          ? t("tags.confirmDelete", { name: tag.name })
+                          : t("tags.delete", { name: tag.name })
+                      }
+                      tone="link"
+                      onPress={() => {
+                        if (confirmDeleteId !== tag.id) {
+                          setConfirmDeleteId(tag.id);
+                          return;
+                        }
+                        deleteTag.mutate(tag.id, {
+                          onSuccess: () => {
+                            setConfirmDeleteId(null);
+                            setEditingId(null);
+                          },
+                        });
+                      }}
+                    />
+                    <ActionPill
+                      label={t("tags.cancel")}
+                      tone="link"
+                      onPress={() => {
+                        setEditingId(null);
+                        setEditingName("");
+                        setConfirmDeleteId(null);
+                      }}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <AppText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: "700" }}>
+                        {tag.name}
+                      </AppText>
+                      <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                        {t("tags.linked", { count: linkedCount(tag.id) })}
+                      </AppText>
+                    </View>
+                    <ActionPill
+                      label={t("tags.editAction")}
+                      accessibilityLabel={t("tags.edit", { name: tag.name })}
+                      tone="link"
+                      onPress={() => {
+                        setEditingId(tag.id);
+                        setEditingName(tag.name);
+                        setConfirmDeleteId(null);
+                      }}
+                    />
+                  </>
+                )}
+              </View>
+            ))}
+
+            {message === null ? null : (
+              <AppText accessibilityLiveRegion="polite" style={{ color: theme.colors.state.danger }}>
+                {t(message)}
+              </AppText>
+            )}
+          </Panel>
+
+          <Panel style={{ flex: 1, minWidth: 250, gap: 10, padding: 20 }}>
+            <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
+              {t("tags.sideTitle")}
+            </AppText>
+            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+              {t("tags.sideBody")}
+            </AppText>
+            <View style={{ alignSelf: "flex-start" }}>
+              <ActionPill
+                label={t("tags.createCard")}
+                tone="soft"
+                onPress={() => {
+                  setIsCreating(true);
+                  setEditingId(null);
+                  setConfirmDeleteId(null);
                 }}
               />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("tags.create")}
-              onPress={() => {
-                if (newName.trim().length === 0) return;
-                createTag.mutate({ name: newName.trim() }, { onSuccess: () => setNewName("") });
-              }}
-              style={{
-                minHeight: 48,
-                paddingHorizontal: theme.spacing.xl,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: theme.radii.pill,
-                backgroundColor: theme.colors.accent,
-              }}
-            >
-              <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
-                {t("tags.create")}
-              </AppText>
-            </Pressable>
-          </View>
-        </Card>
-
-        {tagsQuery.data.length === 0 ? (
-          <Card>
-            <AppText tone="muted">{t("tags.empty")}</AppText>
-          </Card>
-        ) : null}
-
-        <View style={{ gap: theme.spacing.sm }}>
-          {tagsQuery.data.map((tag) => (
-            <Card
-              key={tag.id}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-                paddingVertical: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.md,
-              }}
-            >
-              {editingId === tag.id ? (
-                <>
-                  <TextInput
-                    accessibilityLabel={t("tags.rename", { name: tag.name })}
-                    value={editingName}
-                    onChangeText={setEditingName}
-                    autoFocus
-                    style={{
-                      flex: 1,
-                      minHeight: 44,
-                      paddingHorizontal: theme.spacing.md,
-                      borderRadius: theme.radii.md,
-                      backgroundColor: theme.colors.bg.surfaceAlt,
-                      color: theme.colors.text.primary,
-                    }}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("tags.save")}
-                    onPress={() => {
-                      updateTag.mutate(
-                        { id: tag.id, patch: { name: editingName.trim() } },
-                        {
-                          onSuccess: () => {
-                            setEditingId(null);
-                            setEditingName("");
-                          },
-                        },
-                      );
-                    }}
-                    style={{
-                      minHeight: 44,
-                      paddingHorizontal: theme.spacing.md,
-                      justifyContent: "center",
-                    }}
-                  >
-                    <AppText style={{ color: theme.colors.accent, fontWeight: "700" }}>
-                      {t("tags.save")}
-                    </AppText>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <View
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: theme.radii.pill,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: theme.colors.bg.purple,
-                    }}
-                  >
-                    <Hash size={16} color={theme.colors.text.purple} strokeWidth={2.2} />
-                  </View>
-                  <AppText style={{ flex: 1, fontWeight: "600" }}>#{tag.name}</AppText>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("tags.edit", { name: tag.name })}
-                    onPress={() => {
-                      setEditingId(tag.id);
-                      setEditingName(tag.name);
-                      setConfirmDeleteId(null);
-                    }}
-                    style={{
-                      minHeight: 44,
-                      minWidth: 44,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Pencil size={16} color={theme.colors.text.muted} strokeWidth={1.9} />
-                  </Pressable>
-                </>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  confirmDeleteId === tag.id
-                    ? t("tags.confirmDelete", { name: tag.name })
-                    : t("tags.delete", { name: tag.name })
-                }
-                onPress={() => {
-                  if (confirmDeleteId !== tag.id) {
-                    setConfirmDeleteId(tag.id);
-                    return;
-                  }
-                  deleteTag.mutate(tag.id, { onSuccess: () => setConfirmDeleteId(null) });
-                }}
-                style={{
-                  minHeight: 44,
-                  minWidth: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: theme.radii.pill,
-                }}
-              >
-                {confirmDeleteId === tag.id ? (
-                  <AppText style={{ color: theme.colors.state.danger, fontWeight: "700" }}>
-                    {t("tags.confirmAction")}
-                  </AppText>
-                ) : (
-                  <Trash2 size={16} color={theme.colors.text.muted} strokeWidth={1.9} />
-                )}
-              </Pressable>
-            </Card>
-          ))}
+          </Panel>
         </View>
-
-        {message === null ? null : (
-          <AppText
-            accessibilityLiveRegion="polite"
-            tone="muted"
-            style={{ color: theme.colors.state.danger }}
-          >
-            {t(message)}
-          </AppText>
-        )}
-      </ScrollView>
+      </View>
     </Screen>
   );
 }

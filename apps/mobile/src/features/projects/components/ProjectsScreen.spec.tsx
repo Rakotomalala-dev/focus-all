@@ -26,6 +26,11 @@ vi.mock("../api/use-projects", () => ({
   useReorderProjects: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+// La carte web interroge les tâches du projet ; les tests natifs n'en ont pas besoin.
+vi.mock("../../tasks/api/use-tasks", () => ({
+  useTasks: () => ({ status: "success", data: { items: [], nextCursor: null } }),
+}));
+
 const PROJECT: Project = {
   id: "018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e5f",
   name: "Client A",

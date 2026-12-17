@@ -1,9 +1,11 @@
 import type { Task } from "@focus/contracts";
+import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
-import { useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, View } from "react-native";
-import { DashboardCard } from "../../../components/web/DashboardCard";
+import { Platform, View } from "react-native";
+import { PageHeader, Panel, RowBox, SoftTag } from "../../../components/web/web-kit";
+import { TaskDetailOverlay } from "../../tasks";
 import { TaskCard } from "../../tasks/components/TaskCard";
 import { useSetViewTaskStatus, useUpcoming } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
@@ -14,13 +16,12 @@ import { ViewEmpty, ViewError, ViewLoading } from "./ViewStates";
 export function UpcomingScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
-  const router = useRouter();
   const upcomingQuery = useUpcoming();
   const setStatus = useSetViewTaskStatus();
-  const isWeb = Platform.OS === "web";
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   function openTask(task: Task): void {
-    router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
+    setOpenTaskId(task.id);
   }
 
   function renderBody() {
@@ -45,75 +46,44 @@ export function UpcomingScreen() {
     }
 
     return (
-      <ScrollView
-        contentContainerStyle={
-          isWeb
-            ? {
-                flexDirection: "row",
-                flexWrap: "wrap",
-                alignItems: "flex-start",
-                gap: theme.spacing.lg,
-                paddingBottom: theme.spacing.xl,
-              }
-            : { gap: theme.spacing.lg, paddingBottom: theme.spacing.xl }
-        }
-      >
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
         {upcomingQuery.data.days.map((day) => (
-          <DashboardCard
-            key={day.date}
-            style={{
-              gap: theme.spacing.xs,
-              ...(isWeb ? { flexBasis: "47%", flexGrow: 1, minWidth: 320, maxWidth: 640 } : {}),
-            }}
-          >
+          <Panel key={day.date} style={{ flexBasis: Platform.OS === "web" ? "47%" : "100%", flexGrow: 1, minWidth: Platform.OS === "web" ? 300 : 0, gap: 10 }}>
             <View
               style={{
-                minHeight: 44,
-                justifyContent: "center",
-                marginBottom: theme.spacing.xs,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
               }}
             >
-              <AppText tone="title">{formatDay(day.date, i18n.language)}</AppText>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
-                <AppText tone="muted">
+              <View style={{ gap: 2 }}>
+                <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
+                  {formatDay(day.date, i18n.language)}
+                </AppText>
+                <AppText tone="muted" style={{ fontSize: 12 }}>
                   {t("views.upcoming.dayMeta", {
                     count: day.count,
                     duration: formatDuration(day.estimateMinutes),
                   })}
                 </AppText>
-                {day.overloaded ? (
-                  <AppText style={{ color: theme.colors.state.warning }}>
-                    {t("views.upcoming.overload")}
-                  </AppText>
-                ) : null}
-                {day.hasMore ? (
-                  <AppText tone="muted">
-                    {t("views.truncated", {
-                      shown: day.tasks.length,
-                      total: day.count,
-                    })}
-                  </AppText>
-                ) : null}
               </View>
+              {day.overloaded ? <SoftTag label={t("views.upcoming.overload")} tone="cyan" /> : null}
             </View>
 
+            {day.hasMore ? (
+              <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                {t("views.truncated", { shown: day.tasks.length, total: day.count })}
+              </AppText>
+            ) : null}
+
             {day.tasks.length === 0 ? (
-              <AppText tone="muted" style={{ paddingVertical: theme.spacing.sm }}>
+              <AppText tone="muted" style={{ fontSize: 12.5, paddingVertical: 6 }}>
                 {t("views.upcoming.noTasks")}
               </AppText>
             ) : (
-              day.tasks.map((card, index) => (
-                <View
-                  key={`${card.task.id}:${card.occurrenceDate ?? "none"}`}
-                  style={
-                    index === 0
-                      ? undefined
-                      : {
-                          borderTopWidth: theme.border.width,
-                          borderTopColor: theme.colors.border,
-                        }
-                  }
-                >
+              day.tasks.map((card) => (
+                <RowBox key={`${card.task.id}:${card.occurrenceDate ?? "none"}`}>
                   <TaskCard
                     task={card.task}
                     onToggle={(task) => {
@@ -125,35 +95,35 @@ export function UpcomingScreen() {
                     onOpen={openTask}
                     isPending={setStatus.isPending}
                   />
-                </View>
+                </RowBox>
               ))
             )}
-          </DashboardCard>
+          </Panel>
         ))}
-      </ScrollView>
+      </View>
     );
   }
 
   return (
     <Screen>
-      <View style={{ flex: 1, gap: theme.spacing.md }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText
-            style={{
-              fontFamily: theme.fontFamilies.display,
-              fontSize: theme.typography.xl.size,
-              lineHeight: theme.typography.xl.lineHeight,
-              fontWeight: "500",
-              letterSpacing: -0.4,
-              color: theme.colors.text.primary,
-            }}
-          >
-            {t("views.upcoming.title")}
-          </AppText>
-          <AppText tone="muted">{t("views.upcoming.hint")}</AppText>
-        </View>
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
+        <PageHeader
+          title={t("views.upcoming.title")}
+          subtitle={t("views.upcoming.hint")}
+          right={
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View
+                style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: colors.violet }}
+              />
+              <AppText style={{ fontSize: 12, color: theme.colors.text.muted }}>
+                {t("views.nav.upcoming")}
+              </AppText>
+            </View>
+          }
+        />
         {renderBody()}
       </View>
+      <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Screen>
   );
 }

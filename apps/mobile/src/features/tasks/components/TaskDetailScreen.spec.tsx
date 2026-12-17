@@ -25,6 +25,16 @@ vi.mock("./TaskAttachments", () => ({
   TaskAttachments: () => null,
 }));
 
+// Les pièces jointes ont leur propre spec : on neutralise leur requête et le
+// répertoire (le panneau web appelle `useTaskAttachments` et `download`).
+vi.mock("../api/use-attachments", () => ({
+  useTaskAttachments: () => ({ status: "success", data: [] }),
+}));
+
+vi.mock("../../../data/attachments/attachment-repository-instance", () => ({
+  attachmentRepository: { download: vi.fn(), list: vi.fn(), upload: vi.fn(), remove: vi.fn() },
+}));
+
 // Les commentaires ont leur écran et leur spec : le détail n'a pas à monter
 // leur requête TanStack ici.
 vi.mock("../../collaboration", () => ({
@@ -114,6 +124,7 @@ describe("TaskDetailScreen", () => {
     render(<TaskDetailScreen taskId={TASK.id} />);
 
     fireEvent.changeText(screen.getByLabelText("Titre"), "Appeler le comptable demain");
+    fireEvent.press(screen.getByLabelText("Priorité"));
     fireEvent.press(screen.getByLabelText("Priorité urgente"));
     fireEvent.press(screen.getByLabelText("Enregistrer"));
 
@@ -168,6 +179,7 @@ describe("TaskDetailScreen", () => {
 
     render(<TaskDetailScreen taskId={TASK.id} />);
 
+    fireEvent.press(screen.getByLabelText("Échéance"));
     fireEvent.changeText(screen.getByLabelText("Échéance"), "demain");
     fireEvent.press(screen.getByLabelText("Enregistrer"));
 

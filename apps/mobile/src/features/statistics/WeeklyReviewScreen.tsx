@@ -1,8 +1,18 @@
 import type { WeeklyReview } from "@focus/contracts";
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import {
+  ActionPill,
+  PageHeader,
+  Panel,
+  RowBox,
+} from "../../components/web/web-kit";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { appErrorMessageKey } from "../../data/http/app-error";
+import { useFocusSessionsList } from "../focus";
+import { useHabits } from "../habits/api/use-habits";
+import { useTasks } from "../tasks";
 import { useWeeklyReview } from "./api/use-weekly-review";
 
 // Format court `2 h 15` / `45 min` : le détail à la seconde n'a pas sa place
@@ -13,7 +23,7 @@ function formatDuration(totalSeconds: number): string {
   if (hours === 0) {
     return `${minutes} min`;
   }
-  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes}`;
+  return `${hours} h ${String(minutes).padStart(2, "0")}`;
 }
 
 function dayLabel(date: string): string {
@@ -27,8 +37,12 @@ function dayLabel(date: string): string {
 
 export function WeeklyReviewScreen() {
   const theme = useFocusTheme();
+  const router = useRouter();
   const { t } = useTranslation();
   const review = useWeeklyReview();
+  const habitsQuery = useHabits();
+  const focusQuery = useFocusSessionsList();
+  const tasksQuery = useTasks({ limit: 100, sort: "MANUAL", includeCompleted: true });
 
   if (review.status === "pending") {
     return (
@@ -51,32 +65,20 @@ export function WeeklyReviewScreen() {
   if (review.status === "error") {
     return (
       <Screen>
-        <View
-          style={{ gap: theme.spacing.md, width: "100%", maxWidth: 720, alignSelf: "center" }}
-        >
-          <AppText tone="display">{t("weekly.title")}</AppText>
-          <Card style={{ gap: theme.spacing.sm }}>
+        <View style={{ gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+          <PageHeader title={t("weekly.title")} subtitle={t("weekly.subtitle")} />
+          <Panel style={{ gap: theme.spacing.sm }}>
             <AppText tone="title">{t("weekly.error")}</AppText>
             <AppText tone="muted">{t(appErrorMessageKey(review.error))}</AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("weekly.retry")}
-              onPress={() => {
-                void review.refetch();
-              }}
-              style={{
-                minHeight: 44,
-                alignSelf: "flex-start",
-                paddingHorizontal: theme.spacing.xl,
-                justifyContent: "center",
-                borderRadius: theme.radii.pill,
-                borderWidth: theme.border.width,
-                borderColor: theme.colors.border,
-              }}
-            >
-              <AppText style={{ fontWeight: "600" }}>{t("weekly.retry")}</AppText>
-            </Pressable>
-          </Card>
+            <View style={{ alignSelf: "flex-start" }}>
+              <ActionPill
+                label={t("weekly.retry")}
+                onPress={() => {
+                  void review.refetch();
+                }}
+              />
+            </View>
+          </Panel>
         </View>
       </Screen>
     );
@@ -84,71 +86,203 @@ export function WeeklyReviewScreen() {
 
   const data: WeeklyReview = review.data;
   const isEmpty = data.completedTasks === 0 && data.trackedSeconds === 0;
+  const sessions = focusQuery.status === "success" ? focusQuery.data.items : [];
+  const weekSessions = sessions.filter(
+    (session) =>
+      session.phase === "FOCUS" &&
+      session.startedAt.slice(0, 10) >= data.weekStart &&
+      session.startedAt.slice(0, 10) <= data.weekEnd,
+  ).length;
+  const habits = habitsQuery.status === "success" ? habitsQuery.data.items : [];
+  const habitActions = habits.reduce(
+    (sum, habit) =>
+      sum +
+      habit.completedDates.filter((date) => date >= data.weekStart && date <= data.weekEnd).length,
+    0,
+  );
+  const tasks = tasksQuery.status === "success" ? tasksQuery.data.items : [];
+  const completedProjectIds = new Set(
+    tasks
+      .filter(
+        (task) =>
+          task.status === "DONE" &&
+          task.projectId !== null &&
+          task.completedAt !== null &&
+          task.completedAt.slice(0, 10) >= data.weekStart &&
+          task.completedAt.slice(0, 10) <= data.weekEnd,
+      )
+      .map((task) => task.projectId),
+  );
+  const projectCount = completedProjectIds.size;
 
   return (
     <Screen>
-      <View
-        style={{ gap: theme.spacing.lg, width: "100%", maxWidth: 720, alignSelf: "center" }}
-      >
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("weekly.title")}</AppText>
-          <AppText tone="muted">
-            {t("weekly.weekLabel", { start: data.weekStart, end: data.weekEnd })}
-          </AppText>
+      <View style={{ flex: 1, gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+        <PageHeader
+          title={t("weekly.title")}
+          subtitle={t("weekly.subtitle")}
+          right={<ActionPill label={t("weekly.previousWeek")} onPress={() => {}} />}
+        />
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+          <SummaryCard
+            label={t("weekly.completed")}
+            value={String(data.completedTasks)}
+            hint={t("weekly.thisWeek")}
+          />
+          <SummaryCard
+            label={t("weekly.focusTitle")}
+            value={formatDuration(data.trackedSeconds)}
+            hint={t("weekly.sessionsCount", { count: weekSessions })}
+          />
+          <SummaryCard
+            label={t("weekly.habitsTitle")}
+            value={String(habitActions)}
+            hint={t("weekly.habitsActions")}
+          />
         </View>
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <AppText tone="muted">{t("weekly.completed")}</AppText>
-            <AppText style={{ fontWeight: "700" }}>{String(data.completedTasks)}</AppText>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <AppText tone="muted">{t("weekly.postponed")}</AppText>
-            <AppText style={{ fontWeight: "700" }}>
-              {String(data.postponedReminders)}
-            </AppText>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <AppText tone="muted">{t("weekly.tracked")}</AppText>
-            <AppText style={{ fontWeight: "700" }}>
-              {formatDuration(data.trackedSeconds)}
-            </AppText>
-          </View>
-        </Card>
-
         {isEmpty ? (
-          <Card style={{ gap: theme.spacing.xs }}>
+          <Panel style={{ gap: theme.spacing.xs }}>
             <AppText tone="title">{t("weekly.empty.title")}</AppText>
             <AppText tone="muted">{t("weekly.empty.body")}</AppText>
-          </Card>
+          </Panel>
         ) : (
-          <View style={{ gap: theme.spacing.xs }}>
-            {data.days.map((day) => (
-              <View
-                key={day.date}
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}
+          >
+            <Panel style={{ flex: 2, minWidth: 320, gap: 12 }}>
+              <AppText style={{ fontSize: 16, fontWeight: "700" }}>
+                {t("weekly.summaryTitle")}
+              </AppText>
+              <RowBox style={{ gap: 3 }}>
+                <AppText style={{ fontSize: 14, fontWeight: "600" }}>
+                  {t("weekly.summaryProjects", { count: projectCount })}
+                </AppText>
+                <AppText tone="muted" style={{ fontSize: 12 }}>
+                  {t("weekly.summaryProjectsHint")}
+                </AppText>
+              </RowBox>
+              <RowBox style={{ gap: 3 }}>
+                <AppText style={{ fontSize: 14, fontWeight: "600" }}>
+                  {t("weekly.summaryFocus")}
+                </AppText>
+                <AppText tone="muted" style={{ fontSize: 12 }}>
+                  {t("weekly.summaryFocusHint", { count: weekSessions })}
+                </AppText>
+              </RowBox>
+              <RowBox
                 style={{
-                  minHeight: 44,
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: theme.spacing.sm,
-                  paddingVertical: theme.spacing.xs,
-                  borderBottomWidth: theme.border.width,
-                  borderBottomColor: theme.colors.border,
+                  gap: 12,
                 }}
               >
-                <AppText style={{ textTransform: "capitalize" }}>{dayLabel(day.date)}</AppText>
-                <AppText tone="muted">
-                  {t("weekly.daySummary", {
-                    completed: day.completedTasks,
-                    time: formatDuration(day.trackedSeconds),
-                  })}
-                </AppText>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <AppText style={{ fontSize: 14, fontWeight: "600" }}>
+                    {t("weekly.summaryNext")}
+                  </AppText>
+                  <AppText tone="muted" style={{ fontSize: 12 }}>
+                    {t("weekly.summaryNextHint")}
+                  </AppText>
+                </View>
+                <ActionPill
+                  tone="link"
+                  label={t("weekly.plan")}
+                  onPress={() => {
+                    router.push("/views/upcoming");
+                  }}
+                />
+              </RowBox>
+            </Panel>
+
+            <Panel style={{ flex: 1, minWidth: 260, gap: 12 }}>
+              <AppText style={{ fontSize: 16, fontWeight: "700" }}>
+                {t("weekly.nextTitle")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 13, lineHeight: 20 }}>
+                {t("weekly.nextBody")}
+              </AppText>
+              <View style={{ alignSelf: "flex-start" }}>
+                <ActionPill
+                  tone="soft"
+                  label={t("weekly.nextAction")}
+                  onPress={() => {
+                    router.push("/views/upcoming");
+                  }}
+                />
               </View>
-            ))}
+            </Panel>
           </View>
         )}
+
+        <Panel style={{ gap: 8 }}>
+          <View style={{ gap: 2 }}>
+            <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("weekly.dayTitle")}</AppText>
+            <AppText tone="muted" style={{ fontSize: 12.5 }}>
+              {t("weekly.weekLabel", { start: data.weekStart, end: data.weekEnd })}
+            </AppText>
+          </View>
+          {data.days.map((day) => (
+            <View
+              key={day.date}
+              style={{
+                minHeight: 34,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: theme.spacing.sm,
+                borderTopWidth: theme.border.width,
+                borderTopColor: theme.colors.border,
+                paddingTop: 6,
+              }}
+            >
+              <AppText style={{ fontSize: 13, textTransform: "capitalize" }}>
+                {dayLabel(day.date)}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5, fontVariant: ["tabular-nums"] }}>
+                {t("weekly.daySummary", {
+                  completed: day.completedTasks,
+                  time: formatDuration(day.trackedSeconds),
+                })}
+              </AppText>
+            </View>
+          ))}
+        </Panel>
       </View>
     </Screen>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  hint,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly hint: string;
+}) {
+  return (
+    <Panel style={{ flex: 1, minWidth: 220, gap: 8 }}>
+      <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
+        {label}
+      </AppText>
+      <AppText
+        style={{
+          fontSize: 30,
+          lineHeight: 36,
+          fontWeight: "700",
+          fontVariant: ["tabular-nums"],
+          letterSpacing: -0.6,
+        }}
+      >
+        {value}
+      </AppText>
+      <AppText tone="muted" style={{ fontSize: 11.5, fontWeight: "600" }}>
+        {hint}
+      </AppText>
+    </Panel>
   );
 }

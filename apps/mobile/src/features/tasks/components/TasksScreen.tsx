@@ -10,22 +10,23 @@ import {
   type TaskSort,
   type TaskStatus,
 } from "@focus/contracts";
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { colors } from "@focus/design-tokens";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { TaskDetailOverlay } from "./TaskDetailOverlay";
 import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
-  ChevronUp,
-  RefreshCcw,
+  Plus,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react-native";
-import { DashboardCard, DashboardStat } from "../../../components/web/DashboardCard";
+import { ActionPill, PageHeader, Panel, Tabs } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useSession } from "../../auth/api/use-auth";
 import { useProjects } from "../../projects/api/use-projects";
@@ -45,6 +46,7 @@ import { TaskComposer } from "./TaskComposer";
 import { useKeyboardShortcuts } from "../../shortcuts";
 import { SavedViewsSection } from "../../views/components/SavedViewsSection";
 import { moveItem } from "../utils/reorder";
+import { useMobileComposerStore } from "../mobile-composer-store";
 import { nextSelectionIndex } from "../utils/selection";
 
 const SORTS: readonly TaskSort[] = ["MANUAL", "DUE_DATE", "PRIORITY", "CREATED_AT", "TITLE"];
@@ -68,11 +70,13 @@ export function TasksScreen() {
   const router = useRouter();
   const { user } = useSession();
   const isWeb = Platform.OS === "web";
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const projectsQuery = useProjects();
   const tagsQuery = useTags();
   const ensureTags = useEnsureTags();
   const [filters, setFilters] = useState<FilterState>({ q: "", tagIds: [] });
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [sort, setSort] = useState<TaskSort>("MANUAL");
   const [includeCompleted, setIncludeCompleted] = useState(false);
   const [composerText, setComposerText] = useState("");
@@ -85,6 +89,8 @@ export function TasksScreen() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const bulk = useBulkTasks();
+  const composerRequested = useMobileComposerStore((state) => state.isRequested);
+  const consumeComposerRequest = useMobileComposerStore((state) => state.consume);
   const searchRef = useRef<TextInput>(null);
   const composerRef = useRef<TextInput>(null);
 
@@ -130,6 +136,10 @@ export function TasksScreen() {
   const selectedIndex =
     selectedId === null ? -1 : listItems.findIndex((item) => item.id === selectedId);
 
+  function openTask(taskId: string): void {
+    setOpenTaskId(taskId);
+  }
+
   function toggleTaskStatus(task: Task): void {
     setStatus.mutate({ task, status: task.status === "DONE" ? "TODO" : "DONE" });
   }
@@ -147,7 +157,7 @@ export function TasksScreen() {
         if (target === undefined) {
           return;
         }
-        router.push({ pathname: "/tasks/[id]", params: { id: target.id } });
+        openTask(target.id);
         return;
       }
       case "complete": {
@@ -172,6 +182,13 @@ export function TasksScreen() {
         return;
     }
   });
+
+  // Le bouton flottant « + » demande l'ouverture du compositeur.
+  useEffect(() => {
+    if (!composerRequested) return;
+    setComposerOpen(true);
+    consumeComposerRequest();
+  }, [composerRequested, consumeComposerRequest]);
 
   // Une tâche terminée ou filtrée sort de la liste : la sélection la suit.
   useEffect(() => {
@@ -201,11 +218,11 @@ export function TasksScreen() {
       ...(quick.dueDate === undefined
         ? []
         : [
-            t("tasks.quick.due", {
-              date:
-                quick.dueTime === undefined ? quick.dueDate : `${quick.dueDate} ${quick.dueTime}`,
-            }),
-          ]),
+          t("tasks.quick.due", {
+            date:
+              quick.dueTime === undefined ? quick.dueDate : `${quick.dueDate} ${quick.dueTime}`,
+          }),
+        ]),
       ...(quick.priority === "NONE"
         ? []
         : [t("tasks.quick.priority", { priority: t(`tasks.priority.${quick.priority}`) })]),
@@ -349,7 +366,7 @@ export function TasksScreen() {
     }
 
     return (
-      <Card padded={false} style={{ overflow: "hidden", marginBottom: theme.spacing.xl }}>
+      <Panel padded={false} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.xs }}>
           {items.map((item, index) => (
             <View
@@ -358,16 +375,16 @@ export function TasksScreen() {
                 index === 0
                   ? null
                   : {
-                      borderTopWidth: theme.border.width,
-                      borderTopColor: theme.colors.border,
-                    },
+                    borderTopWidth: theme.border.width,
+                    borderTopColor: theme.colors.border,
+                  },
                 item.id === selectedId
                   ? {
-                      borderRadius: theme.radii.md,
-                      borderWidth: theme.border.width,
-                      borderColor: theme.colors.accent,
-                      backgroundColor: theme.colors.bg.surfaceAlt,
-                    }
+                    borderRadius: theme.radii.md,
+                    borderWidth: theme.border.width,
+                    borderColor: theme.colors.accent,
+                    backgroundColor: theme.colors.bg.surfaceAlt,
+                  }
                   : null,
               ]}
             >
@@ -382,9 +399,10 @@ export function TasksScreen() {
                   <View style={{ flex: 1 }}>
                     <TaskCard
                       task={item}
+                      projectName={projects.find((project) => project.id === item.projectId)?.name}
                       onToggle={toggleTaskStatus}
                       onOpen={(task) => {
-                        router.push({ pathname: "/tasks/[id]", params: { id: task.id } });
+                        openTask(task.id);
                       }}
                       onLongPress={() => setReorderMode(true)}
                       isPending={setStatus.isPending}
@@ -435,7 +453,7 @@ export function TasksScreen() {
             </View>
           ))}
         </View>
-      </Card>
+      </Panel>
     );
   }
 
@@ -443,269 +461,212 @@ export function TasksScreen() {
   const tags = tagsQuery.status === "success" ? tagsQuery.data : [];
   const visibleTasks = tasksQuery.status === "success" ? tasksQuery.data.items : [];
   const doneCount = visibleTasks.filter((task) => task.status === "DONE").length;
-  const highPriorityCount = visibleTasks.filter(
-    (task) => task.priority === "HIGH" || task.priority === "URGENT",
-  ).length;
-  const activeProjectCount = projects.filter((project) => project.archivedAt === null).length;
+  if (isWeb) {
+    const remainingCount = visibleTasks.filter((task) => task.status !== "DONE").length;
+    const noProjectCount = visibleTasks.filter(
+      (task) => task.projectId === undefined || task.projectId === null,
+    ).length;
+    const activeFilterCount =
+      Number(filters.status !== undefined) +
+      Number(filters.priority !== undefined) +
+      Number(filters.due !== undefined) +
+      Number(filters.projectId !== undefined) +
+      Number(filters.inbox === true) +
+      filters.tagIds.length +
+      Number(includeCompleted);
 
-  return (
-    <Screen
-      style={{ flex: 1 }}
-    >
-      <View style={{ flex: 1, gap: theme.spacing.md }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: theme.spacing.sm,
-          }}
-        >
-          <View style={{ flex: 1, minWidth: 180, gap: theme.spacing.xs }}>
-            <AppText
-              style={{
-                fontFamily: theme.fontFamilies.display,
-                fontSize: theme.typography.xl.size,
-                lineHeight: theme.typography.xl.lineHeight,
-                fontWeight: "500",
-                letterSpacing: -0.4,
-                color: theme.colors.text.primary,
-              }}
-            >
-              {t("tasks.title")}
-            </AppText>
-            <AppText tone="muted">
-              {t("tasks.count", { count: tasksQuery.data?.items.length ?? 0 })}
-            </AppText>
-          </View>
+    return (
+      <Screen>
+        <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 16 }}>
+          <PageHeader
+            title={t("tasks.webTitle")}
+            subtitle={t("tasks.subtitle")}
+            right={
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")
+              <View style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
+                <ActionPill
+                  label={`${t("tasks.filters.title")}${activeFilterCount > 0 ? ` · ${activeFilterCount}` : ""}`}
+                  accessibilityLabel={t("tasks.filters.title")}
+                  selected={filtersOpen}
+                  onPress={() => setFiltersOpen((value) => !value)}
+                />
+              </View>
             }
-            onPress={() => {
-              setSelectionMode((value) => !value);
-              setSelectedIds([]);
-            }}
-            style={{
-              minHeight: 44,
-              paddingHorizontal: theme.spacing.md,
-              justifyContent: "center",
-              borderRadius: theme.radii.pill,
-              borderWidth: theme.border.width,
-              borderColor: selectionMode ? theme.colors.accent : theme.colors.border,
-              backgroundColor: selectionMode
-                ? theme.colors.bg.surface
-                : theme.colors.bg.surfaceAlt,
-            }}
-          >
-            <AppText tone="muted" style={{ fontSize: 13 }}>
-              {selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")}
-            </AppText>
-          </Pressable>
-        </View>
-
-        {isWeb ? null : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-              <HeaderButton
-                label={t("views.nav.today")}
-                onPress={() => router.push("/views/today")}
-              />
-              <HeaderButton
-                label={t("views.nav.upcoming")}
-                onPress={() => router.push("/views/upcoming")}
-              />
-              <HeaderButton
-                label={t("views.nav.calendar")}
-                onPress={() => router.push("/views/calendar")}
-              />
-              <HeaderButton
-                label={t("views.nav.kanban")}
-                onPress={() => router.push("/views/kanban")}
-              />
-            </View>
-          </ScrollView>
-        )}
-        {isWeb ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.visible")} value={visibleTasks.length} />
-            </DashboardCard>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.done")} value={doneCount} />
-            </DashboardCard>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.high")} value={highPriorityCount} />
-            </DashboardCard>
-            <DashboardCard style={{ flex: 1, minWidth: 180 }}>
-              <DashboardStat label={t("web.stats.projects")} value={activeProjectCount} />
-            </DashboardCard>
-          </View>
-        ) : null}
-        {/* Création : une zone dédiée, séparée de la recherche et des filtres. */}
-        <DashboardCard style={{ gap: theme.spacing.sm }}>
-          <TaskComposer
-            inputRef={composerRef}
-            onCreate={handleCreate}
-            isSubmitting={createTask.isPending}
-            onTextChange={setComposerText}
-            preview={preview}
           />
 
-          {createTask.isError ? (
-            <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-              {t(appErrorMessageKey(createTask.error))}
-            </AppText>
-          ) : null}
-        </DashboardCard>
+          <Tabs
+            items={[
+              {
+                key: "list",
+                label: t("web.tabs.list"),
+                active: true,
+                onPress: () => undefined,
+              },
+              {
+                key: "board",
+                label: t("web.tabs.board"),
+                active: false,
+                onPress: () => router.push("/views/kanban"),
+              },
+              {
+                key: "calendar",
+                label: t("web.tabs.calendar"),
+                active: false,
+                onPress: () => router.push("/views/calendar"),
+              },
+            ]}
+          />
 
-        {/* Recherche et accès aux filtres réunis sur une seule ligne. */}
-        <View style={{ gap: theme.spacing.sm }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
-            <View
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: 48,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.lg,
-                borderRadius: theme.radii.pill,
-                borderColor: theme.colors.border,
-                  borderWidth : 1,
-                backgroundColor: theme.colors.bg.surfaceAlt,
-              }}
-            >
-              <Search size={18} color={theme.colors.text.muted} />
-              <TextInput
-                ref={searchRef}
-                accessibilityLabel={t("tasks.filters.search")}
-                placeholder={t("tasks.filters.search")}
-                placeholderTextColor={theme.colors.text.muted}
-                value={filters.q}
-                onChangeText={(q) => setFilters((current) => ({ ...current, q }))}
-                returnKeyType="search"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 44,
-                  paddingVertical: 0,
-                  color: theme.colors.text.primary,
-                  outline :"none"
-                }}
-              />
-              {filters.q.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Effacer la recherche"
-                  onPress={() => setFilters((current) => ({ ...current, q: "" }))}
-                  hitSlop={8}
-                >
-                  <X size={17} color={theme.colors.text.muted} />
-                </Pressable>
-              ) : null}
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Afficher les filtres"
-              accessibilityState={{ expanded: filtersOpen }}
-              onPress={() => setFiltersOpen((value) => !value)}
-              style={{
-                minHeight: 48,
-                minWidth: 85,
-                paddingHorizontal: theme.spacing.md,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: theme.spacing.xs,
-                borderRadius: theme.radii.pill,
-                borderWidth: theme.border.width,
-                backgroundColor: filtersOpen ? theme.colors.bg.surface : theme.colors.bg.surfaceAlt,
-                borderColor: filtersOpen ? theme.colors.accent : theme.colors.border,
-              }}
-            >
-              {isWeb ? <SlidersHorizontal size={18} color={theme.colors.text.primary} /> : null}
-              {isWeb ? <AppText>Filtres</AppText> : null}
-              {isWeb ? null : <AppText>Filtres</AppText>}
-              {(() => {
-                const count =
-                  Number(filters.status !== undefined) +
-                  Number(filters.priority !== undefined) +
-                  Number(filters.due !== undefined) +
-                  Number(filters.projectId !== undefined) +
-                  Number(filters.inbox === true) +
-                  filters.tagIds.length +
-                  Number(includeCompleted);
-                return count > 0 ? (
-                  <View
-                    style={{
-                      minWidth: 21,
-                      height: 21,
-                      paddingHorizontal: theme.spacing.xs,
-                      borderRadius: 11,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: theme.colors.accent,
-                    }}
-                  >
-                    <AppText style={{ color: theme.colors.text.onAccent }}>{count}</AppText>
-                  </View>
-                ) : null;
-              })()}
-
-              {isWeb ? (
-                filtersOpen ? (
-                  <ChevronUp size={16} color={theme.colors.text.muted} />
-                ) : (
-                  <ChevronDown size={16} color={theme.colors.text.muted} />
-                )
-              ) : null}
-            </Pressable>
-          </View>
-
-          {filtersOpen ? (
-            <DashboardCard style={{ gap: theme.spacing.md }}>
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}
+          >
+            <Panel style={{ flex: 2, minWidth: 360, gap: 10 }}>
               <View
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  gap: 10,
                 }}
               >
-                <View style={{ gap: 2 }}>
-                  <AppText tone="title">Filtres des tâches</AppText>
-                  <AppText tone="muted">Combinez plusieurs critères pour affiner la liste.</AppText>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("tasks.filters.clear")}
-                  onPress={clearFilters}
+                <AppText
                   style={{
-                    minHeight: 40,
-                    justifyContent: "center",
-                    paddingHorizontal: theme.spacing.xs,
+                    fontFamily: theme.fontFamilies.display,
+                    fontSize: 17,
+                    fontWeight: "700",
                   }}
                 >
-                  {isWeb ? <AppText tone="muted">{t("tasks.filters.clear")}</AppText> : <RefreshCcw color={theme.colors.text.purple} size={20} />}
-                  
-                </Pressable>
+                  {t("tasks.inbox.title")}
+                </AppText>
+                <View style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
+                  <ActionPill
+                    label={`${t("tasks.sort.title")}`}
+                    tone="link"
+                    onPress={() => setFiltersOpen((value) => !value)}
+                  />
+                  <ChevronDown size={16} color={theme.colors.text.link} />
+                </View>
+              </View>
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                {t("tasks.inbox.subtitle")}
+              </AppText>
+
+              <View style={{ gap: 6 }}>
+                {composerOpen ? (
+                  <TaskComposer
+                    inputRef={composerRef}
+                    onCreate={handleCreate}
+                    isSubmitting={createTask.isPending}
+                    onTextChange={setComposerText}
+                    preview={preview}
+                  />
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("tasks.inbox.add")}
+                    onPress={() => setComposerOpen(true)}
+                    style={{
+                      alignSelf: "flex-start",
+                      minHeight: 38,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                      paddingHorizontal: 14,
+                      borderRadius: 999,
+                      backgroundColor: theme.colors.bg.purple,
+                    }}
+                  >
+                    <Plus size={15} color={theme.colors.text.link} strokeWidth={2.2} />
+                    <AppText
+                      style={{ fontSize: 12.5, fontWeight: "600", color: theme.colors.text.link }}
+                    >
+                      {t("tasks.inbox.add")}
+                    </AppText>
+                  </Pressable>
+                )}
+                {createTask.isError ? (
+                  <AppText style={{ color: theme.colors.state.danger, fontSize: 12 }}>
+                    {t(appErrorMessageKey(createTask.error))}
+                  </AppText>
+                ) : null}
               </View>
 
-              <SavedViewsSection filters={savedFilters} onApply={applySavedView} />
+              <View
+                style={{
+                  height: 40,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                  backgroundColor: theme.colors.bg.surface,
+                }}
+              >
+                <Search size={15} color={theme.colors.text.muted} />
+                <TextInput
+                  ref={searchRef}
+                  accessibilityLabel={t("tasks.filters.search")}
+                  placeholder={t("tasks.filters.search")}
+                  placeholderTextColor={theme.colors.text.muted}
+                  value={filters.q}
+                  onChangeText={(q) => setFilters((current) => ({ ...current, q }))}
+                  returnKeyType="search"
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: 38,
+                    color: theme.colors.text.primary,
+                    fontFamily: theme.fontFamilies.text,
+                    fontSize: 13,
+                    outline: "none",
+                  }}
+                />
+                {filters.q.length > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Effacer la recherche"
+                    onPress={() => setFilters((current) => ({ ...current, q: "" }))}
+                    hitSlop={8}
+                  >
+                    <X size={15} color={theme.colors.text.muted} />
+                  </Pressable>
+                ) : null}
+              </View>
 
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">Statut</AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
+              {filtersOpen ? (
+                <View
+                  style={{
+                    gap: 10,
+                    padding: 14,
+                    borderRadius: 14,
+                    backgroundColor: theme.colors.bg.canvas,
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <AppText style={{ fontSize: 13, fontWeight: "600" }}>
+                      {t("tasks.filters.title")}
+                    </AppText>
+                    <ActionPill
+                      label={t("tasks.filters.clear")}
+                      tone="link"
+                      onPress={clearFilters}
+                    />
+                  </View>
+                  <SavedViewsSection filters={savedFilters} onApply={applySavedView} />
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     <Chip
                       label={t("tasks.filters.all")}
                       selected={filters.status === undefined}
                       onPress={() =>
-                        setFilters(({ status: _status, ...current }) => current as FilterState)
+                        setFilters(({ status: _status, ...current }) => current)
                       }
                     />
                     {TASK_STATUSES.map((status) => (
@@ -716,14 +677,6 @@ export function TasksScreen() {
                         onPress={() => setFilters((current) => ({ ...current, status }))}
                       />
                     ))}
-                  </View>
-                </ScrollView>
-              </View>
-
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">Priorité</AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
                     {TASK_PRIORITIES.filter((priority) => priority !== "NONE").map((priority) => (
                       <Chip
                         key={priority}
@@ -732,258 +685,605 @@ export function TasksScreen() {
                         onPress={() =>
                           setFilters((current) => ({
                             ...current,
-                            ...(current.priority === priority
-                              ? { priority: undefined }
-                              : { priority }),
+                            ...(current.priority === priority ? { priority: undefined } : { priority }),
                           }))
                         }
                       />
                     ))}
-                  </View>
-                </ScrollView>
-              </View>
-
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">Échéance</AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                    {DUE_FILTERS.map((due) => (
-                      <Chip
-                        key={due}
-                        label={t(`tasks.filters.due.${due}`)}
-                        selected={filters.due === due}
-                        onPress={() =>
-                          setFilters((current) => ({
-                            ...current,
-                            ...(current.due === due ? { due: undefined } : { due }),
-                          }))
-                        }
-                      />
-                    ))}
-                  </View>
-                </ScrollView>
-              </View>
-
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">Projet</AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                    {projects.map((project) => (
-                      <Chip
-                        key={project.id}
-                        label={project.name}
-                        selected={filters.projectId === project.id}
-                        onPress={() =>
-                          setFilters((current) => ({
-                            ...current,
-                            inbox: undefined,
-                            ...(current.projectId === project.id
-                              ? { projectId: undefined }
-                              : { projectId: project.id }),
-                          }))
-                        }
-                      />
-                    ))}
-                    <Chip
-                      label={t("tasks.filters.inbox")}
-                      selected={filters.inbox === true}
-                      onPress={() =>
-                        setFilters((current) => ({
-                          ...current,
-                          projectId: undefined,
-                          inbox: current.inbox === true ? undefined : true,
-                        }))
-                      }
-                    />
-                  </View>
-                </ScrollView>
-              </View>
-
-              {tags.length > 0 ? (
-                <View style={{ gap: theme.spacing.xs }}>
-                  <AppText tone="muted">Étiquettes</AppText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                      {tags.map((tag) => (
-                        <Chip
-                          key={tag.id}
-                          label={`#${tag.name}`}
-                          selected={filters.tagIds.includes(tag.id)}
-                          onPress={() =>
-                            setFilters((current) => ({
-                              ...current,
-                              tagIds: current.tagIds.includes(tag.id)
-                                ? current.tagIds.filter((id) => id !== tag.id)
-                                : [...current.tagIds, tag.id],
-                            }))
-                          }
-                        />
-                      ))}
-                    </View>
-                  </ScrollView>
-                </View>
-              ) : null}
-
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">Affichage</AppText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
                     <Chip
                       label={t("tasks.filters.includeCompleted")}
                       selected={includeCompleted}
                       onPress={() => setIncludeCompleted((value) => !value)}
                     />
-                    {SORTS.map((value) => (
-                      <Chip
-                        key={value}
-                        label={t(`tasks.sort.${value}`)}
-                        selected={sort === value}
-                        onPress={() => setSort(value)}
-                      />
-                    ))}
                     <Chip
                       label={t("tasks.reorder.toggle")}
                       selected={reorderMode}
                       onPress={() => setReorderMode((value) => !value)}
                     />
                   </View>
-                </ScrollView>
-              </View>
-
-              {filters.inbox === true && projects.length > 0 ? (
-                <View style={{ gap: theme.spacing.xs }}>
-                  <AppText tone="muted">{t("tasks.inbox.emptyHint")}</AppText>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                      {projects.map((project) => (
-                        <Chip
-                          key={project.id}
-                          label={project.name}
-                          selected={inboxProjectId === project.id}
-                          onPress={() => setInboxProjectId(project.id)}
-                        />
-                      ))}
-                      <Chip
-                        label={t("tasks.inbox.empty")}
-                        selected={false}
-                        onPress={() => {
-                          if (inboxProjectId !== null) emptyInbox.mutate(inboxProjectId);
-                        }}
-                      />
-                    </View>
-                  </ScrollView>
                 </View>
               ) : null}
-            </DashboardCard>
-          ) : null}
+
+              {selectionMode ? (
+                <View
+                  style={{
+                    gap: 8,
+                    padding: 12,
+                    borderRadius: 14,
+                    backgroundColor: theme.colors.bg.canvas,
+                  }}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                    <AppText style={{ fontSize: 13, fontWeight: "600" }}>
+                      {t("tasks.selection.count", { count: selectedIds.length })}
+                    </AppText>
+                    <ActionPill
+                      label={t("tasks.selection.clear")}
+                      tone="link"
+                      onPress={() => setSelectedIds([])}
+                    />
+                  </View>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    <Chip
+                      label={t("tasks.selection.complete")}
+                      selected={false}
+                      onPress={() => runBulk({ action: "COMPLETE", ids: [...selectedIds] })}
+                    />
+                    <Chip
+                      label={t("tasks.selection.delete")}
+                      selected={false}
+                      onPress={() => runBulk({ action: "DELETE", ids: [...selectedIds] })}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              {renderBody()}
+            </Panel>
+
+            <Panel style={{ flex: 1, minWidth: 250, gap: 10 }}>
+              <AppText
+                style={{
+                  fontFamily: theme.fontFamilies.display,
+                  fontSize: 15.5,
+                  fontWeight: "700",
+                }}
+              >
+                {t("tasks.quickFilters")}
+              </AppText>
+
+              <QuickFilterRow
+                label={t("tasks.quick.all")}
+                count={visibleTasks.length}
+                active={activeFilterCount === 0}
+                onPress={clearFilters}
+              />
+              <QuickFilterRow
+                label={t("tasks.quick.todo")}
+                count={remainingCount}
+                active={filters.status === "TODO"}
+                onPress={() => setFilters((current) => ({ ...current, status: "TODO" }))}
+              />
+              <QuickFilterRow
+                label={t("tasks.quick.done")}
+                count={doneCount}
+                active={filters.status === "DONE"}
+                onPress={() => setFilters((current) => ({ ...current, status: "DONE" }))}
+              />
+              <QuickFilterRow
+                label={t("tasks.quick.noProject")}
+                count={noProjectCount}
+                active={filters.inbox === true}
+                onPress={() =>
+                  setFilters((current) => ({
+                    ...current,
+                    inbox: current.inbox === true ? undefined : true,
+                  }))
+                }
+              />
+
+              {projects.length > 0 ? (
+                <>
+                  <View
+                    style={{
+                      height: 1,
+                      backgroundColor: theme.colors.border,
+                      marginVertical: 4,
+                    }}
+                  />
+                  <AppText
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: "700",
+                      letterSpacing: 0.8,
+                      textTransform: "uppercase",
+                      color: theme.colors.text.muted,
+                    }}
+                  >
+                    {t("tasks.quick.projects")}
+                  </AppText>
+                  {projects.map((project) => (
+                    <Pressable
+                      key={project.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={project.name}
+                      onPress={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          inbox: undefined,
+                          ...(current.projectId === project.id
+                            ? { projectId: undefined }
+                            : { projectId: project.id }),
+                        }))
+                      }
+                      style={{
+                        minHeight: 30,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 5,
+                          height: 5,
+                          borderRadius: 99,
+                          backgroundColor:
+                            filters.projectId === project.id
+                              ? theme.colors.accent
+                              : theme.colors.text.primary,
+                        }}
+                      />
+                      <AppText
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: filters.projectId === project.id ? "700" : "500",
+                          color:
+                            filters.projectId === project.id
+                              ? theme.colors.text.link
+                              : theme.colors.text.primary,
+                        }}
+                      >
+                        {project.name}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
+            </Panel>
+          </View>
+        </View>
+        <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen style={{ flex: 1 }}>
+      <View style={{ flex: 1, gap: 14 }}>
+        <PageHeader title={t("tasks.title")} subtitle={t("tasks.subtitle")} />
+        <Tabs
+          items={[
+            {
+              key: "list",
+              label: t("web.tabs.list"),
+              active: true,
+              onPress: () => undefined,
+            },
+            {
+              key: "board",
+              label: t("web.tabs.board"),
+              active: false,
+              onPress: () => router.push("/views/kanban"),
+            },
+            {
+              key: "calendar",
+              label: t("web.tabs.calendar"),
+              active: false,
+              onPress: () => router.push("/views/calendar"),
+            },
+          ]}
+        />
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              paddingHorizontal: 14,
+              borderRadius: 12,
+              backgroundColor: theme.colors.bg.surface,
+              borderWidth: theme.border.width,
+              borderColor: theme.colors.border,
+            }}
+          >
+            <Search size={17} color={theme.colors.text.muted} />
+            <TextInput
+              ref={searchRef}
+              accessibilityLabel={t("tasks.filters.search")}
+              placeholder={t("tasks.filters.search")}
+              placeholderTextColor={theme.colors.text.muted}
+              value={filters.q}
+              onChangeText={(q) => setFilters((current) => ({ ...current, q }))}
+              returnKeyType="search"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: 42,
+                paddingVertical: 0,
+                color: theme.colors.text.primary,
+                fontFamily: theme.fontFamilies.text,
+                fontSize: 13,
+                outline: "none",
+              }}
+            />
+            {filters.q.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Effacer la recherche"
+                onPress={() => setFilters((current) => ({ ...current, q: "" }))}
+                hitSlop={8}
+              >
+                <X size={16} color={theme.colors.text.muted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("tasks.filters.title")}
+            accessibilityState={{ expanded: filtersOpen }}
+            onPress={() => setFiltersOpen((value) => !value)}
+            style={{
+              height: 44,
+              width: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 12,
+              backgroundColor: filtersOpen ? theme.colors.bg.purple : theme.colors.bg.surface,
+              borderWidth: theme.border.width,
+              borderColor: filtersOpen ? theme.colors.accent : theme.colors.border,
+            }}
+          >
+            <SlidersHorizontal
+              size={17}
+              color={filtersOpen ? theme.colors.text.link : theme.colors.text.primary}
+            />
+          </Pressable>
         </View>
 
+        {filtersOpen ? (
+          <Panel style={{ gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <AppText style={{ fontSize: 14, fontWeight: "700" }}>
+                {t("tasks.filters.title")}
+              </AppText>
+              <ActionPill label={t("tasks.filters.clear")} tone="link" onPress={clearFilters} />
+            </View>
+            <SavedViewsSection filters={savedFilters} onApply={applySavedView} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                <Chip
+                  label={t("tasks.filters.all")}
+                  selected={filters.status === undefined}
+                  onPress={() => setFilters(({ status: _status, ...current }) => current)}
+                />
+                {TASK_STATUSES.map((status) => (
+                  <Chip
+                    key={status}
+                    label={t(`tasks.status.${status}`)}
+                    selected={filters.status === status}
+                    onPress={() => setFilters((current) => ({ ...current, status }))}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {TASK_PRIORITIES.filter((priority) => priority !== "NONE").map((priority) => (
+                  <Chip
+                    key={priority}
+                    label={t(`tasks.priority.${priority}`)}
+                    selected={filters.priority === priority}
+                    onPress={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        ...(current.priority === priority ? { priority: undefined } : { priority }),
+                      }))
+                    }
+                  />
+                ))}
+              </View>
+            </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {DUE_FILTERS.map((due) => (
+                  <Chip
+                    key={due}
+                    label={t(`tasks.filters.due.${due}`)}
+                    selected={filters.due === due}
+                    onPress={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        ...(current.due === due ? { due: undefined } : { due }),
+                      }))
+                    }
+                  />
+                ))}
+                {SORTS.map((value) => (
+                  <Chip
+                    key={value}
+                    label={t(`tasks.sort.${value}`)}
+                    selected={sort === value}
+                    onPress={() => setSort(value)}
+                  />
+                ))}
+                <Chip
+                  label={t("tasks.filters.includeCompleted")}
+                  selected={includeCompleted}
+                  onPress={() => setIncludeCompleted((value) => !value)}
+                />
+                <Chip
+                  label={t("tasks.reorder.toggle")}
+                  selected={reorderMode}
+                  onPress={() => setReorderMode((value) => !value)}
+                />
+              </View>
+            </ScrollView>
+            {projects.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {projects.map((project) => (
+                    <Chip
+                      key={project.id}
+                      label={project.name}
+                      selected={filters.projectId === project.id}
+                      onPress={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          inbox: undefined,
+                          ...(current.projectId === project.id
+                            ? { projectId: undefined }
+                            : { projectId: project.id }),
+                        }))
+                      }
+                    />
+                  ))}
+                  <Chip
+                    label={t("tasks.filters.inbox")}
+                    selected={filters.inbox === true}
+                    onPress={() =>
+                      setFilters((current) => ({
+                        ...current,
+                        projectId: undefined,
+                        inbox: current.inbox === true ? undefined : true,
+                      }))
+                    }
+                  />
+                </View>
+              </ScrollView>
+            ) : null}
+            {tags.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {tags.map((tag) => (
+                    <Chip
+                      key={tag.id}
+                      label={`#${tag.name}`}
+                      selected={filters.tagIds.includes(tag.id)}
+                      onPress={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          tagIds: current.tagIds.includes(tag.id)
+                            ? current.tagIds.filter((id) => id !== tag.id)
+                            : [...current.tagIds, tag.id],
+                        }))
+                      }
+                    />
+                  ))}
+                </View>
+              </ScrollView>
+            ) : null}
+            {filters.inbox === true && projects.length > 0 ? (
+              <View style={{ gap: 6 }}>
+                <AppText tone="muted" style={{ fontSize: 12 }}>
+                  {t("tasks.inbox.emptyHint")}
+                </AppText>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {projects.map((project) => (
+                    <Chip
+                      key={project.id}
+                      label={project.name}
+                      selected={inboxProjectId === project.id}
+                      onPress={() => setInboxProjectId(project.id)}
+                    />
+                  ))}
+                  <Chip
+                    label={t("tasks.inbox.empty")}
+                    selected={false}
+                    onPress={() => {
+                      if (inboxProjectId !== null) emptyInbox.mutate(inboxProjectId);
+                    }}
+                  />
+                </View>
+              </View>
+            ) : null}
+          </Panel>
+        ) : null}
+
         {selectionMode ? (
-          <DashboardCard style={{ gap: theme.spacing.sm }}>
+          <Panel style={{ gap: 8 }}>
             <View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: theme.spacing.sm,
+                gap: 8,
               }}
             >
-              <AppText tone="title">
+              <AppText style={{ fontSize: 13, fontWeight: "700" }}>
                 {t("tasks.selection.count", { count: selectedIds.length })}
               </AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("tasks.selection.clear")}
+              <ActionPill
+                label={t("tasks.selection.clear")}
+                tone="link"
                 onPress={() => setSelectedIds([])}
-                style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.sm }}
-              >
-                <AppText tone="muted">{t("tasks.selection.clear")}</AppText>
-              </Pressable>
+              />
             </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
-                <Chip
-                  label={t("tasks.selection.complete")}
-                  selected={false}
-                  onPress={() => runBulk({ action: "COMPLETE", ids: [...selectedIds] })}
-                />
-                {TASK_PRIORITIES.map((priority) => (
-                  <Chip
-                    key={priority}
-                    label={`${t("tasks.selection.priority")} · ${t(`tasks.priority.${priority}`)}`}
-                    selected={false}
-                    onPress={() =>
-                      runBulk({ action: "PRIORITY", priority, ids: [...selectedIds] })
-                    }
-                  />
-                ))}
-                {projects.map((project) => (
-                  <Chip
-                    key={project.id}
-                    label={`${t("tasks.selection.move")} · ${project.name}`}
-                    selected={false}
-                    onPress={() =>
-                      runBulk({ action: "MOVE", projectId: project.id, ids: [...selectedIds] })
-                    }
-                  />
-                ))}
-                <Chip
-                  label={`${t("tasks.selection.move")} · ${t("tasks.selection.inbox")}`}
-                  selected={false}
-                  onPress={() => runBulk({ action: "MOVE", projectId: null, ids: [...selectedIds] })}
-                />
-                <Chip
-                  label={t("tasks.selection.delete")}
-                  selected={false}
-                  onPress={() => runBulk({ action: "DELETE", ids: [...selectedIds] })}
-                />
-              </View>
-            </ScrollView>
-
-            {bulk.isError ? (
-              <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-                {t(appErrorMessageKey(bulk.error))}
-              </AppText>
-            ) : null}
-          </DashboardCard>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              <Chip
+                label={t("tasks.selection.complete")}
+                selected={false}
+                onPress={() => runBulk({ action: "COMPLETE", ids: [...selectedIds] })}
+              />
+              <Chip
+                label={t("tasks.selection.delete")}
+                selected={false}
+                onPress={() => runBulk({ action: "DELETE", ids: [...selectedIds] })}
+              />
+            </View>
+          </Panel>
         ) : null}
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+          }}
+        >
+          <AppText tone="muted" style={{ fontSize: 12.5 }}>
+            {t("tasks.count", { count: visibleTasks.length })}
+          </AppText>
+          <ActionPill
+            label={selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")}
+            accessibilityLabel={
+              selectionMode ? t("tasks.selection.stop") : t("tasks.selection.start")
+            }
+            tone="link"
+            onPress={() => {
+              setSelectionMode((value) => !value);
+              setSelectedIds([]);
+            }}
+          />
+        </View>
 
         {renderBody()}
       </View>
+
+      <Modal
+        visible={composerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setComposerOpen(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end" }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("tasks.detail.cancel")}
+            onPress={() => setComposerOpen(false)}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          />
+          <View
+            style={{
+              backgroundColor: theme.colors.bg.surface,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 20,
+              paddingBottom: 28,
+              gap: 14,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <AppText style={{ fontSize: 18, fontWeight: "700", color: theme.colors.text.primary }}>
+                {t("tasks.inbox.title")}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("tasks.detail.cancel")}
+                onPress={() => setComposerOpen(false)}
+                style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+              >
+                <X size={20} color={theme.colors.text.primary} />
+              </Pressable>
+            </View>
+            <TaskComposer
+              inputRef={composerRef}
+              onCreate={async (input) => {
+                await handleCreate(input);
+                setComposerOpen(false);
+              }}
+              isSubmitting={createTask.isPending}
+              onTextChange={setComposerText}
+              preview={preview}
+            />
+            {createTask.isError ? (
+              <AppText style={{ color: theme.colors.state.danger, fontSize: 12 }}>
+                {t(appErrorMessageKey(createTask.error))}
+              </AppText>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Screen>
   );
 }
 
-function HeaderButton({
+function QuickFilterRow({
   label,
+  count,
+  active,
   onPress,
-  disabled,
 }: {
   readonly label: string;
+  readonly count: number;
+  readonly active: boolean;
   readonly onPress: () => void;
-  readonly disabled?: boolean;
 }) {
   const theme = useFocusTheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled === true }}
-      disabled={disabled === true}
       onPress={onPress}
       style={{
-        minHeight: 44,
-        paddingHorizontal: theme.spacing.lg,
+        minHeight: 30,
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        borderRadius: theme.radii.pill,
-        backgroundColor: theme.colors.bg.surfaceAlt,
-        opacity: disabled === true ? 0.6 : 1,
+        justifyContent: "space-between",
+        gap: 8,
       }}
     >
-      <AppText tone="muted" style={{ fontWeight: "600" }}>
+      <AppText
+        style={{
+          fontSize: 12.5,
+          fontWeight: active ? "700" : "500",
+          color: active ? theme.colors.text.link : theme.colors.text.primary,
+        }}
+      >
         {label}
+      </AppText>
+      <AppText tone="muted" style={{ fontSize: 12, fontVariant: ["tabular-nums"] }}>
+        {count}
       </AppText>
     </Pressable>
   );

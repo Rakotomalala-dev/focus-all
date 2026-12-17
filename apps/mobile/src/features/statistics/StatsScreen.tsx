@@ -1,15 +1,33 @@
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import {
+  ActionPill,
+  PageHeader,
+  Panel,
+  PriorityTag,
+  RowBox,
+  SoftTag,
+  TagLabel,
+} from "../../components/web/web-kit";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useFocusSessionsList } from "../focus";
+import { useHabits } from "../habits/api/use-habits";
 import { useProjects } from "../projects";
 import { useTasks } from "../tasks";
 import { useTimeEntriesList } from "../time-tracking";
-import { computePeriodStats, computeTaskStats, type StatsRange } from "./stats";
+import { addDays, computePeriodStats, computeTaskStats, type StatsRange } from "./stats";
 
 const RANGES: readonly StatsRange[] = [7, 30];
+
+function compactDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.round((totalSeconds % 3600) / 60);
+  if (hours === 0) return `${minutes} min`;
+  return `${hours} h ${String(minutes).padStart(2, "0")}`;
+}
 
 function splitSeconds(totalSeconds: number) {
   return {
@@ -21,6 +39,7 @@ function splitSeconds(totalSeconds: number) {
 
 export function StatsScreen() {
   const theme = useFocusTheme();
+  const router = useRouter();
   const { t, i18n } = useTranslation();
   const [range, setRange] = useState<StatsRange>(7);
   // Les statistiques comptent aussi les tâches terminées, sinon « Terminées »
@@ -29,6 +48,7 @@ export function StatsScreen() {
   const entriesQuery = useTimeEntriesList();
   const focusQuery = useFocusSessionsList();
   const projectsQuery = useProjects();
+  const habitsQuery = useHabits();
 
   const formatDuration = (totalSeconds: number): string => {
     const { hours, minutes, seconds } = splitSeconds(totalSeconds);
@@ -65,34 +85,23 @@ export function StatsScreen() {
       tasksQuery.error ?? entriesQuery.error ?? focusQuery.error ?? projectsQuery.error;
     return (
       <Screen>
-        <View style={{ gap: theme.spacing.md, width: "100%", maxWidth: 720, alignSelf: "center" }}>
-          <AppText tone="display">{t("stats.title")}</AppText>
-          <Card style={{ gap: theme.spacing.sm }}>
+        <View style={{ gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+          <PageHeader title={t("stats.title")} subtitle={t("stats.subtitle")} />
+          <Panel style={{ gap: theme.spacing.sm }}>
             <AppText tone="title">{t("stats.error.title")}</AppText>
             <AppText tone="muted">{t(appErrorMessageKey(error))}</AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("stats.error.retry")}
-              onPress={() => {
-                void tasksQuery.refetch();
-                void entriesQuery.refetch();
-                void focusQuery.refetch();
-                void projectsQuery.refetch();
-              }}
-              style={{
-                minHeight: 44,
-                alignSelf: "flex-start",
-                paddingHorizontal: theme.spacing.xl,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: theme.radii.pill,
-                borderWidth: theme.border.width,
-                borderColor: theme.colors.border,
-              }}
-            >
-              <AppText style={{ fontWeight: "600" }}>{t("stats.error.retry")}</AppText>
-            </Pressable>
-          </Card>
+            <View style={{ alignSelf: "flex-start" }}>
+              <ActionPill
+                label={t("stats.error.retry")}
+                onPress={() => {
+                  void tasksQuery.refetch();
+                  void entriesQuery.refetch();
+                  void focusQuery.refetch();
+                  void projectsQuery.refetch();
+                }}
+              />
+            </View>
+          </Panel>
         </View>
       </Screen>
     );
@@ -102,39 +111,46 @@ export function StatsScreen() {
   const entries = entriesQuery.data.items;
   const sessions = focusQuery.data.items;
   const projects = projectsQuery.data;
-
-  if (tasks.length === 0 && entries.length === 0 && sessions.length === 0) {
-    return (
-      <Screen>
-        <View style={{ gap: theme.spacing.md, width: "100%", maxWidth: 720, alignSelf: "center" }}>
-          <AppText tone="display">{t("stats.title")}</AppText>
-          <Card style={{ gap: theme.spacing.xs }}>
-            <AppText tone="title">{t("stats.empty.title")}</AppText>
-            <AppText tone="muted">{t("stats.empty.body")}</AppText>
-          </Card>
-        </View>
-      </Screen>
-    );
-  }
+  const habits = habitsQuery.status === "success" ? habitsQuery.data.items : [];
 
   const taskStats = computeTaskStats(tasks);
   const period = computePeriodStats({ tasks, timeEntries: entries, focusSessions: sessions, range });
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
 
-  const taskCards = [
-    { key: "stats.total", value: taskStats.total },
-    { key: "stats.completed", value: taskStats.done },
-    { key: "stats.todos", value: taskStats.todo },
-    { key: "stats.active", value: taskStats.inProgress },
-    { key: "stats.overdue", value: taskStats.overdue },
-  ] as const;
+  const periodSessions = sessions.filter(
+    (session) =>
+      session.phase === "FOCUS" &&
+      session.startedAt.slice(0, 10) >= period.from &&
+      session.startedAt.slice(0, 10) <= period.to,
+  ).length;
 
-  const periodRows = [
-    { key: "stats.completedPeriod", value: String(period.completedCount) },
-    { key: "stats.createdPeriod", value: String(period.createdCount) },
-    { key: "stats.timeTracked", value: formatDuration(period.trackedSeconds) },
-    { key: "stats.focusTime", value: formatDuration(period.focusedSeconds) },
-  ] as const;
+  const today = new Date().toISOString().slice(0, 10);
+  const weekFrom = addDays(today, -6);
+  const activeHabits = habits.filter((habit) =>
+    habit.completedDates.some((date) => date >= weekFrom && date <= today),
+  ).length;
+
+  if (tasks.length === 0 && entries.length === 0 && sessions.length === 0) {
+    return (
+      <Screen>
+        <View style={{ gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+          <PageHeader title={t("stats.title")} subtitle={t("stats.subtitle")} />
+          <Panel style={{ gap: theme.spacing.xs }}>
+            <AppText tone="title">{t("stats.empty.title")}</AppText>
+            <AppText tone="muted">{t("stats.empty.body")}</AppText>
+          </Panel>
+        </View>
+      </Screen>
+    );
+  }
+
+  const weekDays = period.days.slice(-7);
+  const maxDay = Math.max(1, ...weekDays.map((day) => day.completedCount));
+  const dayLetters = weekDays.map((day) =>
+    new Intl.DateTimeFormat(i18n.language, { weekday: "narrow" })
+      .format(new Date(`${day.date}T00:00:00`))
+      .toUpperCase(),
+  );
 
   const deadlineValue =
     period.deadlines.total === 0
@@ -148,214 +164,322 @@ export function StatsScreen() {
       ? null
       : t("stats.deadlinesRate", { rate: period.deadlines.rate });
 
-  return (
-    <Screen>
-      <View style={{ gap: theme.spacing.lg, width: "100%", maxWidth: 720, alignSelf: "center" }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("stats.title")}</AppText>
-          <AppText tone="muted">{t("stats.hint")}</AppText>
-        </View>
+  if (Platform.OS !== "web") {
+    const mobileProjects = period.byProject.filter((item) => item.projectId !== null).slice(0, 4);
+    return (
+      <Screen>
+        <View style={{ gap: 14, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+          <PageHeader
+            title={t("stats.title")}
+            subtitle={t("stats.mobileSubtitle")}
+            right={
+              <ActionPill
+                label={range === 7 ? t("stats.ranges.weekly") : t(`stats.ranges.${range}`)}
+                accessibilityLabel={t("stats.rangeLabel")}
+                onPress={() => {
+                  setRange((current) => (RANGES.includes(current) && current === 7 ? 30 : 7));
+                }}
+              />
+            }
+          />
 
-        <Card style={{ gap: theme.spacing.md }}>
-          <AppText tone="title">{t("stats.tasks")}</AppText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
-            {taskCards.map((item) => (
-              <View
-                key={item.key}
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Panel style={{ flex: 1, gap: 4 }}>
+              <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
+                {t("stats.completedPeriod")}
+              </AppText>
+              <AppText
                 style={{
-                  flexGrow: 1,
-                  minWidth: 96,
-                  gap: theme.spacing.xs,
-                  padding: theme.spacing.md,
-                  borderRadius: theme.radii.md,
-                  backgroundColor: theme.colors.bg.surfaceAlt,
+                  fontSize: 26,
+                  lineHeight: 32,
+                  fontWeight: "700",
+                  letterSpacing: -0.5,
+                  fontVariant: ["tabular-nums"],
                 }}
               >
-                <AppText
-                  style={{
-                    fontSize: theme.typography.xl.size,
-                    lineHeight: theme.typography.xl.lineHeight,
-                    fontFamily: theme.fontFamilies.display,
-                    fontWeight: "700",
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {item.value}
-                </AppText>
-                <AppText tone="muted">{t(item.key)}</AppText>
-              </View>
-            ))}
+                {String(taskStats.done)}
+              </AppText>
+            </Panel>
+            <Panel style={{ flex: 1, gap: 4 }}>
+              <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
+                {t("stats.focusShort")}
+              </AppText>
+              <AppText
+                style={{
+                  fontSize: 26,
+                  lineHeight: 32,
+                  fontWeight: "700",
+                  letterSpacing: -0.5,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {compactDuration(period.focusedSeconds)}
+              </AppText>
+            </Panel>
           </View>
-        </Card>
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
-            <AppText tone="title" style={{ flex: 1 }}>
-              {t("stats.period")}
-            </AppText>
-            {RANGES.map((option) => {
-              const isSelected = option === range;
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={t(`stats.range.${option}`)}
-                  onPress={() => setRange(option)}
-                  style={{
-                    minHeight: 44,
-                    paddingHorizontal: theme.spacing.lg,
-                    justifyContent: "center",
-                    borderRadius: theme.radii.pill,
-                    borderWidth: theme.border.width,
-                    borderColor: isSelected ? theme.colors.accent : theme.colors.border,
-                    backgroundColor: isSelected ? theme.colors.accent : "transparent",
-                  }}
-                >
-                  <AppText
-                    style={{
-                      fontWeight: "600",
-                      color: isSelected ? theme.colors.text.onAccent : theme.colors.text.primary,
-                    }}
-                  >
-                    {t(`stats.range.${option}`)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-          {periodRows.map((row) => (
+          <Panel style={{ gap: 12 }}>
+            <AppText style={{ fontSize: 15, fontWeight: "700" }}>{t("stats.weekActivity")}</AppText>
             <View
-              key={row.key}
               style={{
                 flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: theme.spacing.md,
-                minHeight: 32,
-                paddingVertical: theme.spacing.xs,
-                borderTopWidth: theme.border.width,
-                borderTopColor: theme.colors.border,
+                alignItems: "flex-end",
+                justifyContent: "space-around",
+                height: 130,
+                paddingTop: 8,
+                gap: 8,
               }}
             >
-              <AppText tone="muted">{t(row.key)}</AppText>
-              <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-                {row.value}
+              {weekDays.map((day, index) => {
+                const height = day.completedCount === 0 ? 10 : 22 + (day.completedCount / maxDay) * 74;
+                return (
+                  <View key={day.date} style={{ alignItems: "center", gap: 6, flex: 1 }}>
+                    <View
+                      accessibilityLabel={t("stats.barLabel", {
+                        day: dayLetters[index] ?? "",
+                        count: day.completedCount,
+                      })}
+                      style={{
+                        width: 28,
+                        height,
+                        borderRadius: 8,
+                        backgroundColor:
+                          day.completedCount === 0 ? theme.colors.border : theme.colors.accent,
+                      }}
+                    />
+                    <AppText tone="muted" style={{ fontSize: 11, fontWeight: "600" }}>
+                      {dayLetters[index] ?? ""}
+                    </AppText>
+                  </View>
+                );
+              })}
+            </View>
+          </Panel>
+
+          <Panel style={{ gap: 0 }}>
+            <AppText style={{ fontSize: 15, fontWeight: "700", paddingBottom: 8 }}>
+              {t("stats.byProjectCard")}
+            </AppText>
+            {mobileProjects.length === 0 ? (
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>{t("stats.noData")}</AppText>
+            ) : (
+              mobileProjects.map((item) => (
+                <View
+                  key={item.projectId ?? "inbox"}
+                  style={{
+                    gap: 2,
+                    paddingVertical: 12,
+                    borderTopWidth: theme.border.width,
+                    borderTopColor: theme.colors.border,
+                  }}
+                >
+                  <AppText style={{ fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
+                    {item.projectId === null
+                      ? t("stats.inbox")
+                      : (projectNames.get(item.projectId) ?? t("stats.inbox"))}
+                  </AppText>
+                  <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                    {t("stats.projectTasks", { count: item.count })}
+                  </AppText>
+                </View>
+              ))
+            )}
+            <View style={{ alignSelf: "flex-start", marginTop: 6 }}>
+              <ActionPill
+                tone="soft"
+                label={t("stats.weeklyLink")}
+                onPress={() => {
+                  router.push("/weekly");
+                }}
+              />
+            </View>
+          </Panel>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <View style={{ flex: 1, gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
+        <PageHeader
+          title={t("stats.title")}
+          subtitle={t("stats.subtitle")}
+          right={
+            <ActionPill
+              label={
+                range === 7
+                  ? t("stats.ranges.weekly")
+                  : t(`stats.ranges.${range}`)
+              }
+              accessibilityLabel={t("stats.rangeLabel")}
+              onPress={() => {
+                setRange((current) => (RANGES.includes(current) && current === 7 ? 30 : 7));
+              }}
+            />
+          }
+        />
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+          <StatCard
+            label={t("stats.completedPeriod")}
+            value={String(taskStats.done)}
+            hint={t("stats.ofTotal", { count: taskStats.total })}
+          />
+          <StatCard
+            label={t("stats.focusCard")}
+            value={compactDuration(period.focusedSeconds)}
+            hint={t("stats.sessionsCount", { count: periodSessions })}
+          />
+          <StatCard
+            label={t("stats.habits")}
+            value={String(activeHabits)}
+            hint={t("stats.habitsActive")}
+          />
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+          <Panel style={{ flex: 2, minWidth: 320, gap: 14 }}>
+            <View style={{ gap: 2 }}>
+              <AppText style={{ fontSize: 16, fontWeight: "700" }}>
+                {t("stats.weekActivity")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                {t("stats.tasksPerDay")}
               </AppText>
             </View>
-          ))}
-        </Card>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-end",
+                justifyContent: "space-around",
+                height: 130,
+                paddingTop: 12,
+                gap: 8,
+              }}
+            >
+              {weekDays.map((day, index) => {
+                const height = day.completedCount === 0 ? 10 : 24 + (day.completedCount / maxDay) * 76;
+                return (
+                  <View key={day.date} style={{ alignItems: "center", gap: 6, flex: 1 }}>
+                    <View
+                      accessibilityLabel={t("stats.barLabel", {
+                        day: dayLetters[index] ?? "",
+                        count: day.completedCount,
+                      })}
+                      style={{
+                        width: 34,
+                        height,
+                        borderRadius: 10,
+                        backgroundColor: day.completedCount === 0 ? theme.colors.border : theme.colors.accent,
+                      }}
+                    />
+                    <AppText tone="muted" style={{ fontSize: 11, fontWeight: "600" }}>
+                      {dayLetters[index] ?? ""}
+                    </AppText>
+                  </View>
+                );
+              })}
+            </View>
+          </Panel>
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <AppText tone="title">{t("stats.byProject")}</AppText>
-          {period.byProject.length === 0 ? (
-            <AppText tone="muted">{t("stats.noData")}</AppText>
-          ) : (
-            period.byProject.map((item) => (
+          <Panel style={{ flex: 1, minWidth: 280, gap: 12 }}>
+            <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("stats.byProjectCard")}</AppText>
+            {period.byProject.filter((item) => item.projectId !== null).length === 0 ? (
+              <AppText tone="muted">{t("stats.noData")}</AppText>
+            ) : (
+              period.byProject
+                .filter((item) => item.projectId !== null)
+                .slice(0, 4)
+                .map((item) => (
+                <RowBox key={item.projectId ?? "inbox"} style={{ gap: 2 }}>
+                  <AppText style={{ fontSize: 14, fontWeight: "600" }} numberOfLines={1}>
+                    {item.projectId === null
+                      ? t("stats.inbox")
+                      : (projectNames.get(item.projectId) ?? t("stats.inbox"))}
+                  </AppText>
+                  <AppText tone="muted" style={{ fontSize: 12 }}>
+                    {t("stats.projectTasks", { count: item.count })}
+                  </AppText>
+                </RowBox>
+              ))
+            )}
+            <View style={{ alignSelf: "flex-start", marginTop: 4 }}>
+              <ActionPill
+                tone="soft"
+                label={t("stats.weeklyLink")}
+                onPress={() => {
+                  router.push("/weekly");
+                }}
+              />
+            </View>
+          </Panel>
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+          <Panel style={{ flex: 1, minWidth: 280, gap: 10 }}>
+            <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("stats.byPriority")}</AppText>
+            {period.byPriority.map((item) => (
               <View
-                key={item.projectId ?? "inbox"}
+                key={item.priority}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: theme.spacing.md,
-                  minHeight: 32,
-                  borderTopWidth: theme.border.width,
-                  borderTopColor: theme.colors.border,
+                  gap: 12,
                 }}
               >
-                <AppText tone="muted" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-                  {item.projectId === null
-                    ? t("stats.inbox")
-                    : (projectNames.get(item.projectId) ?? t("stats.inbox"))}
-                </AppText>
+                {item.priority === "NONE" ? (
+                  <SoftTag tone="neutral" label={t(`tasks.priority.${item.priority}`)} />
+                ) : (
+                  <PriorityTag
+                    priority={item.priority}
+                    label={t(`tasks.priority.${item.priority}`)}
+                  />
+                )}
                 <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                   {item.count}
                 </AppText>
               </View>
-            ))
-          )}
-        </Card>
+            ))}
+          </Panel>
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <AppText tone="title">{t("stats.byPriority")}</AppText>
-          {period.byPriority.map((item) => (
-            <View
-              key={item.priority}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: theme.spacing.md,
-                minHeight: 32,
-                borderTopWidth: theme.border.width,
-                borderTopColor: theme.colors.border,
-              }}
-            >
-              <AppText tone="muted">{t(`tasks.priority.${item.priority}`)}</AppText>
-              <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-                {item.count}
-              </AppText>
+          <Panel style={{ flex: 1, minWidth: 280, gap: 10 }}>
+            <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("stats.period")}</AppText>
+            <StatRow label={t("stats.total")} value={String(taskStats.total)} />
+            <StatRow label={t("stats.todos")} value={String(taskStats.todo)} />
+            <StatRow label={t("stats.active")} value={String(taskStats.inProgress)} />
+            <StatRow label={t("stats.overdue")} value={String(taskStats.overdue)} />
+            <StatRow label={t("stats.createdPeriod")} value={String(period.createdCount)} />
+            <StatRow label={t("stats.timeTracked")} value={formatDuration(period.trackedSeconds)} />
+          </Panel>
+
+          <Panel style={{ flex: 1, minWidth: 280, gap: 10 }}>
+            <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("stats.deadlines")}</AppText>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+              <AppText style={{ fontWeight: "700" }}>{deadlineValue}</AppText>
+              {deadlineRate === null ? null : (
+                <AppText tone="muted" style={{ fontVariant: ["tabular-nums"] }}>
+                  {deadlineRate}
+                </AppText>
+              )}
             </View>
-          ))}
-        </Card>
-
-        <Card style={{ gap: theme.spacing.sm }}>
-          <AppText tone="title">{t("stats.estimateVsReal")}</AppText>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              minHeight: 32,
-              borderTopWidth: theme.border.width,
-              borderTopColor: theme.colors.border,
-            }}
-          >
-            <AppText tone="muted">{t("stats.estimated")}</AppText>
-            <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-              {formatDuration(period.estimateMinutes * 60)}
+            <AppText tone="muted" style={{ fontSize: 12.5 }}>
+              {t("stats.estimateVsReal")}
             </AppText>
-          </View>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              minHeight: 32,
-              borderTopWidth: theme.border.width,
-              borderTopColor: theme.colors.border,
-            }}
-          >
-            <AppText tone="muted">{t("stats.real")}</AppText>
-            <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-              {formatDuration(period.trackedSeconds)}
-            </AppText>
-          </View>
-          {period.estimateMinutes === 0 ? (
-            <AppText tone="muted">{t("stats.noEstimate")}</AppText>
-          ) : null}
-        </Card>
+            <StatRow label={t("stats.estimated")} value={formatDuration(period.estimateMinutes * 60)} />
+            <StatRow label={t("stats.real")} value={formatDuration(period.trackedSeconds)} />
+            {period.estimateMinutes === 0 ? (
+              <AppText tone="muted">{t("stats.noEstimate")}</AppText>
+            ) : null}
+          </Panel>
+        </View>
 
-        <Card style={{ gap: theme.spacing.sm }}>
-          <AppText tone="title">{t("stats.deadlines")}</AppText>
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: theme.spacing.sm }}>
-            <AppText style={{ fontWeight: "700" }}>{deadlineValue}</AppText>
-            {deadlineRate === null ? null : (
-              <AppText tone="muted" style={{ fontVariant: ["tabular-nums"] }}>
-                {deadlineRate}
-              </AppText>
-            )}
-          </View>
-        </Card>
-
-        <Card style={{ gap: theme.spacing.sm }}>
-          <View style={{ gap: theme.spacing.xs }}>
-            <AppText tone="title">{t("stats.daily")}</AppText>
-            <AppText tone="muted">
-              {t("stats.periodRange", { from: period.from, to: period.to })}
-            </AppText>
-          </View>
+        <Panel style={{ gap: 8 }}>
+          <AppText style={{ fontSize: 16, fontWeight: "700" }}>{t("stats.daily")}</AppText>
+          <AppText tone="muted" style={{ fontSize: 12.5 }}>
+            {t("stats.periodRange", { from: period.from, to: period.to })}
+          </AppText>
           {period.days.map((day) => {
             const label = new Intl.DateTimeFormat(i18n.language, {
               weekday: "short",
@@ -363,29 +487,87 @@ export function StatsScreen() {
               month: "short",
             }).format(new Date(`${day.date}T00:00:00`));
             return (
-              <View
+              <StatRow
                 key={day.date}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: theme.spacing.md,
-                  minHeight: 32,
-                  borderTopWidth: theme.border.width,
-                  borderTopColor: theme.colors.border,
-                }}
-              >
-                <AppText tone="muted" style={{ textTransform: "capitalize" }}>
-                  {label}
-                </AppText>
-                <AppText style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-                  {t("stats.dayValue", { count: day.completedCount })}
-                </AppText>
-              </View>
+                label={label}
+                value={t("stats.dayValue", { count: day.completedCount })}
+                capitalize
+              />
             );
           })}
-        </Card>
+        </Panel>
       </View>
     </Screen>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  hint,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly hint: string;
+}) {
+  return (
+    <Panel style={{ flex: 1, minWidth: 220, gap: 8 }}>
+      <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
+        {label}
+      </AppText>
+      <AppText
+        style={{
+          fontSize: 30,
+          lineHeight: 36,
+          fontWeight: "700",
+          fontVariant: ["tabular-nums"],
+          letterSpacing: -0.6,
+        }}
+      >
+        {value}
+      </AppText>
+      <TagLabel>{hint}</TagLabel>
+    </Panel>
+  );
+}
+
+function StatRow({
+  label,
+  value,
+  capitalize,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly capitalize?: boolean;
+}) {
+  const theme = useFocusTheme();
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        minHeight: 30,
+        borderTopWidth: theme.border.width,
+        borderTopColor: theme.colors.border,
+        paddingTop: 6,
+      }}
+    >
+      <AppText
+        tone="muted"
+        style={{
+          fontSize: 12.5,
+          flex: 1,
+          minWidth: 0,
+          ...(capitalize === true ? { textTransform: "capitalize" } : {}),
+        }}
+      >
+        {label}
+      </AppText>
+      <AppText style={{ fontSize: 12.5, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+        {value}
+      </AppText>
+    </View>
   );
 }

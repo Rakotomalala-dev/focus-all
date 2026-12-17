@@ -26,6 +26,10 @@ vi.mock("../api/use-views", () => ({
   useMoveCard: () => ({ mutate: mocks.move, isPending: false, isError: false }),
 }));
 
+vi.mock("../../tags/api/use-tags", () => ({
+  useTags: () => ({ status: "success", data: [] }),
+}));
+
 const PROJECT: Project = {
   id: "018f3b3c-1a2b-7c3d-8e4f-111111111111",
   name: "Lancement",

@@ -1,10 +1,11 @@
 import type { Task } from "@focus/contracts";
-import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
-import { useRouter } from "expo-router";
+import { colors } from "@focus/design-tokens";
+import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import { formatDueDate, useTasks, useUpdateTask } from "../../tasks";
+import { Platform, Pressable, View } from "react-native";
+import { ActionPill, PageHeader, Panel, PriorityTag } from "../../../components/web/web-kit";
+import { formatDueDate, TaskDetailOverlay, useTasks, useUpdateTask } from "../../tasks";
 import {
   EISENHOWER_QUADRANTS,
   groupByQuadrant,
@@ -23,11 +24,11 @@ type PendingMove = {
 export function EisenhowerScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
-  const router = useRouter();
   const tasksQuery = useTasks({ limit: 100, sort: "MANUAL" });
   const updateTask = useUpdateTask();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingMove | null>(null);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -44,6 +45,10 @@ export function EisenhowerScreen() {
     );
   }
 
+  function openTask(task: Task): void {
+    setOpenTaskId(task.id);
+  }
+
   function renderCard(task: Task, quadrant: EisenhowerQuadrant) {
     const isSelected = selectedTaskId === task.id;
     const isPending = pending !== null && pending.task.id === task.id;
@@ -53,36 +58,59 @@ export function EisenhowerScreen() {
       <View
         key={task.id}
         style={{
-          gap: theme.spacing.xs,
-          padding: theme.spacing.md,
-          borderRadius: theme.radii.md,
-          borderWidth: theme.border.width,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.bg.surface,
+          gap: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          borderRadius: 12,
+          backgroundColor: theme.colors.bg.canvas,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("views.eisenhower.open", { title: task.title })}
-          onPress={() => router.push({ pathname: "/tasks/[id]", params: { id: task.id } })}
-          style={{ minHeight: 44, justifyContent: "center", gap: 2 }}
-        >
-          <AppText>{task.title}</AppText>
-          <AppText tone="muted">
-            {[
-              t(`tasks.priority.${task.priority}`),
-              task.dueDate === undefined
-                ? t("views.eisenhower.noDue")
-                : formatDueDate(task.dueDate, i18n.language),
-            ].join(" · ")}
-          </AppText>
-        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("views.eisenhower.open", { title: task.title })}
+            onPress={() => openTask(task)}
+            style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}
+          >
+            <View
+              style={{
+                width: 17,
+                height: 17,
+                borderRadius: 5,
+                borderWidth: 1.5,
+                borderColor: colors.checkboxBorder,
+              }}
+            />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <AppText style={{ fontSize: 13.5, fontWeight: "600" }} numberOfLines={1}>
+                {task.title}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                {task.dueDate === undefined
+                  ? t("views.eisenhower.noDue")
+                  : formatDueDate(task.dueDate, i18n.language)}
+              </AppText>
+            </View>
+          </Pressable>
+          {task.priority === "NONE" ? null : (
+            <PriorityTag priority={task.priority} label={t(`tasks.priority.${task.priority}`)} />
+          )}
+          <ActionPill
+            label={isSelected ? "×" : "⇄"}
+            accessibilityLabel={t("views.eisenhower.move", { title: task.title })}
+            tone="link"
+            onPress={() => {
+              setSelectedTaskId(isSelected ? null : task.id);
+              setPending(null);
+            }}
+          />
+        </View>
 
         {isSelected ? (
-          <View style={{ gap: theme.spacing.xs }}>
+          <View style={{ gap: 8 }}>
             {isPending && pendingPatch !== null ? (
-              <View style={{ gap: theme.spacing.xs }}>
-                <AppText tone="muted">
+              <View style={{ gap: 8 }}>
+                <AppText tone="muted" style={{ fontSize: 11.5 }}>
                   {t("views.eisenhower.confirmBody", {
                     priority: t(`tasks.priority.${pendingPatch.priority}`),
                     due:
@@ -91,93 +119,39 @@ export function EisenhowerScreen() {
                         : pendingPatch.dueDate,
                   })}
                 </AppText>
-                <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("views.eisenhower.confirm")}
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <ActionPill
+                    label={t("views.eisenhower.confirm")}
+                    tone="primary"
                     disabled={updateTask.isPending}
                     onPress={confirmMove}
-                    style={{
-                      minHeight: 44,
-                      paddingHorizontal: theme.spacing.lg,
-                      justifyContent: "center",
-                      borderRadius: theme.radii.pill,
-                      backgroundColor: theme.colors.accent,
-                      opacity: updateTask.isPending ? 0.6 : 1,
-                    }}
-                  >
-                    <AppText style={{ color: theme.colors.text.onAccent, fontWeight: "700" }}>
-                      {t("views.eisenhower.confirm")}
-                    </AppText>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("views.eisenhower.cancel")}
+                  />
+                  <ActionPill
+                    label={t("views.eisenhower.cancel")}
                     onPress={() => {
                       setPending(null);
                       setSelectedTaskId(null);
                     }}
-                    style={{
-                      minHeight: 44,
-                      paddingHorizontal: theme.spacing.lg,
-                      justifyContent: "center",
-                      borderRadius: theme.radii.pill,
-                      borderWidth: theme.border.width,
-                      borderColor: theme.colors.border,
-                    }}
-                  >
-                    <AppText style={{ fontWeight: "600" }}>{t("views.eisenhower.cancel")}</AppText>
-                  </Pressable>
+                  />
                 </View>
               </View>
             ) : (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {EISENHOWER_QUADRANTS.filter((option) => option !== quadrant).map((option) => (
-                  <Pressable
+                  <ActionPill
                     key={option}
-                    accessibilityRole="button"
+                    label={t(`views.eisenhower.quadrant.${option}`)}
                     accessibilityLabel={t("views.eisenhower.target", {
                       quadrant: t(`views.eisenhower.quadrant.${option}`),
                     })}
+                    tone="soft"
                     onPress={() => setPending({ task, quadrant: option })}
-                    style={{
-                      minHeight: 44,
-                      paddingHorizontal: theme.spacing.md,
-                      justifyContent: "center",
-                      borderRadius: theme.radii.pill,
-                      borderWidth: theme.border.width,
-                      borderColor: theme.colors.border,
-                    }}
-                  >
-                    <AppText tone="muted">
-                      {t(`views.eisenhower.quadrant.${option}`)}
-                    </AppText>
-                  </Pressable>
+                  />
                 ))}
               </View>
             )}
           </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("views.eisenhower.move", { title: task.title })}
-            onPress={() => {
-              setSelectedTaskId(task.id);
-              setPending(null);
-            }}
-            style={{
-              minHeight: 44,
-              alignSelf: "flex-start",
-              paddingHorizontal: theme.spacing.lg,
-              justifyContent: "center",
-              borderRadius: theme.radii.pill,
-              borderWidth: theme.border.width,
-              borderColor: theme.colors.border,
-            }}
-          >
-            <AppText style={{ fontWeight: "600" }}>{t("views.eisenhower.moveShort")}</AppText>
-          </Pressable>
-        )}
+        ) : null}
       </View>
     );
   }
@@ -206,36 +180,22 @@ export function EisenhowerScreen() {
     }
 
     return (
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         {groups.map((group) => (
-          <View
+          <Panel
             key={group.quadrant}
-            style={{
-              flexGrow: 1,
-              flexBasis: 280,
-              gap: theme.spacing.sm,
-              padding: theme.spacing.md,
-              borderRadius: theme.radii.lg,
-              borderWidth: theme.border.width,
-              borderColor: theme.colors.border,
-              backgroundColor: theme.colors.bg.surfaceAlt,
-            }}
+            style={{ flexBasis: Platform.OS === "web" ? "47%" : "100%", flexGrow: 1, minWidth: Platform.OS === "web" ? 300 : 0, gap: 10 }}
           >
-            <View
-              style={{
-                gap: theme.spacing.xs,
-                paddingBottom: theme.spacing.xs,
-                borderBottomWidth: theme.border.width,
-                borderBottomColor: theme.colors.border,
-              }}
-            >
-              <AppText tone="title">{t(`views.eisenhower.quadrant.${group.quadrant}`)}</AppText>
-              <AppText tone="muted">
+            <View style={{ gap: 2 }}>
+              <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
+                {t(`views.eisenhower.quadrant.${group.quadrant}`)}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12 }}>
                 {t("views.eisenhower.count", { count: group.tasks.length })}
               </AppText>
             </View>
             {group.tasks.map((task) => renderCard(task, group.quadrant))}
-          </View>
+          </Panel>
         ))}
       </View>
     );
@@ -243,20 +203,22 @@ export function EisenhowerScreen() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, gap: theme.spacing.md }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("views.eisenhower.title")}</AppText>
-          <AppText tone="muted">{t("views.eisenhower.hint")}</AppText>
-        </View>
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
+        <PageHeader
+          title={t("views.eisenhower.title")}
+          subtitle={t("views.eisenhower.hint")}
+          right={Platform.OS === "web" ? (
+            <ActionPill label={`${t("views.eisenhower.allProjects")} ⌄`} onPress={() => undefined} />
+          ) : undefined}
+        />
         {updateTask.isError ? (
-          <Card style={{ gap: theme.spacing.xs }}>
-            <AppText style={{ color: theme.colors.state.danger }}>
-              {t("views.eisenhower.moveError")}
-            </AppText>
-          </Card>
+          <AppText style={{ color: theme.colors.state.danger }}>
+            {t("views.eisenhower.moveError")}
+          </AppText>
         ) : null}
         {renderBody()}
       </View>
+      <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Screen>
   );
 }

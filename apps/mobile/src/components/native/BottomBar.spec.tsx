@@ -20,7 +20,7 @@ describe("BottomBar", () => {
     render(<BottomBar />);
 
     expect(screen.getByText("Aujourd'hui")).toBeTruthy();
-    expect(screen.getByText("Mes tâches")).toBeTruthy();
+    expect(screen.getByText("Tâches")).toBeTruthy();
     expect(screen.getByText("Projets")).toBeTruthy();
     expect(screen.getByText("Tags")).toBeTruthy();
     expect(screen.getByText("Réglages")).toBeTruthy();
@@ -33,7 +33,7 @@ describe("BottomBar", () => {
     expect(screen.getByLabelText("Projets").props.accessibilityState).toMatchObject({
       selected: true,
     });
-    expect(screen.getByLabelText("Mes tâches").props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText("Tâches").props.accessibilityState).toMatchObject({
       selected: false,
     });
   });
@@ -47,11 +47,11 @@ describe("BottomBar", () => {
     });
   });
 
-  it("garde l'onglet « Mes tâches » actif sur une fiche tâche", () => {
+  it("garde l'onglet « Tâches » actif sur une fiche tâche", () => {
     mocks.pathname = "/tasks/018f3b3c-1a2b-7c3d-8e4f-0a1b2c3d4e5f";
     render(<BottomBar />);
 
-    expect(screen.getByLabelText("Mes tâches").props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText("Tâches").props.accessibilityState).toMatchObject({
       selected: true,
     });
     expect(screen.getByLabelText("Aujourd'hui").props.accessibilityState).toMatchObject({
@@ -59,11 +59,11 @@ describe("BottomBar", () => {
     });
   });
 
-  it("n'active « Mes tâches » que sur la liste", () => {
+  it("n'active « Tâches » que sur la liste", () => {
     mocks.pathname = "/tags";
     render(<BottomBar />);
 
-    expect(screen.getByLabelText("Mes tâches").props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText("Tâches").props.accessibilityState).toMatchObject({
       selected: false,
     });
     expect(screen.getByLabelText("Tags").props.accessibilityState).toMatchObject({

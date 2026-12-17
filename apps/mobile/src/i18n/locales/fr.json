@@ -13,23 +13,33 @@
     "logout": "Se déconnecter",
     "passwordHint": "10 caractères minimum.",
     "fields": {
-      "email": "E-mail",
+      "email": "Adresse e-mail",
       "password": "Mot de passe",
       "displayName": "Nom affiché",
       "showPassword": "Afficher le mot de passe",
-      "hidePassword": "Masquer le mot de passe"
+      "hidePassword": "Masquer le mot de passe",
+      "show": "Afficher",
+      "hide": "Masquer"
     },
     "login": {
-      "title": "Connexion",
-      "subtitle": "Retrouvez vos tâches sur tous vos appareils.",
+      "title": "Ravi de vous revoir",
+      "subtitle": "Connectez-vous pour retrouver votre espace.",
       "submit": "Se connecter",
-      "switch": "Créer un compte"
+      "switch": "Créer un compte",
+      "switchPrefix": "Pas de compte ?"
     },
     "register": {
-      "title": "Créer un compte",
-      "subtitle": "Un espace personnel est créé avec votre compte.",
+      "title": "Créer votre compte",
+      "subtitle": "Commencez à organiser vos journées avec Focus.",
       "submit": "Créer mon compte",
-      "switch": "J'ai déjà un compte"
+      "switch": "Se connecter",
+      "switchPrefix": "Déjà inscrit ?",
+      "strength": {
+        "weak": "Sécurité faible",
+        "medium": "Sécurité moyenne",
+        "good": "Sécurité correcte · ajoutez un chiffre ou un symbole pour la renforcer.",
+        "strong": "Sécurité forte"
+      }
     },
     "errors": {
       "invalidCredentials": "E-mail ou mot de passe incorrect.",
@@ -37,22 +47,25 @@
       "validation": "Vérifiez l'e-mail et le mot de passe (10 caractères minimum)."
     },
     "mfa": {
-      "title": "Vérification en deux étapes",
-      "subtitle": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "title": "Vérifiez votre identité",
+      "subtitle": "Saisissez le code à 6 chiffres de votre application de sécurité.",
       "codeLabel": "Code de vérification",
-      "hint": "Un code de secours est aussi accepté.",
+      "hint": "Le code change toutes les 30 secondes.",
       "submit": "Vérifier",
       "invalid": "Code invalide. Réessayez.",
-      "back": "Revenir aux identifiants"
+      "back": "← Retour à la connexion"
     },
     "forgot": {
-      "title": "Mot de passe oublié",
-      "subtitle": "Recevez un lien valable 30 minutes pour choisir un nouveau mot de passe.",
+      "title": "Mot de passe oublié ?",
+      "subtitle": "Indiquez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.",
       "submit": "Envoyer le lien",
       "link": "Mot de passe oublié ?",
       "sent": "Si un compte existe pour cet e-mail, un lien de réinitialisation vient d'être envoyé.",
-      "back": "Retour à la connexion",
-      "invalidEmail": "Saisissez une adresse e-mail valide."
+      "back": "← Retour à la connexion",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "info": "Si un compte existe pour cette adresse, vous recevrez un e-mail dans quelques instants.",
+      "topPrompt": "Vous vous souvenez ?",
+      "topAction": "Se connecter"
     },
     "google": {
       "button": "Continuer avec Google",
@@ -60,21 +73,52 @@
     },
     "reset": {
       "title": "Nouveau mot de passe",
-      "subtitle": "Choisissez un mot de passe d'au moins 10 caractères, avec deux types de caractères.",
+      "subtitle": "Choisissez un mot de passe que vous n'utilisez nulle part ailleurs.",
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "Enregistrer le mot de passe",
       "invalidTitle": "Lien invalide",
       "invalidBody": "Ce lien de réinitialisation est incomplet ou a expiré.",
       "backToLogin": "Revenir à la connexion",
       "invalidPassword": "Le mot de passe doit contenir au moins 10 caractères et deux types de caractères.",
-      "mismatch": "Les deux mots de passe ne correspondent pas."
-    }
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "confirmPlaceholder": "Répétez le mot de passe",
+      "ruleLength": "10 caractères minimum",
+      "ruleClasses": "Au moins deux types de caractères"
+    },
+    "placeholders": {
+      "name": "Votre nom",
+      "email": "vous@exemple.com",
+      "passwordRegister": "10 caractères minimum",
+      "passwordLogin": "Votre mot de passe"
+    },
+    "panel": {
+      "tagline": "Votre esprit,\nplus léger.",
+      "subtitle": "Un espace calme pour organiser vos tâches et avancer à votre rythme.",
+      "footer": "Confidentialité · Sécurité · Accessibilité",
+      "pillar1": "Une seule chose à la fois",
+      "pillar2": "Tâches, projets et habitudes réunis",
+      "pillar3": "Synchronisé en temps réel",
+      "copyright": "© Focus",
+      "demo": {
+        "today": "Aujourd'hui",
+        "progress": "2 sur 5 terminées",
+        "task1": "Finaliser les maquettes",
+        "task2": "Préparer la réunion équipe",
+        "task3": "Envoyer le devis"
+      }
+    },
+    "backToLogin": "← Retour à la connexion",
+    "or": "ou"
   },
   "settings": {
     "open": "Réglages",
     "back": "Retour",
     "signedOut": "Connectez-vous pour gérer votre compte.",
-    "title": "Réglages",
+    "title": "Paramètres",
+    "subtitle": "Personnalisez votre espace et votre expérience.",
+    "notifications": "Notifications",
+    "workspaceSection": "Espace de travail",
+    "dataSection": "Données",
     "avatarLabel": "Avatar de {{name}}",
     "toggle": {
       "on": "Activé",
@@ -85,8 +129,8 @@
       "title": "Concentration et temps",
       "pomodoro": "Ouvrir le mode Pomodoro",
       "time": "Suivre mon temps",
-    "habits": "Suivre mes habitudes",
-    "weekly": "Lire le bilan de la semaine",
+      "habits": "Suivre mes habitudes",
+      "weekly": "Lire le bilan de la semaine",
       "stats": "Voir les statistiques"
     },
     "desktop": {
@@ -113,12 +157,15 @@
       "currentPassword": "Mot de passe actuel",
       "newPassword": "Nouveau mot de passe",
       "deletionPassword": "Mot de passe actuel",
-      "deletionConfirmation": "Saisissez DELETE pour confirmer"
+      "deletionConfirmation": "Saisissez DELETE pour confirmer",
+      "appearance": "Apparence",
+      "email": "Adresse e-mail"
     },
     "profile": {
       "title": "Profil",
       "save": "Enregistrer le profil",
-      "saved": "Profil enregistré."
+      "saved": "Profil enregistré.",
+      "description": "Vos informations personnelles."
     },
     "preferences": {
       "title": "Préférences"
@@ -208,7 +255,8 @@
       "exportError": "Export impossible pour le moment.",
       "deleteHint": "La suppression désactive immédiatement le compte. Les données sont purgées définitivement après 30 jours.",
       "delete": "Supprimer définitivement mon compte"
-    }
+    },
+    "mobileSubtitle": "Votre espace"
   },
   "notifications": {
     "title": "Notifications",
@@ -223,7 +271,14 @@
       "loadMore": "Charger plus",
       "unread": "Non lue",
       "read": "Lue",
-      "unreadCount": "{{count}} non lue(s)"
+      "unreadCount": "{{count}} non lue(s)",
+      "subtitle": "Restez informé de ce qui vous concerne.",
+      "today": "Aujourd'hui",
+      "week": "Cette semaine",
+      "rhythmTitle": "À votre rythme",
+      "rhythmBody": "Choisissez les rappels et les notifications que vous souhaitez recevoir.",
+      "manage": "Gérer les notifications",
+      "see": "Voir"
     },
     "hint": "Rappels à l'heure, décalés hors de votre plage silencieuse.",
     "channel": "Rappels",
@@ -259,7 +314,7 @@
     }
   },
   "focus": {
-    "pomodoro": "Pomodoro",
+    "pomodoro": "Focus",
     "hint": "Concentrez-vous par cycles, puis respirez entre deux.",
     "focus": "Concentration",
     "break": "Pause",
@@ -296,11 +351,37 @@
     "notificationChannel": "Concentration",
     "notificationTitle": "Focus",
     "notificationFocusBody": "Concentration terminée : place à la pause.",
-    "notificationBreakBody": "Pause terminée : reprenez la concentration."
+    "notificationBreakBody": "Pause terminée : reprenez la concentration.",
+    "sessionTitle": "Session Focus",
+    "sessionSubtitle": "Accordez du temps à ce qui compte.",
+    "readyTitle": "Prêt à commencer ?",
+    "readyBody": "Choisissez une tâche, puis lancez votre session.",
+    "settingsButton": "Paramètres du minuteur",
+    "relatedTask": "Tâche associée",
+    "changeTask": "Changer",
+    "today": "Aujourd'hui",
+    "todayEmpty": "Aucune session terminée aujourd'hui.",
+    "todaySummary_one": "{{count}} session terminée · {{minutes}} min",
+    "todaySummary_other": "{{count}} sessions terminées · {{minutes}} min",
+    "historyTitle": "Votre historique",
+    "seeSessions": "Consulter les sessions",
+    "mobileTitle": "Focus",
+    "mobileSubtitle": "Une chose à la fois",
+    "workSession": "Session de travail",
+    "mobileStart": "Démarrer le focus"
+  },
+  "dates": {
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain"
   },
   "time": {
     "title": "Suivi du temps",
-    "hint": "Choisissez une tâche, puis lancez le chronomètre.",
+    "hint": "Comprenez où passe votre temps.",
+    "week": "Cette semaine",
+    "today": "Aujourd'hui",
+    "sessions": "Sessions",
+    "recent": "Entrées récentes",
+    "entryMeta": "{{day}} · {{project}}",
     "loading": "Chargement du chronomètre…",
     "error": "Le suivi du temps n'a pas pu être chargé.",
     "retry": "Réessayer",
@@ -316,11 +397,14 @@
     "start": "Démarrer",
     "starting": "Démarrage…",
     "stop": "Arrêter",
-    "stopping": "Arrêt…"
+    "stopping": "Arrêt…",
+    "chooseTaskTitle": "Choisissez une tâche",
+    "mobileTitle": "Temps",
+    "subtitle": "Où passe votre temps"
   },
   "habits": {
     "title": "Habitudes",
-    "hint": "Cochez chaque jour pour construire une série.",
+    "hint": "De petites actions, répétées à votre rythme.",
     "loading": "Chargement des habitudes…",
     "error": "Les habitudes n'ont pas pu être chargées.",
     "retry": "Réessayer",
@@ -351,10 +435,24 @@
       "targetIncrease": "Augmenter l'objectif",
       "submit": "Créer l'habitude",
       "creating": "Création…"
-    }
+    },
+    "week": "Cette semaine",
+    "regularity": "Votre régularité",
+    "activeCount_one": "{{count}} habitude active",
+    "activeCount_other": "{{count}} habitudes actives",
+    "regularityBody": "Continuez à votre rythme : chaque petite action compte.",
+    "seeStats": "Voir les statistiques",
+    "new": "Nouvelle habitude",
+    "subtitle": "À votre rythme",
+    "mobileFreq": {
+      "DAILY": "Chaque jour",
+      "WEEKDAYS": "En semaine"
+    },
+    "weeklyTargetDays": "{{count}} jours sur 7"
   },
   "stats": {
     "title": "Statistiques",
+    "subtitle": "Un aperçu de vos progrès, sans pression.",
     "hint": "Tâches accomplies, répartitions et temps sur la période choisie.",
     "loading": "Chargement des statistiques…",
     "error": {
@@ -376,6 +474,20 @@
       "7": "7 jours",
       "30": "30 jours"
     },
+    "rangeLabel": "Période affichée",
+    "ranges": {
+      "weekly": "Cette semaine"
+    },
+    "ofTotal": "Sur {{count}} tâches",
+    "focusCard": "Temps de focus",
+    "sessionsCount": "{{count}} sessions",
+    "habitsActive": "Actives cette semaine",
+    "weekActivity": "Activité de la semaine",
+    "tasksPerDay": "Tâches terminées par jour",
+    "barLabel": "{{day}} : {{count}} terminée(s)",
+    "byProjectCard": "Par projet",
+    "projectTasks": "{{count}} tâches",
+    "weeklyLink": "Voir le bilan hebdomadaire",
     "completedPeriod": "Tâches terminées",
     "createdPeriod": "Tâches créées",
     "timeTracked": "Temps suivi",
@@ -398,7 +510,9 @@
     "noData": "—",
     "duration": "{{hours}} h {{minutes}} min",
     "durationMinutes": "{{minutes}} min",
-    "durationSeconds": "{{seconds}} s"
+    "durationSeconds": "{{seconds}} s",
+    "mobileSubtitle": "Votre semaine",
+    "focusShort": "Focus"
   },
   "offline": {
     "title": "Données hors ligne",
@@ -449,30 +563,58 @@
   },
   "trash": {
     "title": "Corbeille",
-    "hint": "Les éléments supprimés sont conservés 30 jours, puis purgés.",
+    "hint": "Retrouvez et restaurez les éléments supprimés.",
     "empty": "La corbeille est vide.",
     "tasks": "Tâches supprimées",
     "projects": "Projets supprimés",
+    "tasksShort": "Tâches",
+    "projectsShort": "Projets",
     "restore": "Restaurer",
-    "error": "Impossible de charger la corbeille"
+    "error": "Impossible de charger la corbeille",
+    "taskMeta": "Tâche · Supprimée {{when}}",
+    "projectMeta": "Projet · Supprimé {{when}}",
+    "deletedToday": "aujourd'hui",
+    "deletedAgo_one": "il y a {{count}} jour",
+    "deletedAgo_other": "il y a {{count}} jours",
+    "emptyTrash": "Vider la corbeille",
+    "emptyTrashInfo": "Les éléments supprimés sont purgés automatiquement après 30 jours.",
+    "aboutTitle": "À savoir",
+    "aboutBody": "Les éléments supprimés sont conservés temporairement avant leur suppression définitive."
   },
   "tags": {
     "title": "Tags",
-    "hint": "Les tags sont partagés par tout le workspace et utilisables dans la saisie rapide avec #nom.",
+    "hint": "Classez vos tâches avec des repères simples.",
     "new": "Nouveau tag",
     "create": "Créer",
     "empty": "Aucun tag pour l'instant.",
     "edit": "Renommer le tag {{name}}",
-    "editAction": "Renommer",
+    "editAction": "Modifier",
     "save": "Enregistrer",
     "delete": "Supprimer le tag {{name}}",
     "deleteAction": "Supprimer",
     "confirmDelete": "Confirmer la suppression du tag {{name}}",
     "confirmAction": "Confirmer",
-    "error": "Impossible de charger les tags"
+    "error": "Impossible de charger les tags",
+    "sideTitle": "Gardez vos tâches organisées",
+    "sideBody": "Ajoutez plusieurs tags à une tâche pour la retrouver facilement.",
+    "createCard": "Créer un tag",
+    "linked_one": "{{count}} tâche associée",
+    "cancel": "Annuler",
+    "linked_other": "{{count}} tâches associées"
   },
   "projects": {
     "title": "Projets",
+    "web": {
+      "subtitle": "Tous vos espaces de travail, réunis au même endroit.",
+      "newProject": "Nouveau projet",
+      "badge": "PROJET",
+      "tasksCount_one": "{{done}} / {{total}} tâche",
+      "tasksCount_other": "{{done}} / {{total}} tâches",
+      "lastActivity": "Dernière activité {{when}}",
+      "activityToday": "aujourd'hui",
+      "activityYesterday": "hier",
+      "cancelCreate": "Annuler"
+    },
     "loading": "Chargement des projets…",
     "active": "Actif",
     "archived": "Archivé",
@@ -525,6 +667,25 @@
     },
     "detail": {
       "title": "Modifier le projet",
+      "editProject": "Modifier le projet",
+      "subtitle": "Projet personnel · {{count}} tâches terminées sur {{total}}",
+      "subtitle_one": "Projet personnel · {{count}} tâche terminée sur {{total}}",
+      "subtitle_other": "Projet personnel · {{count}} tâches terminées sur {{total}}",
+      "tasksTitle": "Tâches du projet",
+      "noTasks": "Aucune tâche dans ce projet.",
+      "aboutTitle": "À propos",
+      "noDescription": "Aucune description.",
+      "progression": "Progression",
+      "progressionValue": "{{done}} / {{total}} tâches terminées",
+      "membersTitle": "Membres du projet",
+      "noMembers": "Aucun membre pour l'instant.",
+      "manageMembers": "Gérer les membres",
+      "roleOwner": "Propriétaire",
+      "roleManager": "Gestionnaire",
+      "roleContributor": "Contributeur",
+      "roleViewer": "Lecteur",
+      "formTitle": "Modifier",
+      "sharingTitle": "Partage",
       "save": "Enregistrer",
       "archive": "Archiver",
       "unarchive": "Désarchiver",
@@ -557,10 +718,12 @@
       "violet": "Violet",
       "pink": "Rose",
       "brown": "Brun"
-    }
+    },
+    "subtitle": "Regroupez vos tâches par projet."
   },
   "tasks": {
     "title": "Mes tâches",
+    "webTitle": "Toutes les tâches",
     "selection": {
       "start": "Sélectionner",
       "stop": "Annuler la sélection",
@@ -613,16 +776,28 @@
       "LOW": "Priorité basse",
       "MEDIUM": "Priorité moyenne",
       "HIGH": "Priorité haute",
-      "URGENT": "Priorité urgente"
+      "URGENT": "Priorité urgente",
+      "short": {
+        "LOW": "Basse",
+        "MEDIUM": "Moyenne",
+        "HIGH": "Haute",
+        "URGENT": "Urgente"
+      }
     },
     "quick": {
       "due": "Échéance : {{date}}",
       "priority": "Priorité : {{priority}}",
       "tag": "Tag : #{{name}}",
       "project": "Projet : {{name}}",
-      "recurrence": "Tâche récurrente"
+      "recurrence": "Tâche récurrente",
+      "all": "Toutes les tâches",
+      "todo": "À faire",
+      "done": "Terminées",
+      "noProject": "Sans projet",
+      "projects": "Projets"
     },
     "filters": {
+      "title": "Filtres",
       "search": "Rechercher une tâche…",
       "all": "Tous les statuts",
       "includeCompleted": "Terminées incluses",
@@ -640,7 +815,8 @@
       "DUE_DATE": "Échéance",
       "PRIORITY": "Priorité",
       "CREATED_AT": "Création",
-      "TITLE": "Alphabétique"
+      "TITLE": "Alphabétique",
+      "title": "Trier"
     },
     "reorder": {
       "toggle": "Réorganiser",
@@ -653,7 +829,10 @@
     },
     "inbox": {
       "emptyHint": "Déplacer toutes les tâches de l'Inbox vers :",
-      "empty": "Vider l'Inbox"
+      "empty": "Vider l'Inbox",
+      "title": "Boîte de réception",
+      "subtitle": "Capturez une idée, organisez-la plus tard.",
+      "add": "Ajouter une tâche à la boîte de réception"
     },
     "dueDate": "Échéance : {{date}}",
     "detail": {
@@ -671,7 +850,25 @@
         "tooLarge": "Le fichier dépasse 2 Mo."
       },
       "cancel": "Annuler",
+      "close": "Fermer",
       "save": "Enregistrer",
+      "moreOptions": "Plus d'options",
+      "progression": "Progression",
+      "progressValue": "{{percent}} %",
+      "noDueDate": "Aucune échéance",
+      "unassigned": "Non assignée",
+      "downloadAll": "Tout télécharger",
+      "eisenhower": {
+        "hint": "Calculée depuis la priorité et l'échéance.",
+        "hidden": "Hors matrice",
+        "hiddenHint": "Seules les tâches à faire ou en cours apparaissent dans la matrice."
+      },
+      "activityTab": "Activité",
+      "activity": {
+        "created": "Créée le {{date}}",
+        "updated": "Mise à jour le {{date}}",
+        "completed": "Terminée le {{date}}"
+      },
       "dueDatePlaceholder": "AAAA-MM-JJ",
       "shortcuts": {
         "TODAY": "Aujourd'hui",
@@ -693,7 +890,9 @@
         "reminders": "Rappels",
         "reminderOffsets": "Rappels relatifs à l'échéance",
         "section": "Section",
-        "assignee": "Assigné à"
+        "assignee": "Assigné à",
+        "recurrence": "Récurrence",
+        "eisenhower": "Matrice d'Eisenhower"
       },
       "assigneeNone": "Personne",
       "assigneeHint": "Un gestionnaire du projet assigne la tâche à un membre du projet.",
@@ -756,15 +955,19 @@
         "FIXED": "Date fixe",
         "AFTER_COMPLETION": "Après complétion"
       }
-    }
+    },
+    "subtitle": "Retrouvez et organisez vos actions au même endroit.",
+    "quickFilters": "Filtres rapides"
   },
   "views": {
     "nav": {
       "today": "Aujourd'hui",
-      "upcoming": "Prochain",
+      "upcoming": "À venir",
       "calendar": "Calendrier",
       "kanban": "Kanban",
-      "eisenhower": "Matrice"
+      "eisenhower": "Eisenhower",
+      "tasks": "Tâches",
+      "settings": "Réglages"
     },
     "error": {
       "retry": "Réessayer"
@@ -813,11 +1016,36 @@
       },
       "error": {
         "title": "Impossible de charger Aujourd'hui"
-      }
+      },
+      "greeting": "Bonjour {{name}},",
+      "greetingAnon": "Bonjour,",
+      "subtitle": "Une chose à la fois.",
+      "progressTag": "Votre progression du jour",
+      "progress": "{{done}} tâches sur {{total}} terminées",
+      "progress_one": "{{done}} tâche sur {{total}} terminée",
+      "progress_other": "{{done}} tâches sur {{total}} terminées",
+      "focus": "Concentration",
+      "focusSub": "Temps de focus aujourd'hui",
+      "upcoming": "À venir",
+      "upcomingSub": "Prochaines échéances",
+      "upcomingCount_one": "{{count}} tâche",
+      "upcomingCount_other": "{{count}} tâches",
+      "todoTitle": "À faire aujourd'hui",
+      "todoCount_one": "{{count}} tâche mérite votre attention",
+      "todoCount_other": "{{count}} tâches méritent votre attention",
+      "seeAll": "Voir tout",
+      "personalize": "Personnaliser",
+      "nextStepTag": "Votre prochain pas",
+      "nextStepTitle": "Un moment pour avancer",
+      "nextStepBody": "Lancez une session sur votre tâche prioritaire.",
+      "startSession": "Démarrer une session",
+      "projectOfDay": "Projet du jour",
+      "projectTasks": "{{done}} / {{total}} tâches",
+      "addTask": "Ajouter une tâche"
     },
     "upcoming": {
-      "title": "Prochain",
-      "hint": "Sept jours glissants, avec la charge estimée de chaque journée.",
+      "title": "À venir",
+      "hint": "Visualisez votre charge et vos échéances à venir.",
       "loading": "Chargement des sept prochains jours…",
       "dayMeta_one": "{{count}} tâche · {{duration}}",
       "dayMeta_other": "{{count}} tâches · {{duration}}",
@@ -853,37 +1081,48 @@
       "loading": "Chargement du calendrier…",
       "error": {
         "title": "Impossible de charger le calendrier"
+      },
+      "subtitle": "Visualisez votre charge et vos échéances.",
+      "weekdays": {
+        "LUN": "LUN",
+        "MAR": "MAR",
+        "MER": "MER",
+        "JEU": "JEU",
+        "VEN": "VEN",
+        "SAM": "SAM",
+        "DIM": "DIM"
       }
     },
     "eisenhower": {
-    "title": "Matrice d'Eisenhower",
-    "hint": "Urgent : échéance sous 48 h. Important : priorité haute ou urgente.",
-    "loading": "Chargement de la matrice…",
-    "error": {
-      "title": "Impossible de charger la matrice"
+      "title": "Matrice d'Eisenhower",
+      "hint": "Décidez quoi faire, planifier, déléguer ou laisser de côté.",
+      "loading": "Chargement de la matrice…",
+      "error": {
+        "title": "Impossible de charger la matrice"
+      },
+      "empty": {
+        "title": "Rien à classer",
+        "body": "Créez une tâche pour la voir apparaître dans un quadrant."
+      },
+      "quadrant": {
+        "DO": "À faire maintenant",
+        "SCHEDULE": "À planifier",
+        "DELEGATE": "À déléguer",
+        "ELIMINATE": "À éliminer"
+      },
+      "count_one": "{{count}} tâche",
+      "count_other": "{{count}} tâches",
+      "move": "Changer le quadrant de « {{title}} »",
+      "moveShort": "Changer de quadrant",
+      "target": "Déplacer vers {{quadrant}}",
+      "confirmBody": "Priorité : {{priority}} · Échéance : {{due}}",
+      "noDue": "aucune",
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "moveError": "Le déplacement n'a pas pu être enregistré.",
+      "open": "Ouvrir « {{title}} »",
+      "allProjects": "Tous les projets"
     },
-    "empty": {
-      "title": "Rien à classer",
-      "body": "Créez une tâche pour la voir apparaître dans un quadrant."
-    },
-    "quadrant": {
-      "DO": "À faire maintenant",
-      "SCHEDULE": "À planifier",
-      "DELEGATE": "À déléguer",
-      "ELIMINATE": "À éliminer"
-    },
-    "count_one": "{{count}} tâche",
-    "count_other": "{{count}} tâches",
-    "move": "Changer le quadrant de « {{title}} »",
-    "moveShort": "Changer de quadrant",
-    "target": "Déplacer vers {{quadrant}}",
-    "confirmBody": "Priorité : {{priority}} · Échéance : {{due}}",
-    "noDue": "aucune",
-    "confirm": "Confirmer",
-    "cancel": "Annuler",
-    "moveError": "Le déplacement n'a pas pu être enregistré.",
-    "open": "Ouvrir « {{title}} »"
-  },
     "kanban": {
       "title": "Kanban",
       "hint": "Choisissez un projet pour afficher son tableau.",
@@ -907,7 +1146,12 @@
       },
       "error": {
         "title": "Impossible de charger le tableau"
-      }
+      },
+      "subtitle": "Suivez vos tâches du début à la fin.",
+      "addTask": "+ Ajouter une tâche",
+      "noDueDate": "Sans échéance",
+      "progressPercent": "{{percent}} %",
+      "addToColumn": "Ajouter une tâche à {{status}}"
     }
   },
   "shortcuts": {
@@ -936,14 +1180,36 @@
     }
   },
   "weekly": {
-    "title": "Bilan de la semaine",
+    "title": "Bilan hebdomadaire",
+    "subtitle": "Prenez un moment pour regarder le chemin parcouru.",
     "loading": "Chargement du bilan…",
     "error": "Le bilan de la semaine n'a pas pu être chargé.",
     "retry": "Réessayer",
     "weekLabel": "Du {{start}} au {{end}}",
+    "thisWeek": "Cette semaine",
+    "previousWeek": "Semaine précédente",
     "completed": "Tâches accomplies",
     "postponed": "Rappels reportés",
     "tracked": "Temps suivi",
+    "focusTitle": "Temps concentré",
+    "sessionsCount_one": "{{count}} session",
+    "sessionsCount_other": "{{count}} sessions",
+    "habitsTitle": "Habitudes tenues",
+    "habitsActions": "Actions réalisées",
+    "summaryTitle": "Votre semaine en bref",
+    "summaryProjects_one": "Vous avez avancé sur {{count}} projet",
+    "summaryProjects_other": "Vous avez avancé sur {{count}} projets",
+    "summaryProjectsHint": "Les tâches terminées restent accessibles dans leur projet.",
+    "summaryFocus": "Une belle place pour la concentration",
+    "summaryFocusHint_one": "{{count}} session réalisée cette semaine.",
+    "summaryFocusHint_other": "{{count}} sessions réalisées cette semaine.",
+    "summaryNext": "Préparer la semaine à venir",
+    "summaryNextHint": "Identifiez vos prochaines priorités.",
+    "plan": "Planifier",
+    "nextTitle": "Et maintenant ?",
+    "nextBody": "Prenez quelques minutes pour choisir les actions importantes de la semaine prochaine.",
+    "nextAction": "Voir les tâches à venir",
+    "dayTitle": "Détail par jour",
     "daySummary": "{{completed}} tâche(s) · {{time}}",
     "empty": {
       "title": "Semaine vierge",
@@ -955,11 +1221,20 @@
       "plan": "Planifier",
       "organize": "Organiser",
       "account": "Compte",
-      "focus": "Concentration"
+      "focus": "Se concentrer",
+      "daily": "Quotidien",
+      "tasks": "Tâches",
+      "time": "Temps",
+      "settings": "Paramètres"
     },
     "shell": {
       "subtitle": "Espace de travail",
-      "back": "Retour"
+      "back": "Retour",
+      "tagline": "Un peu mieux, chaque jour",
+      "newTask": "Nouvelle tâche",
+      "personal": "Espace personnel",
+      "search": "Rechercher une tâche…",
+      "notifications": "Notifications"
     },
     "profile": {
       "open": "Ouvrir le menu du compte",
@@ -972,6 +1247,11 @@
       "projects": "Projets actifs",
       "planned": "Tâches planifiées",
       "estimated": "Charge estimée"
+    },
+    "tabs": {
+      "list": "Liste",
+      "board": "Tableau",
+      "calendar": "Calendrier"
     }
   },
   "collaboration": {

@@ -4,12 +4,14 @@ import {
   type Attachment,
   type AttachmentUpload,
 } from "@focus/contracts";
+import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
+import { FileText, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useAttachmentMutations, useTaskAttachments } from "../api/use-attachments";
 
@@ -21,12 +23,25 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
 }
 
+function mimeLabel(mimeType: string, fileName: string): string {
+  const extension = fileName.includes(".") ? fileName.split(".").pop() : undefined;
+  if (extension !== undefined && extension.length <= 5) {
+    return extension.toUpperCase();
+  }
+  return mimeType.split("/").pop()?.toUpperCase() ?? mimeType.toUpperCase();
+}
+
+function isPdf(mimeType: string, fileName: string): boolean {
+  return mimeType === "application/pdf" || fileName.toLowerCase().endsWith(".pdf");
+}
+
 export function TaskAttachments({ taskId }: { readonly taskId: string }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const query = useTaskAttachments(taskId);
   const { upload, remove } = useAttachmentMutations(taskId);
   const [localError, setLocalError] = useState<string | null>(null);
+  const isWeb = Platform.OS === "web";
 
   const pick = async (): Promise<void> => {
     setLocalError(null);
@@ -59,33 +74,38 @@ export function TaskAttachments({ taskId }: { readonly taskId: string }) {
 
   const items: readonly Attachment[] = query.data ?? [];
 
+  const addButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("tasks.detail.attachments.add")}
+      accessibilityState={{ disabled: upload.isPending }}
+      disabled={upload.isPending}
+      onPress={() => void pick()}
+      style={{
+        minHeight: isWeb ? 64 : 44,
+        width: isWeb ? 168 : undefined,
+        alignSelf: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: 14,
+        borderWidth: theme.border.width,
+        borderStyle: isWeb ? "dashed" : "solid",
+        borderColor: colors.checkboxBorder,
+        backgroundColor: isWeb ? theme.colors.bg.canvas : "transparent",
+      }}
+    >
+      <Plus size={16} color={theme.colors.text.link} strokeWidth={2.2} />
+      <AppText style={{ fontSize: 12.5, fontWeight: "600", color: theme.colors.text.link }}>
+        {upload.isPending ? t("tasks.detail.attachments.adding") : t("tasks.detail.attachments.add")}
+      </AppText>
+    </Pressable>
+  );
+
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("tasks.detail.attachments.add")}
-        accessibilityState={{ disabled: upload.isPending }}
-        disabled={upload.isPending}
-        onPress={() => void pick()}
-        style={{
-          minHeight: 44,
-          alignSelf: "flex-start",
-          justifyContent: "center",
-          paddingHorizontal: theme.spacing.md,
-          borderRadius: theme.radii.pill,
-          borderWidth: theme.border.width,
-          borderColor: theme.colors.border,
-        }}
-      >
-        <AppText>{upload.isPending ? t("tasks.detail.attachments.adding") : t("tasks.detail.attachments.add")}</AppText>
-      </Pressable>
-
-      {localError !== null ? (
-        <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
-          {t(localError)}
-        </AppText>
-      ) : null}
-
       {query.status === "pending" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
           <ActivityIndicator color={theme.colors.accent} />
@@ -112,33 +132,81 @@ export function TaskAttachments({ taskId }: { readonly taskId: string }) {
         </View>
       ) : null}
 
-      {query.status === "success" && items.length === 0 ? (
+      {!isWeb && query.status === "success" && items.length === 0 ? (
         <AppText tone="muted">{t("tasks.detail.attachments.empty")}</AppText>
       ) : null}
 
-      {items.map((attachment) => (
-        <View
-          key={attachment.id}
-          style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}
-        >
-          <View style={{ flex: 1 }}>
-            <AppText>{attachment.fileName}</AppText>
-            <AppText tone="muted">{formatSize(attachment.sizeBytes)}</AppText>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t("tasks.detail.attachments.remove")}: ${attachment.fileName}`}
-            accessibilityState={{ disabled: remove.isPending }}
-            disabled={remove.isPending}
-            onPress={() => remove.mutate(attachment.id)}
-            style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
-          >
-            <AppText style={{ color: theme.colors.state.danger }}>
-              {t("tasks.detail.attachments.remove")}
-            </AppText>
-          </Pressable>
-        </View>
-      ))}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {items.map((attachment) => {
+          const pdf = isPdf(attachment.mimeType, attachment.fileName);
+          return (
+            <View
+              key={attachment.id}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                width: isWeb ? 210 : "100%",
+                padding: isWeb ? 12 : 0,
+                borderRadius: 14,
+                borderWidth: isWeb ? theme.border.width : 0,
+                borderColor: colors.fieldBorder,
+                backgroundColor: isWeb ? theme.colors.bg.surface : "transparent",
+              }}
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: pdf ? colors.roseSoft : colors.violetSoft,
+                }}
+              >
+                <FileText size={17} color={pdf ? colors.red : colors.violet} strokeWidth={2} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText numberOfLines={1} style={{ fontSize: 12.5, fontWeight: "600" }}>
+                  {attachment.fileName}
+                </AppText>
+                <AppText tone="muted" style={{ fontSize: 11 }}>
+                  {mimeLabel(attachment.mimeType, attachment.fileName)} ·{" "}
+                  {formatSize(attachment.sizeBytes)}
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t("tasks.detail.attachments.remove")}: ${attachment.fileName}`}
+                accessibilityState={{ disabled: remove.isPending }}
+                disabled={remove.isPending}
+                onPress={() => remove.mutate(attachment.id)}
+                style={{
+                  minHeight: 32,
+                  minWidth: 32,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {isWeb ? (
+                  <X size={15} color={theme.colors.text.muted} strokeWidth={2} />
+                ) : (
+                  <AppText style={{ color: theme.colors.state.danger }}>
+                    {t("tasks.detail.attachments.remove")}
+                  </AppText>
+                )}
+              </Pressable>
+            </View>
+          );
+        })}
+        {query.status === "success" ? addButton : null}
+      </View>
+
+      {localError !== null ? (
+        <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+          {t(localError)}
+        </AppText>
+      ) : null}
 
       {remove.isError ? (
         <AppText tone="muted" style={{ color: theme.colors.state.danger }}>

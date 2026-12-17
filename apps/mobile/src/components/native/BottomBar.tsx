@@ -25,14 +25,14 @@ type Tab = {
 const TABS: readonly Tab[] = [
   { href: "/views/today", labelKey: "views.nav.today", icon: CalendarCheck },
   { href: "/projects", labelKey: "projects.title", icon: FolderKanban },
-  { href: "/", labelKey: "tasks.title", icon: ListTodo },
+  { href: "/", labelKey: "views.nav.tasks", icon: ListTodo },
   { href: "/tags", labelKey: "tags.title", icon: Tags },
-  { href: "/settings", labelKey: "settings.title", icon: Settings2 },
+  { href: "/settings", labelKey: "views.nav.settings", icon: Settings2 },
 ];
 
 // Une fiche détaillée (`/projects/:id`, `/tasks/:id`) doit garder son onglet
 // parent actif ; `/` ne se compare pas par préfixe, sinon il serait actif
-// partout. Une tâche ouverte appartient à « Mes tâches ».
+// partout. Une tâche ouverte appartient à « Tâches ».
 function isActiveTab(pathname: string, href: Tab["href"]): boolean {
   if (href === "/") {
     return pathname === "/" || pathname.startsWith("/tasks/");
@@ -63,9 +63,9 @@ export function BottomBar() {
         style={{
           flexDirection: "row",
           alignItems: "stretch",
-          gap: theme.spacing.xs,
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: theme.spacing.sm,
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 8,
         }}
       >
         {TABS.map((tab) => {
@@ -86,19 +86,20 @@ export function BottomBar() {
                 minHeight: 52,
                 alignItems: "center",
                 justifyContent: "center",
-                gap: theme.spacing.xs,
-                paddingVertical: theme.spacing.xs,
-                borderRadius: theme.radii.md,
+                gap: 4,
+                paddingVertical: 6,
+                borderRadius: 12,
+                backgroundColor: isActive ? theme.colors.bg.purple : "transparent",
                 // Retour tactile : sans lui, un appui sur un onglet ne se voit pas.
                 opacity: pressed ? 0.7 : 1,
               })}
             >
-              <tab.icon size={22} color={color} strokeWidth={isActive ? 2.4 : 1.9} />
+              <tab.icon size={21} color={color} strokeWidth={isActive ? 2.3 : 1.9} />
               <AppText
                 numberOfLines={1}
                 style={{
-                  fontSize: theme.typography.xs.size,
-                  lineHeight: theme.typography.xs.lineHeight,
+                  fontSize: 11,
+                  lineHeight: 14,
                   fontWeight: isActive ? "700" : "500",
                   color,
                 }}

@@ -4,8 +4,11 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, View } from "react-native";
-import { ArrowLeft, ArrowRight } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Check, Clock } from "lucide-react-native";
+import { PageHeader, Panel, PriorityTag, SoftTag, Tabs } from "../../../components/web/web-kit";
+import { TaskDetailOverlay } from "../../tasks";
 import { useProjects } from "../../projects/api/use-projects";
+import { useTags } from "../../tags/api/use-tags";
 import { formatDueDate } from "../../tasks/utils/format-due-date";
 import { useKanban, useMoveCard } from "../api/use-views";
 import { ViewEmpty, ViewError, ViewLoading } from "./ViewStates";
@@ -18,17 +21,20 @@ export function KanbanScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const projectsQuery = useProjects();
+  const tagsQuery = useTags();
   const [chosenProjectId, setChosenProjectId] = useState<string | null>(null);
   const moveCard = useMoveCard();
   const isWeb = Platform.OS === "web";
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const projects = (projectsQuery.data ?? []).filter((project) => project.archivedAt === null);
   const projectId = chosenProjectId ?? projects[0]?.id ?? null;
   const kanbanQuery = useKanban(projectId);
   const data = kanbanQuery.status === "success" ? kanbanQuery.data : undefined;
+  const tagById = new Map((tagsQuery.data ?? []).map((tag) => [tag.id, tag]));
 
   function openTask(card: ViewCard): void {
-    router.push({ pathname: "/tasks/[id]", params: { id: card.task.id } });
+    setOpenTaskId(card.task.id);
   }
 
   function move(card: ViewCard, direction: -1 | 1): void {
@@ -55,7 +61,10 @@ export function KanbanScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: project.id === projectId }}
               accessibilityLabel={t("views.kanban.project", { name: project.name })}
-              onPress={() => setChosenProjectId(project.id)}
+              onPress={() => {
+                setChosenProjectId(project.id);
+                setOpenTaskId(null);
+              }}
               style={{
                 minHeight: 44,
                 paddingHorizontal: theme.spacing.lg,
@@ -85,9 +94,24 @@ export function KanbanScreen() {
 
   function renderCard(card: ViewCard) {
     const index = KANBAN_STATUSES.indexOf(card.task.status as KanbanStatus);
+    const isDone = card.task.status === "DONE";
+    const percent =
+      card.task.status === "DONE"
+        ? 100
+        : card.task.status === "IN_PROGRESS"
+          ? card.subtaskCount === 0
+            ? 50
+            : Math.round((card.subtaskDoneCount / card.subtaskCount) * 100)
+          : card.subtaskCount === 0
+            ? 0
+            : Math.round((card.subtaskDoneCount / card.subtaskCount) * 50);
+    const tags = card.task.tagIds
+      .map((id) => tagById.get(id))
+      .filter((tag): tag is NonNullable<typeof tag> => tag !== undefined);
+    const dueLabel =
+      card.task.dueDate === undefined ? null : formatDueDate(card.task.dueDate, i18n.language);
     const meta = [
-      t(`tasks.priority.${card.task.priority}`),
-      card.task.dueDate === undefined ? null : formatDueDate(card.task.dueDate, i18n.language),
+      dueLabel,
       card.task.tagIds.length === 0
         ? null
         : t("views.kanban.tags", { count: card.task.tagIds.length }),
@@ -114,15 +138,66 @@ export function KanbanScreen() {
             : theme.elevation.sm.shadow),
         }}
       >
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {card.task.priority === "NONE" ? null : (
+            <PriorityTag
+              priority={card.task.priority}
+              label={t(`tasks.priority.short.${card.task.priority}`)}
+            />
+          )}
+          {tags.slice(0, 2).map((tag) => (
+            <SoftTag key={tag.id} label={tag.name} />
+          ))}
+          {tags.length > 2 ? (
+            <SoftTag label={t("views.kanban.tags", { count: tags.length })} tone="neutral" />
+          ) : null}
+        </View>
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("views.kanban.open", { title: card.task.title })}
           onPress={() => openTask(card)}
-          style={{ minHeight: 44, justifyContent: "center", gap: 2 }}
+          style={{ gap: 2 }}
         >
-          <AppText>{card.task.title}</AppText>
-          <AppText tone="muted">{meta.join(" · ")}</AppText>
+          <AppText style={{ fontSize: 14, fontWeight: "700" }}>{card.task.title}</AppText>
+          {meta.length === 0 ? null : (
+            <AppText tone="muted" style={{ fontSize: 11.5 }}>
+              {meta.join(" · ")}
+            </AppText>
+          )}
         </Pressable>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: theme.spacing.xs,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {dueLabel ? <Clock size={13} color={theme.colors.text.muted} /> : null}
+            <AppText tone="muted" style={{ fontSize: 11.5 }}>
+              {dueLabel ?? t("views.kanban.noDueDate")}
+            </AppText>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {isDone ? (
+              <Check size={13} color={theme.colors.state.success} strokeWidth={2.5} />
+            ) : (
+              <Clock size={13} color={theme.colors.text.link} />
+            )}
+            <AppText
+              style={{
+                fontSize: 11.5,
+                fontWeight: "600",
+                color: isDone ? theme.colors.state.success : theme.colors.text.link,
+              }}
+            >
+              {t("views.kanban.progressPercent", { percent })}
+            </AppText>
+          </View>
+        </View>
 
         <View style={{ flexDirection: "row", gap: theme.spacing.xs }}>
           {KANBAN_STATUSES[index - 1] === undefined ? null : (
@@ -135,14 +210,16 @@ export function KanbanScreen() {
               disabled={moveCard.isPending}
               onPress={() => move(card, -1)}
               style={{
-                minHeight: 44,
-                minWidth: 44,
+                minHeight: 32,
+                minWidth: 32,
                 alignItems: "center",
                 justifyContent: "center",
+                borderRadius: 8,
+                backgroundColor: theme.colors.bg.canvas,
               }}
             >
               {isWeb ? (
-                <ArrowLeft size={16} color={theme.colors.text.muted} />
+                <ArrowLeft size={14} color={theme.colors.text.muted} />
               ) : (
                 <AppText tone="muted">←</AppText>
               )}
@@ -158,14 +235,16 @@ export function KanbanScreen() {
               disabled={moveCard.isPending}
               onPress={() => move(card, 1)}
               style={{
-                minHeight: 44,
-                minWidth: 44,
+                minHeight: 32,
+                minWidth: 32,
                 alignItems: "center",
                 justifyContent: "center",
+                borderRadius: 8,
+                backgroundColor: theme.colors.bg.canvas,
               }}
             >
               {isWeb ? (
-                <ArrowRight size={16} color={theme.colors.text.muted} />
+                <ArrowRight size={14} color={theme.colors.text.muted} />
               ) : (
                 <AppText tone="muted">→</AppText>
               )}
@@ -222,15 +301,15 @@ export function KanbanScreen() {
 
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
+        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
           {data.columns.map((column) => (
             <View
               key={column.status}
               style={{
                 width: isWeb ? 320 : 260,
-                gap: theme.spacing.sm,
-                padding: theme.spacing.sm,
-                borderRadius: theme.radii.lg,
+                gap: 10,
+                padding: 14,
+                borderRadius: 18,
                 borderWidth: theme.border.width,
                 borderColor: theme.colors.border,
                 backgroundColor: theme.colors.bg.surfaceAlt,
@@ -238,27 +317,53 @@ export function KanbanScreen() {
             >
               <View
                 style={{
-                  minHeight: 44,
-                  justifyContent: "center",
-                  paddingHorizontal: theme.spacing.xs,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  paddingHorizontal: 2,
+                  paddingBottom: 8,
                   borderBottomWidth: theme.border.width,
                   borderBottomColor: theme.colors.border,
                 }}
               >
-                <AppText tone="title">{t(`tasks.status.${column.status}`)}</AppText>
-                <AppText tone="muted">
-                  {t("views.kanban.columnCount", { count: column.count })}
+                <AppText style={{ fontSize: 13.5, fontWeight: "700" }}>
+                  {t(`tasks.status.${column.status}`)}
                 </AppText>
-                {column.hasMore ? (
-                  <AppText tone="muted">
-                    {t("views.truncated", {
-                      shown: column.tasks.length,
-                      total: column.count,
-                    })}
+                <View
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 2,
+                    borderRadius: 999,
+                    backgroundColor: theme.colors.bg.canvas,
+                  }}
+                >
+                  <AppText tone="muted" style={{ fontSize: 11, fontWeight: "600" }}>
+                    {column.count}
                   </AppText>
-                ) : null}
+                </View>
               </View>
+              {column.hasMore ? (
+                <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                  {t("views.truncated", {
+                    shown: column.tasks.length,
+                    total: column.count,
+                  })}
+                </AppText>
+              ) : null}
               {column.tasks.map(renderCard)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("views.kanban.addToColumn", {
+                  status: t(`tasks.status.${column.status}`),
+                })}
+                onPress={() => router.push({ pathname: "/tasks", params: { projectId: data.projectId } })}
+                style={{ paddingVertical: 8, alignItems: "center" }}
+              >
+                <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
+                  {t("views.kanban.addTask")}
+                </AppText>
+              </Pressable>
             </View>
           ))}
         </View>
@@ -268,21 +373,29 @@ export function KanbanScreen() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, gap: theme.spacing.md }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="display">{t("views.kanban.title")}</AppText>
-          <AppText tone="muted">
-            {data === undefined ? t("views.kanban.hint") : data.projectName}
-          </AppText>
-        </View>
-        {renderProjects()}
+      <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 16 }}>
+        <PageHeader
+          title={t("views.kanban.title")}
+          subtitle={t("views.kanban.subtitle")}
+        />
+        <Tabs
+          items={[
+            { key: "list", label: t("web.tabs.list"), active: false, onPress: () => router.push("/tasks") },
+            { key: "board", label: t("web.tabs.board"), active: true, onPress: () => undefined },
+            { key: "calendar", label: t("web.tabs.calendar"), active: false, onPress: () => router.push("/views/calendar") },
+          ]}
+        />
+        <Panel padded={false} style={{ padding: 14 }}>
+          {renderProjects()}
+        </Panel>
         {moveCard.isError ? (
-          <AppText tone="muted" style={{ color: theme.colors.state.danger }}>
+          <AppText style={{ color: theme.colors.state.danger }}>
             {t("views.kanban.moveError")}
           </AppText>
         ) : null}
         {renderBody()}
       </View>
+      <TaskDetailOverlay taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
     </Screen>
   );
 }
