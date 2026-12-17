@@ -5,41 +5,70 @@
 
 export type ThemeMode = "light" | "dark";
 
-// Palette principale extraite de l'image.
+// Palette principale : violet électrique, encre profonde, brume claire. Le
+// rouge reste la marque et la couleur d'alerte, jamais l'accent d'action.
 export const colors = {
-  navy: "#2B2F42",
-  slate: "#8D9AAF",
-  mist: "#f7f8fa",
+  navy: "#141A2E",
+  slate: "#5F6B82",
+  mist: "#F5F6FA",
   red: "#ED2448",
   redDeep: "#D70535",
-  // Variante assombrie pour le bouton primaire du thème sombre : le rouge
-  // vif au texte blanc ne tient pas AA (4,25:1), celle-ci atteint 5,05:1.
+  // Variante assombrie pour le bouton primaire du thème sombre : le rouge vif
+  // au texte blanc ne tient pas AA (4,25:1), celle-ci atteint 5,05:1.
   redDark: "#D81B42",
 
   // Variations complémentaires
-  redSoft: "#FCE7EC",
-  redNight: "#4A202D",
+  redSoft: "#FDE7EC",
+  redNight: "#3A2029",
 
-  ink: "#2B2F42",
-  slateText: "#596579",
-  slateMuted: "#8D9AAF",
+  // Accent d'action : violet. `violet` porte le texte blanc à 5,36:1.
+  violet: "#6C4AF0",
+  violetDeep: "#5433D6",
+  violetSoft: "#EEEAFE",
+  violetNight: "#241E3F",
+
+  ink: "#141A2E",
+  slateText: "#5F6B82",
+  slateMuted: "#8A94A8",
 
   white: "#FFFFFF",
-  night: "#1c1d1f",
-  nightSoft: "#0e0f10",
-  nightRaised: "#202227",
-  mistDeep: "#EEF1F7",
+  night: "#17171F",
+  nightSoft: "#101014",
+  nightRaised: "#20222B",
+  mistDeep: "#F1F2F7",
 
   danger: "#D70535",
-  dangerSoft: "#FF718D",
+  dangerSoft: "#FF8B9E",
 
   success: "#15803D",
-  successSoft: "#4ADE80",
+  successSoft: "#6EE7A8",
 
   warning: "#B45309",
-  warningSoft: "#FBBF24",
+  warningSoft: "#F5C06B",
 
-  urgentSoft: "#FF718D",
+  // Pastille du logo (point ambre) et fonds de badges de priorité.
+  amber: "#F5A623",
+  roseSoft: "#FCE7EC",
+  roseInk: "#D6336C",
+  amberSoft: "#FBF0D9",
+  amberInk: "#B7791F",
+  greenSoft: "#DDF5E8",
+  greenInk: "#2E8B61",
+  cyanSoft: "#DDF3F7",
+  cyanInk: "#2F7F95",
+
+  // Surfaces du design web : champ, case à cocher, panneau violet de connexion.
+  fieldBorder: "#E4E7EF",
+  checkboxBorder: "#C9CEDB",
+  violetPanel: "#4D3AD9",
+  whiteSoft: "rgba(255, 255, 255, 0.78)",
+  whiteMuted: "rgba(255, 255, 255, 0.85)",
+  whiteTrack: "rgba(255, 255, 255, 0.28)",
+  whiteOnViolet: "rgba(255, 255, 255, 0.72)",
+
+  urgentSoft: "#FF8B9E",
+  // Voile derrière un panneau flottant web (détail de tâche sur le Kanban).
+  scrim: "rgba(20, 26, 46, 0.32)",
 } as const;
 
 // RF-10 : les douze couleurs de projet sont des tokens fermés. Chaque teinte
@@ -97,17 +126,17 @@ export const palettes: Readonly<Record<ThemeMode, Palette>> = {
       canvas: colors.mist,
       surface: colors.white,
       surfaceAlt: colors.mistDeep,
-      purple: colors.redSoft,
+      purple: colors.violetSoft,
     },
     text: {
       primary: colors.navy,
       muted: colors.slateText,
       onAccent: colors.white,
-      link: colors.redDeep,
-      purple: colors.redDeep,
+      link: "#5A3BE0",
+      purple: colors.violet,
       white: colors.white,
     },
-    accent: colors.redDeep,
+    accent: colors.violet,
     accentAlt: colors.slate,
     state: {
       success: colors.success,
@@ -117,25 +146,25 @@ export const palettes: Readonly<Record<ThemeMode, Palette>> = {
     priority: {
       urgent: colors.danger,
     },
-    border: "rgba(43, 47, 66, 0.12)",
+    border: "rgba(20, 26, 46, 0.08)",
   },
 
   dark: {
     bg: {
-      canvas: colors.night,
-      surface: colors.nightSoft,
+      canvas: "#14141A",
+      surface: "#1B1B23",
       surfaceAlt: colors.nightRaised,
-      purple: colors.redNight,
+      purple: colors.violetNight,
     },
     text: {
-      primary: "#F5F6FA",
-      muted: "#B5BECC",
+      primary: "#F3F4F8",
+      muted: "#A8B0C0",
       onAccent: colors.white,
-      link: "#FF718D",
-      purple: "#FF8FA5",
+      link: "#B3A5FF",
+      purple: "#C9BEFF",
       white: colors.white,
     },
-    accent: colors.redDark,
+    accent: colors.violet,
     accentAlt: colors.slate,
     state: {
       success: colors.successSoft,
@@ -145,7 +174,7 @@ export const palettes: Readonly<Record<ThemeMode, Palette>> = {
     priority: {
       urgent: colors.urgentSoft,
     },
-    border: "rgba(255, 255, 255, 0.10)",
+    border: "rgba(255, 255, 255, 0.09)",
   },
 };
 

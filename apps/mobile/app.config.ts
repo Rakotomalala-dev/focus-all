@@ -21,7 +21,7 @@ const config: ExpoConfig = {
     package: "app.focus.mobile",
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon.png",
-      backgroundColor: "#DB0F43",
+      backgroundColor: "#5B5BD6",
     },
   },
 
