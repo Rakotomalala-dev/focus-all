@@ -4,13 +4,52 @@ import { reactNative } from "vitest-native";
 
 export default defineConfig({
   resolve: {
-    alias: {
+    alias: [
       // Les composants Fabric de `react-native-svg` ne sont pas couverts par
       // le mock de frontière de vitest-native.
-      "react-native-svg": fileURLToPath(
-        new URL("./test/react-native-svg.tsx", import.meta.url),
-      ),
-    },
+      {
+        find: "react-native-svg",
+        replacement: fileURLToPath(
+          new URL("./test/react-native-svg.tsx", import.meta.url),
+        ),
+      },
+      // La racine `expo` charge le runtime natif d'hiver ; seul
+      // `isRunningInExpoGo` est importé par les sources testées.
+      {
+        find: /^expo$/,
+        replacement: fileURLToPath(
+          new URL("./test/expo.ts", import.meta.url),
+        ),
+      },
+      // `expo-notifications` charge `expo-modules-core`, qui exige le runtime
+      // natif Expo absent en Node.
+      {
+        find: /^expo-notifications$/,
+        replacement: fileURLToPath(
+          new URL("./test/expo-notifications.ts", import.meta.url),
+        ),
+      },
+      // Paquets natifs Expo sans équivalent Node : doublures minimales pour que
+      // les écrans qui les importent (pièces jointes, miroir SQLite) se chargent.
+      {
+        find: /^expo-document-picker$/,
+        replacement: fileURLToPath(
+          new URL("./test/expo-document-picker.ts", import.meta.url),
+        ),
+      },
+      {
+        find: /^expo-file-system$/,
+        replacement: fileURLToPath(
+          new URL("./test/expo-file-system.ts", import.meta.url),
+        ),
+      },
+      {
+        find: /^expo-sqlite$/,
+        replacement: fileURLToPath(
+          new URL("./test/expo-sqlite.ts", import.meta.url),
+        ),
+      },
+    ],
   },
   // Le plugin transforme les sources Flow de React Native, mocke la frontière
   // native et branche RNTL ; il configure aussi le runtime JSX.
