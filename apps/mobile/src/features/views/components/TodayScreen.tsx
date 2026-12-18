@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
-import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Plus, Star } from "lucide-react-native";
 import { useSessionStore } from "../../../data/auth/session-store";
 import {
   ActionPill,
@@ -440,7 +440,9 @@ export function TodayScreen() {
                 {t("views.today.todoTitle")}
               </AppText>
               <ActionPill
-                label={`${t("views.today.seeAll")} →`}
+                label={t("views.today.seeAll")}
+                icon={ArrowRight}
+                iconPosition="end"
                 tone="link"
                 onPress={() => router.push("/views/upcoming")}
               />
@@ -462,7 +464,8 @@ export function TodayScreen() {
 
             <View style={{ marginTop: 12 }}>
               <ActionPill
-                label={`+ ${t("views.today.addTask")}`}
+                label={t("views.today.addTask")}
+                icon={Plus}
                 tone="link"
                 onPress={() => router.push("/")}
               />
@@ -492,7 +495,9 @@ export function TodayScreen() {
               </AppText>
               <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
                 <ActionPill
-                  label={`${t("views.today.startSession")} →`}
+                  label={t("views.today.startSession")}
+                  icon={ArrowRight}
+                  iconPosition="end"
                   tone="soft"
                   onPress={() => router.push("/focus")}
                 />

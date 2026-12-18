@@ -2,7 +2,7 @@ import { passwordSchema } from "@focus/contracts";
 import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
-import { Check, Lock } from "lucide-react-native";
+import { ArrowLeft, Check, Lock } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -184,8 +184,9 @@ export function ResetPasswordScreen({ token }: ResetPasswordScreenProps) {
           accessibilityRole="button"
           accessibilityLabel={t("auth.backToLogin")}
           onPress={backToLogin}
-          style={{ alignSelf: "center" }}
+          style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6 }}
         >
+          <ArrowLeft size={13} color={colors.violet} strokeWidth={2} />
           <AppText
             style={{
               fontSize: 12.5,

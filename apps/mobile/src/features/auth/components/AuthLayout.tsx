@@ -1,6 +1,6 @@
 import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
-import { Check, type LucideIcon } from "lucide-react-native";
+import { Check, Eye, EyeOff, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -375,9 +375,11 @@ export function AuthField({
             onPress={onToggleReveal}
             hitSlop={8}
           >
-            <AppText style={{ fontSize: 12.5, fontWeight: "600", color: colors.violet }}>
-              {t(revealed === true ? "auth.fields.hide" : "auth.fields.show")}
-            </AppText>
+            {revealed === true ? (
+              <EyeOff size={17} color={colors.violet} strokeWidth={2} />
+            ) : (
+              <Eye size={17} color={colors.violet} strokeWidth={2} />
+            )}
           </Pressable>
         ) : null}
       </View>

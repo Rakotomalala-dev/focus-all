@@ -1,6 +1,6 @@
 import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
-import { Hash } from "lucide-react-native";
+import { Check, Hash, Pencil, Plus, Trash2, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TextInput, View } from "react-native";
@@ -77,7 +77,8 @@ export function TagsScreen() {
           subtitle={t(isMobileLayout ? "tags.mobileSubtitle" : "tags.hint")}
           right={
             <ActionPill
-              label={`+ ${t("tags.new")}`}
+              label={t("tags.new")}
+              icon={Plus}
               onPress={() => {
                 setIsCreating(true);
                 setEditingId(null);
@@ -139,7 +140,10 @@ export function TagsScreen() {
                 </View>
                 <ActionPill label={t("tags.create")} tone="primary" onPress={createTagFromInput} />
                 <ActionPill
-                  label={t("tags.cancel")}
+                  label=""
+                  icon={X}
+                  iconOnly
+                  accessibilityLabel={t("tags.cancel")}
                   onPress={() => {
                     setIsCreating(false);
                     setNewName("");
@@ -183,7 +187,10 @@ export function TagsScreen() {
                       }}
                     />
                     <ActionPill
-                      label={t("tags.save")}
+                      label=""
+                      icon={Check}
+                      iconOnly
+                      accessibilityLabel={t("tags.save")}
                       tone="link"
                       onPress={() => {
                         updateTag.mutate(
@@ -198,11 +205,9 @@ export function TagsScreen() {
                       }}
                     />
                     <ActionPill
-                      label={
-                        confirmDeleteId === tag.id
-                          ? t("tags.confirmAction")
-                          : t("tags.deleteAction")
-                      }
+                      label=""
+                      icon={confirmDeleteId === tag.id ? Check : Trash2}
+                      iconOnly
                       accessibilityLabel={
                         confirmDeleteId === tag.id
                           ? t("tags.confirmDelete", { name: tag.name })
@@ -223,7 +228,10 @@ export function TagsScreen() {
                       }}
                     />
                     <ActionPill
-                      label={t("tags.cancel")}
+                      label=""
+                      icon={X}
+                      iconOnly
+                      accessibilityLabel={t("tags.cancel")}
                       tone="link"
                       onPress={() => {
                         setEditingId(null);
@@ -245,7 +253,9 @@ export function TagsScreen() {
                       </AppText>
                     </View>
                     <ActionPill
-                      label={t("tags.editAction")}
+                      label=""
+                      icon={Pencil}
+                      iconOnly
                       accessibilityLabel={t("tags.edit", { name: tag.name })}
                       tone="link"
                       onPress={() => {

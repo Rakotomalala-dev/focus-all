@@ -4,6 +4,7 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import { ArrowLeftRight, ChevronDown, X } from "lucide-react-native";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel, PriorityTag } from "../../../components/web/web-kit";
 import { formatDueDate, TaskDetailOverlay, useTasks, useUpdateTask } from "../../tasks";
@@ -98,7 +99,9 @@ export function EisenhowerScreen() {
             <PriorityTag priority={task.priority} label={t(`tasks.priority.${task.priority}`)} />
           )}
           <ActionPill
-            label={isSelected ? "×" : "⇄"}
+            label=""
+            icon={isSelected ? X : ArrowLeftRight}
+            iconOnly
             accessibilityLabel={t("views.eisenhower.move", { title: task.title })}
             tone="link"
             onPress={() => {
@@ -210,7 +213,12 @@ export function EisenhowerScreen() {
           title={t("views.eisenhower.title")}
           subtitle={t("views.eisenhower.hint")}
           right={isWeb ? (
-            <ActionPill label={`${t("views.eisenhower.allProjects")} ⌄`} onPress={() => undefined} />
+            <ActionPill
+              label={t("views.eisenhower.allProjects")}
+              icon={ChevronDown}
+              iconPosition="end"
+              onPress={() => undefined}
+            />
           ) : undefined}
         />
         {updateTask.isError ? (

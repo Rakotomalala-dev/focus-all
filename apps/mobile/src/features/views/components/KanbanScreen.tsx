@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, View } from "react-native";
-import { ArrowLeft, ArrowRight, Check, Clock } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Check, Clock, Plus } from "lucide-react-native";
 import { PageHeader, Panel, PriorityTag, SoftTag, Tabs } from "../../../components/web/web-kit";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { TaskDetailOverlay } from "../../tasks";
@@ -118,11 +118,7 @@ export function KanbanScreen() {
             onPress={() => move(card, -1)}
             style={buttonStyle}
           >
-            {isWeb ? (
-              <ArrowLeft size={14} color={theme.colors.text.muted} />
-            ) : (
-              <AppText tone="muted">←</AppText>
-            )}
+            <ArrowLeft size={14} color={theme.colors.text.muted} />
           </Pressable>
         )}
         {next === undefined ? null : (
@@ -136,11 +132,7 @@ export function KanbanScreen() {
             onPress={() => move(card, 1)}
             style={buttonStyle}
           >
-            {isWeb ? (
-              <ArrowRight size={14} color={theme.colors.text.muted} />
-            ) : (
-              <AppText tone="muted">→</AppText>
-            )}
+            <ArrowRight size={14} color={theme.colors.text.muted} />
           </Pressable>
         )}
       </>
@@ -416,14 +408,17 @@ export function KanbanScreen() {
           onPress={() => router.push({ pathname: "/tasks", params: { projectId: data.projectId } })}
           style={{
             minHeight: 44,
+            flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
+            gap: 6,
             borderRadius: 14,
             borderWidth: 1,
             borderStyle: "dashed",
             borderColor: theme.colors.border,
           }}
         >
+          <Plus size={14} color={theme.colors.text.muted} />
           <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
             {t("views.kanban.addTask")}
           </AppText>
@@ -539,8 +534,15 @@ export function KanbanScreen() {
                   status: t(`tasks.status.${column.status}`),
                 })}
                 onPress={() => router.push({ pathname: "/tasks", params: { projectId: data.projectId } })}
-                style={{ paddingVertical: 8, alignItems: "center" }}
+                style={{
+                  paddingVertical: 8,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                }}
               >
+                <Plus size={14} color={theme.colors.text.muted} />
                 <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
                   {t("views.kanban.addTask")}
                 </AppText>

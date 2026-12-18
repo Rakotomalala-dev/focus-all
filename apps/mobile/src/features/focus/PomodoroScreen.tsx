@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
-import { Play } from "lucide-react-native";
+import { ArrowLeftRight, ArrowRight, Play } from "lucide-react-native";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useTasks } from "../tasks";
 import { useFocusSessionsList } from "./api/use-focus-sessions";
@@ -410,7 +410,9 @@ export function PomodoroScreen() {
             <View style={{ alignSelf: "flex-start" }}>
               <ActionPill
                 tone="link"
-                label={`${t("focus.seeSessions")} →`}
+                label={t("focus.seeSessions")}
+                icon={ArrowRight}
+                iconPosition="end"
                 onPress={() => router.push("/stats")}
               />
             </View>
@@ -604,7 +606,10 @@ export function PomodoroScreen() {
                   </View>
                   <ActionPill
                     tone="link"
-                    label={t("focus.changeTask")}
+                    label=""
+                    icon={ArrowLeftRight}
+                    iconOnly
+                    accessibilityLabel={t("focus.changeTask")}
                     onPress={() => setSelectedTaskId(null)}
                   />
                 </View>
@@ -628,7 +633,9 @@ export function PomodoroScreen() {
               <View style={{ alignSelf: "flex-start" }}>
                 <ActionPill
                   tone="link"
-                  label={`${t("focus.seeSessions")} →`}
+                  label={t("focus.seeSessions")}
+                  icon={ArrowRight}
+                  iconPosition="end"
                   onPress={() => router.push("/stats")}
                 />
               </View>

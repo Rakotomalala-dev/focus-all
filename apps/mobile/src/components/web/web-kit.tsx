@@ -164,6 +164,8 @@ export function ActionPill({
   label,
   onPress,
   icon: Icon,
+  iconOnly = false,
+  iconPosition = "start",
   tone = "outline",
   accessibilityLabel,
   selected,
@@ -173,6 +175,8 @@ export function ActionPill({
   readonly label: string;
   readonly onPress: () => void;
   readonly icon?: LucideIcon;
+  readonly iconOnly?: boolean;
+  readonly iconPosition?: "start" | "end";
   readonly tone?: ActionTone;
   readonly accessibilityLabel?: string;
   readonly selected?: boolean;
@@ -201,11 +205,12 @@ export function ActionPill({
       onPress={onPress}
       style={({ hovered, pressed }) => ({
         minHeight: isLink ? 32 : 38,
+        minWidth: iconOnly ? (isLink ? 32 : 38) : undefined,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        paddingHorizontal: isLink ? 2 : 14,
+        paddingHorizontal: iconOnly ? 0 : isLink ? 2 : 14,
         borderRadius: 999,
         borderWidth: isLink ? 0 : theme.border.width,
         borderColor: selected === true ? theme.colors.accent : theme.colors.border,
@@ -221,10 +226,19 @@ export function ActionPill({
         opacity: disabled === true ? 0.55 : 1,
       })}
     >
-      {Icon === undefined ? null : <Icon size={15} color={ink} strokeWidth={2} />}
-      <AppText style={{ fontSize: 12.5, fontWeight: "600", color: ink }}>
-        {label}
-      </AppText>
+      {iconOnly ? (
+        Icon === undefined ? null : <Icon size={15} color={ink} strokeWidth={2} />
+      ) : (
+        <>
+          {Icon === undefined || iconPosition === "end" ? null : (
+            <Icon size={15} color={ink} strokeWidth={2} />
+          )}
+          <AppText style={{ fontSize: 12.5, fontWeight: "600", color: ink }}>{label}</AppText>
+          {Icon === undefined || iconPosition !== "end" ? null : (
+            <Icon size={15} color={ink} strokeWidth={2} />
+          )}
+        </>
+      )}
     </Pressable>
   );
 }

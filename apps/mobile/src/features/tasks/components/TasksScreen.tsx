@@ -424,11 +424,7 @@ export function TasksScreen() {
                           alignItems: "center",
                         }}
                       >
-                        {isWeb ? (
-                          <ArrowUp size={16} color={theme.colors.text.muted} />
-                        ) : (
-                          <AppText>↑</AppText>
-                        )}
+                        <ArrowUp size={16} color={theme.colors.text.muted} />
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
@@ -441,11 +437,7 @@ export function TasksScreen() {
                           alignItems: "center",
                         }}
                       >
-                        {isWeb ? (
-                          <ArrowDown size={16} color={theme.colors.text.muted} />
-                        ) : (
-                          <AppText>↓</AppText>
-                        )}
+                        <ArrowDown size={16} color={theme.colors.text.muted} />
                       </Pressable>
                     </View>
                   ) : null}

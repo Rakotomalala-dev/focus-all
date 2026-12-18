@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { Check, Minus, Plus } from "lucide-react-native";
 import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel } from "../../components/web/web-kit";
 import { appErrorMessageKey } from "../../data/http/app-error";
@@ -154,14 +155,18 @@ export function HabitsScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <AppText tone="muted">{t("habits.form.targetLabel")}</AppText>
                 <ActionPill
-                  label="−"
+                  label=""
+                  icon={Minus}
+                  iconOnly
                   accessibilityLabel={t("habits.form.targetDecrease")}
                   disabled={targetCount <= 1}
                   onPress={() => setTargetCount((value) => Math.max(1, value - 1))}
                 />
                 <AppText style={{ fontWeight: "700" }}>{String(targetCount)}</AppText>
                 <ActionPill
-                  label="+"
+                  label=""
+                  icon={Plus}
+                  iconOnly
                   accessibilityLabel={t("habits.form.targetIncrease")}
                   disabled={targetCount >= 7}
                   onPress={() => setTargetCount((value) => Math.min(7, value + 1))}
@@ -190,7 +195,8 @@ export function HabitsScreen() {
             subtitle={t("habits.subtitle")}
             right={
               <ActionPill
-                label={`+ ${t("habits.new")}`}
+                label={t("habits.new")}
+                icon={Plus}
                 selected={showForm}
                 onPress={() => setShowForm((value) => !value)}
               />
@@ -289,7 +295,8 @@ export function HabitsScreen() {
           subtitle={t("habits.hint")}
           right={
             <ActionPill
-              label={`+ ${t("habits.new")}`}
+              label={t("habits.new")}
+              icon={Plus}
               selected={showForm}
               onPress={() => setShowForm((value) => !value)}
             />
@@ -384,13 +391,7 @@ export function HabitsScreen() {
                               backgroundColor: done ? colors.violetSoft : "transparent",
                             }}
                           >
-                            {done ? (
-                              <AppText
-                                style={{ fontSize: 10, fontWeight: "800", color: colors.violet }}
-                              >
-                                ✓
-                              </AppText>
-                            ) : null}
+                            {done ? <Check size={12} color={colors.violet} strokeWidth={3} /> : null}
                           </View>
                         );
                       })}

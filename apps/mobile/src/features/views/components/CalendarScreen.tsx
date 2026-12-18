@@ -2,7 +2,7 @@ import type { CalendarMode, ViewCard } from "@focus/contracts";
 import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
-import { Check } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
@@ -520,7 +520,7 @@ export function CalendarScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <NavButton
                 label={t("views.calendar.previous")}
-                icon="‹"
+                icon={ChevronLeft}
                 onPress={() =>
                   setAnchor(
                     mode === "MONTH" ? shiftMonth(anchor, -1) : shiftDays(anchor, -WEEK_LENGTH),
@@ -536,7 +536,7 @@ export function CalendarScreen() {
               />
               <NavButton
                 label={t("views.calendar.next")}
-                icon="›"
+                icon={ChevronRight}
                 onPress={() =>
                   setAnchor(
                     mode === "MONTH" ? shiftMonth(anchor, 1) : shiftDays(anchor, WEEK_LENGTH),
@@ -589,7 +589,7 @@ function NavButton({
   readonly label: string;
   readonly onPress: () => void;
   readonly selected?: boolean;
-  readonly icon?: string;
+  readonly icon?: LucideIcon;
 }) {
   const theme = useFocusTheme();
   return (
@@ -599,9 +599,9 @@ function NavButton({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        minHeight: 32,
-        minWidth: icon === undefined ? 0 : 30,
-        paddingHorizontal: icon === undefined ? 12 : 8,
+        minHeight: icon === undefined ? 32 : 44,
+        minWidth: icon === undefined ? 0 : 44,
+        paddingHorizontal: icon === undefined ? 12 : 0,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 8,
@@ -609,15 +609,22 @@ function NavButton({
           selected === true ? theme.colors.bg.purple : "transparent",
       }}
     >
-      <AppText
-        style={
-          selected === true
-            ? { color: theme.colors.text.link, fontWeight: "600", fontSize: 12.5 }
-            : { color: theme.colors.text.muted, fontWeight: "500", fontSize: 12.5 }
-        }
-      >
-        {icon ?? label}
-      </AppText>
+      {icon === undefined ? (
+        <AppText
+          style={
+            selected === true
+              ? { color: theme.colors.text.link, fontWeight: "600", fontSize: 12.5 }
+              : { color: theme.colors.text.muted, fontWeight: "500", fontSize: 12.5 }
+          }
+        >
+          {label}
+        </AppText>
+      ) : (
+        (() => {
+          const Icon = icon;
+          return <Icon size={17} color={theme.colors.text.muted} strokeWidth={2} />;
+        })()
+      )}
     </Pressable>
   );
 }

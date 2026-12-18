@@ -15,6 +15,7 @@ import {
   Tabs,
   TagLabel,
 } from "../../../components/web/web-kit";
+import { Pencil } from "lucide-react-native";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -286,7 +287,10 @@ function ProjectEditForm({
           subtitle={t("projects.detail.subtitle", { count: doneTasks, total: totalTasks })}
           right={
             <ActionPill
-              label={t("projects.detail.editProject")}
+              label=""
+              icon={Pencil}
+              iconOnly
+              accessibilityLabel={t("projects.detail.editProject")}
               onPress={() => {
                 void submit();
               }}

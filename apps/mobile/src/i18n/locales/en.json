@@ -53,7 +53,7 @@
       "hint": "The code changes every 30 seconds.",
       "submit": "Verify",
       "invalid": "Invalid code. Try again.",
-      "back": "← Back to sign in"
+      "back": "Back to sign in"
     },
     "forgot": {
       "title": "Forgot password?",
@@ -61,7 +61,7 @@
       "submit": "Send the link",
       "link": "Forgot password?",
       "sent": "If an account exists for this email, a reset link has just been sent.",
-      "back": "← Back to sign in",
+      "back": "Back to sign in",
       "invalidEmail": "Enter a valid email address.",
       "info": "If an account exists for this address, you will receive an email in a few moments.",
       "topPrompt": "Remembered it?",
@@ -107,7 +107,7 @@
         "task3": "Send the quote"
       }
     },
-    "backToLogin": "← Back to sign in",
+    "backToLogin": "Back to sign in",
     "or": "or"
   },
   "settings": {
@@ -1176,7 +1176,7 @@
         "IN_PROGRESS": "In progress",
         "DONE": "Done"
       },
-      "addTask": "+ Add a task",
+      "addTask": "Add a task",
       "noDueDate": "No due date",
       "progressPercent": "{{percent}}%",
       "addToColumn": "Add a task to {{status}}"

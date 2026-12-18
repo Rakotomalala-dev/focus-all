@@ -53,7 +53,7 @@
       "hint": "Le code change toutes les 30 secondes.",
       "submit": "Vérifier",
       "invalid": "Code invalide. Réessayez.",
-      "back": "← Retour à la connexion"
+      "back": "Retour à la connexion"
     },
     "forgot": {
       "title": "Mot de passe oublié ?",
@@ -61,7 +61,7 @@
       "submit": "Envoyer le lien",
       "link": "Mot de passe oublié ?",
       "sent": "Si un compte existe pour cet e-mail, un lien de réinitialisation vient d'être envoyé.",
-      "back": "← Retour à la connexion",
+      "back": "Retour à la connexion",
       "invalidEmail": "Saisissez une adresse e-mail valide.",
       "info": "Si un compte existe pour cette adresse, vous recevrez un e-mail dans quelques instants.",
       "topPrompt": "Vous vous souvenez ?",
@@ -107,7 +107,7 @@
         "task3": "Envoyer le devis"
       }
     },
-    "backToLogin": "← Retour à la connexion",
+    "backToLogin": "Retour à la connexion",
     "or": "ou"
   },
   "settings": {
@@ -1176,7 +1176,7 @@
         "IN_PROGRESS": "En cours",
         "DONE": "Terminées"
       },
-      "addTask": "+ Ajouter une tâche",
+      "addTask": "Ajouter une tâche",
       "noDueDate": "Sans échéance",
       "progressPercent": "{{percent}} %",
       "addToColumn": "Ajouter une tâche à {{status}}"

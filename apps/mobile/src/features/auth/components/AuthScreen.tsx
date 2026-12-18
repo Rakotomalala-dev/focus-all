@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { Pressable, TextInput, View } from "react-native";
 
-import { Check, Lock, Mail, User, type LucideIcon } from "lucide-react-native";
+import { ArrowLeft, Check, Lock, Mail, User, type LucideIcon } from "lucide-react-native";
 
 import {
   AppError,
@@ -627,8 +627,9 @@ export function AuthScreen() {
             }
             switchMode("login");
           }}
-          style={{ alignSelf: "center" }}
+          style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6 }}
         >
+          <ArrowLeft size={13} color={colors.violet} strokeWidth={2} />
           <AppText
             style={{
               fontSize: 12.5,

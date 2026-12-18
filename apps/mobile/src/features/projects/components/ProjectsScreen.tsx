@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
-import { ArrowUpDown, Plus } from "lucide-react-native";
+import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from "lucide-react-native";
 import { ActionPill, Bar, PageHeader, Panel, SoftTag } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useCreateProject, useProjects, useReorderProjects } from "../api/use-projects";
@@ -339,12 +339,16 @@ function WebProjectCard({
         {reorderMode ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             <ActionPill
-              label="↑"
+              label=""
+              icon={ArrowUp}
+              iconOnly
               accessibilityLabel={t("projects.reorder.up", { name: item.name })}
               onPress={() => onMove(index, -1)}
             />
             <ActionPill
-              label="↓"
+              label=""
+              icon={ArrowDown}
+              iconOnly
               accessibilityLabel={t("projects.reorder.down", { name: item.name })}
               onPress={() => onMove(index, 1)}
             />

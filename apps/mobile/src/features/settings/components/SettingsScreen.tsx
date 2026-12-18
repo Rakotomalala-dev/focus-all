@@ -1,5 +1,6 @@
 import type { ThemePreference, TimeFormat, WeekStart } from "@focus/contracts";
 import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
+import { Pencil } from "lucide-react-native";
 import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { useRouter } from "expo-router";
@@ -941,7 +942,14 @@ function SettingRow({ label, value, actionLabel, onAction, children }: SettingRo
           </AppText>
         </View>
         {actionLabel === undefined || onAction === undefined ? null : (
-          <ActionPill tone="link" label={actionLabel} onPress={onAction} />
+          <ActionPill
+            tone="link"
+            label=""
+            icon={Pencil}
+            iconOnly
+            accessibilityLabel={actionLabel}
+            onPress={onAction}
+          />
         )}
       </View>
       {children}
