@@ -4,6 +4,7 @@ import { Hash } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TextInput, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useTasks } from "../../tasks/api/use-tasks";
@@ -12,6 +13,7 @@ import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "../api/use-ta
 export function TagsScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const isMobileLayout = useIsMobileLayout();
   const tagsQuery = useTags();
   const tasksQuery = useTasks({ includeCompleted: true, limit: 100, sort: "MANUAL" });
   const createTag = useCreateTag();
@@ -70,9 +72,9 @@ export function TagsScreen() {
   return (
     <Screen>
       <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
-        <PageHeader
+                <PageHeader
           title={t("tags.title")}
-          subtitle={t("tags.hint")}
+          subtitle={t(isMobileLayout ? "tags.mobileSubtitle" : "tags.hint")}
           right={
             <ActionPill
               label={`+ ${t("tags.new")}`}
@@ -85,8 +87,21 @@ export function TagsScreen() {
           }
         />
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
-          <Panel style={{ flex: 2, minWidth: 320, gap: 12, padding: 20 }}>
+        <View
+          style={{
+            flexDirection: isMobileLayout ? "column" : "row",
+            flexWrap: "wrap",
+            gap: 18,
+            alignItems: isMobileLayout ? "stretch" : "flex-start",
+          }}
+        >
+          <Panel
+            style={
+              isMobileLayout
+                ? { gap: 12, padding: 16, width: "100%" }
+                : { flex: 2, minWidth: 320, gap: 12, padding: 20 }
+            }
+          >
             {isCreating ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View
@@ -224,7 +239,9 @@ export function TagsScreen() {
                         {tag.name}
                       </AppText>
                       <AppText tone="muted" style={{ fontSize: 11.5 }}>
-                        {t("tags.linked", { count: linkedCount(tag.id) })}
+                        {t(isMobileLayout ? "tags.linkedShort" : "tags.linked", {
+                          count: linkedCount(tag.id),
+                        })}
                       </AppText>
                     </View>
                     <ActionPill
@@ -249,25 +266,27 @@ export function TagsScreen() {
             )}
           </Panel>
 
-          <Panel style={{ flex: 1, minWidth: 250, gap: 10, padding: 20 }}>
-            <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
-              {t("tags.sideTitle")}
-            </AppText>
-            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
-              {t("tags.sideBody")}
-            </AppText>
-            <View style={{ alignSelf: "flex-start" }}>
-              <ActionPill
-                label={t("tags.createCard")}
-                tone="soft"
-                onPress={() => {
-                  setIsCreating(true);
-                  setEditingId(null);
-                  setConfirmDeleteId(null);
-                }}
-              />
-            </View>
-          </Panel>
+          {isMobileLayout ? null : (
+            <Panel style={{ flex: 1, minWidth: 250, gap: 10, padding: 20 }}>
+              <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
+                {t("tags.sideTitle")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+                {t("tags.sideBody")}
+              </AppText>
+              <View style={{ alignSelf: "flex-start" }}>
+                <ActionPill
+                  label={t("tags.createCard")}
+                  tone="soft"
+                  onPress={() => {
+                    setIsCreating(true);
+                    setEditingId(null);
+                    setConfirmDeleteId(null);
+                  }}
+                />
+              </View>
+            </Panel>
+          )}
         </View>
       </View>
     </Screen>

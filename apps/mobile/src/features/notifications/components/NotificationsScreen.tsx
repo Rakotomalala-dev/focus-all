@@ -1,7 +1,9 @@
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react-native";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useNotificationCenter, useNotificationCenterActions } from "../api/use-notification-center";
@@ -17,6 +19,7 @@ export function NotificationsScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const isMobileLayout = useIsMobileLayout();
   const query = useNotificationCenter();
   const { markRead, markAllRead } = useNotificationCenterActions();
 
@@ -84,16 +87,28 @@ export function NotificationsScreen() {
         onPress={() => {
           if (isUnread) markRead.mutate(item.id);
         }}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-          minHeight: 60,
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-          borderRadius: 14,
-          backgroundColor: theme.colors.bg.canvas,
-        }}
+        style={
+          isMobileLayout
+            ? {
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                minHeight: 60,
+                paddingVertical: 10,
+                borderBottomWidth: theme.border.width,
+                borderBottomColor: theme.colors.border,
+              }
+            : {
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                minHeight: 60,
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                borderRadius: 14,
+                backgroundColor: theme.colors.bg.canvas,
+              }
+        }
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <AppText style={{ fontSize: 13.5, fontWeight: "600" }}>{item.title}</AppText>
@@ -103,9 +118,25 @@ export function NotificationsScreen() {
               .join(" · ")}
           </AppText>
         </View>
-        <AppText style={{ fontSize: 12.5, fontWeight: "600", color: theme.colors.text.link }}>
-          {isUnread ? t("notifications.center.unread") : t("notifications.center.see")}
-        </AppText>
+        {isMobileLayout ? (
+          <>
+            {isUnread ? (
+              <View
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 999,
+                  backgroundColor: theme.colors.accent,
+                }}
+              />
+            ) : null}
+            <ChevronRight size={16} color={theme.colors.text.muted} strokeWidth={2} />
+          </>
+        ) : (
+          <AppText style={{ fontSize: 12.5, fontWeight: "600", color: theme.colors.text.link }}>
+            {isUnread ? t("notifications.center.unread") : t("notifications.center.see")}
+          </AppText>
+        )}
       </Pressable>
     );
   }
@@ -114,8 +145,10 @@ export function NotificationsScreen() {
     <Screen>
       <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
         <PageHeader
-          title={t("notifications.center.title")}
-          subtitle={t("notifications.center.subtitle")}
+          title={t(isMobileLayout ? "notifications.title" : "notifications.center.title")}
+          subtitle={t(
+            isMobileLayout ? "notifications.center.mobileSubtitle" : "notifications.center.subtitle"
+          )}
           right={
             <ActionPill
               label={t("notifications.center.markAll")}
@@ -125,8 +158,21 @@ export function NotificationsScreen() {
           }
         />
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
-          <Panel style={{ flex: 2, minWidth: 320, gap: 12 }}>
+        <View
+          style={{
+            flexDirection: isMobileLayout ? "column" : "row",
+            flexWrap: "wrap",
+            gap: 16,
+            alignItems: isMobileLayout ? "stretch" : "flex-start",
+          }}
+        >
+          <Panel
+            style={
+              isMobileLayout
+                ? { gap: 12, padding: 16, width: "100%" }
+                : { flex: 2, minWidth: 320, gap: 12 }
+            }
+          >
             <View
               style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
             >
@@ -167,21 +213,23 @@ export function NotificationsScreen() {
             ) : null}
           </Panel>
 
-          <Panel style={{ flex: 1, minWidth: 250, gap: 10 }}>
-            <AppText style={{ fontSize: 15, fontWeight: "700" }}>
-              {t("notifications.center.rhythmTitle")}
-            </AppText>
-            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
-              {t("notifications.center.rhythmBody")}
-            </AppText>
-            <View style={{ alignSelf: "flex-start" }}>
-              <ActionPill
-                label={t("notifications.center.manage")}
-                tone="soft"
-                onPress={() => router.push("/settings")}
-              />
-            </View>
-          </Panel>
+          {isMobileLayout ? null : (
+            <Panel style={{ flex: 1, minWidth: 250, gap: 10 }}>
+              <AppText style={{ fontSize: 15, fontWeight: "700" }}>
+                {t("notifications.center.rhythmTitle")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+                {t("notifications.center.rhythmBody")}
+              </AppText>
+              <View style={{ alignSelf: "flex-start" }}>
+                <ActionPill
+                  label={t("notifications.center.manage")}
+                  tone="soft"
+                  onPress={() => router.push("/settings")}
+                />
+              </View>
+            </Panel>
+          )}
         </View>
       </View>
     </Screen>

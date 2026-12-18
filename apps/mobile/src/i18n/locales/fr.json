@@ -273,6 +273,7 @@
       "read": "Lue",
       "unreadCount": "{{count}} non lue(s)",
       "subtitle": "Restez informé de ce qui vous concerne.",
+      "mobileSubtitle": "Restez informé",
       "today": "Aujourd'hui",
       "week": "Cette semaine",
       "rhythmTitle": "À votre rythme",
@@ -565,6 +566,7 @@
   "trash": {
     "title": "Corbeille",
     "hint": "Retrouvez et restaurez les éléments supprimés.",
+    "mobileSubtitle": "Restaurer ou supprimer",
     "empty": "La corbeille est vide.",
     "tasks": "Tâches supprimées",
     "projects": "Projets supprimés",
@@ -585,6 +587,7 @@
   "tags": {
     "title": "Tags",
     "hint": "Classez vos tâches avec des repères simples.",
+    "mobileSubtitle": "Repères simples",
     "new": "Nouveau tag",
     "create": "Créer",
     "empty": "Aucun tag pour l'instant.",
@@ -601,7 +604,9 @@
     "createCard": "Créer un tag",
     "linked_one": "{{count}} tâche associée",
     "cancel": "Annuler",
-    "linked_other": "{{count}} tâches associées"
+    "linked_other": "{{count}} tâches associées",
+    "linkedShort_one": "{{count}} tâche",
+    "linkedShort_other": "{{count}} tâches"
   },
   "projects": {
     "title": "Projets",
@@ -1185,6 +1190,8 @@
   "weekly": {
     "title": "Bilan hebdomadaire",
     "subtitle": "Prenez un moment pour regarder le chemin parcouru.",
+    "mobileTitle": "Bilan hebdo",
+    "mobileSubtitle": "Le chemin parcouru",
     "loading": "Chargement du bilan…",
     "error": "Le bilan de la semaine n'a pas pu être chargé.",
     "retry": "Réessayer",

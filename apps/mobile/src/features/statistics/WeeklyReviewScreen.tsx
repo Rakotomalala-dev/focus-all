@@ -1,5 +1,6 @@
 import type { WeeklyReview } from "@focus/contracts";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
+import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import {
   ActionPill,
   PageHeader,
@@ -8,7 +9,7 @@ import {
 } from "../../components/web/web-kit";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useFocusSessionsList } from "../focus";
 import { useHabits } from "../habits/api/use-habits";
@@ -39,6 +40,7 @@ export function WeeklyReviewScreen() {
   const theme = useFocusTheme();
   const router = useRouter();
   const { t } = useTranslation();
+  const isMobileLayout = useIsMobileLayout();
   const review = useWeeklyReview();
   const habitsQuery = useHabits();
   const focusQuery = useFocusSessionsList();
@@ -66,7 +68,10 @@ export function WeeklyReviewScreen() {
     return (
       <Screen>
         <View style={{ gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
-          <PageHeader title={t("weekly.title")} subtitle={t("weekly.subtitle")} />
+          <PageHeader
+            title={t(isMobileLayout ? "weekly.mobileTitle" : "weekly.title")}
+            subtitle={t(isMobileLayout ? "weekly.mobileSubtitle" : "weekly.subtitle")}
+          />
           <Panel style={{ gap: theme.spacing.sm }}>
             <AppText tone="title">{t("weekly.error")}</AppText>
             <AppText tone="muted">{t(appErrorMessageKey(review.error))}</AppText>
@@ -119,23 +124,26 @@ export function WeeklyReviewScreen() {
     <Screen>
       <View style={{ flex: 1, gap: 18, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
         <PageHeader
-          title={t("weekly.title")}
-          subtitle={t("weekly.subtitle")}
+          title={t(isMobileLayout ? "weekly.mobileTitle" : "weekly.title")}
+          subtitle={t(isMobileLayout ? "weekly.mobileSubtitle" : "weekly.subtitle")}
           right={<ActionPill label={t("weekly.previousWeek")} onPress={() => {}} />}
         />
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
           <SummaryCard
+            compact={isMobileLayout}
             label={t("weekly.completed")}
             value={String(data.completedTasks)}
             hint={t("weekly.thisWeek")}
           />
           <SummaryCard
+            compact={isMobileLayout}
             label={t("weekly.focusTitle")}
             value={formatDuration(data.trackedSeconds)}
             hint={t("weekly.sessionsCount", { count: weekSessions })}
           />
           <SummaryCard
+            compact={isMobileLayout}
             label={t("weekly.habitsTitle")}
             value={String(habitActions)}
             hint={t("weekly.habitsActions")}
@@ -149,9 +157,20 @@ export function WeeklyReviewScreen() {
           </Panel>
         ) : (
           <View
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}
+            style={{
+              flexDirection: isMobileLayout ? "column" : "row",
+              flexWrap: "wrap",
+              gap: 16,
+              alignItems: isMobileLayout ? "stretch" : "flex-start",
+            }}
           >
-            <Panel style={{ flex: 2, minWidth: 320, gap: 12 }}>
+            <Panel
+              style={
+                isMobileLayout
+                  ? { gap: 12, width: "100%" }
+                  : { flex: 2, minWidth: 320, gap: 12 }
+              }
+            >
               <AppText style={{ fontSize: 16, fontWeight: "700" }}>
                 {t("weekly.summaryTitle")}
               </AppText>
@@ -197,22 +216,50 @@ export function WeeklyReviewScreen() {
               </RowBox>
             </Panel>
 
-            <Panel style={{ flex: 1, minWidth: 260, gap: 12 }}>
+            <Panel
+              style={
+                isMobileLayout
+                  ? { gap: 12, width: "100%" }
+                  : { flex: 1, minWidth: 260, gap: 12 }
+              }
+            >
               <AppText style={{ fontSize: 16, fontWeight: "700" }}>
                 {t("weekly.nextTitle")}
               </AppText>
               <AppText tone="muted" style={{ fontSize: 13, lineHeight: 20 }}>
                 {t("weekly.nextBody")}
               </AppText>
-              <View style={{ alignSelf: "flex-start" }}>
-                <ActionPill
-                  tone="soft"
-                  label={t("weekly.nextAction")}
+              {isMobileLayout ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("weekly.nextAction")}
                   onPress={() => {
                     router.push("/views/upcoming");
                   }}
-                />
-              </View>
+                  style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+                >
+                  <AppText
+                    style={{
+                      fontSize: 14,
+                      fontWeight: "600",
+                      color: theme.colors.text.link,
+                      textDecorationLine: "underline",
+                    }}
+                  >
+                    {t("weekly.nextAction")}
+                  </AppText>
+                </Pressable>
+              ) : (
+                <View style={{ alignSelf: "flex-start" }}>
+                  <ActionPill
+                    tone="soft"
+                    label={t("weekly.nextAction")}
+                    onPress={() => {
+                      router.push("/views/upcoming");
+                    }}
+                  />
+                </View>
+              )}
             </Panel>
           </View>
         )}
@@ -256,16 +303,24 @@ export function WeeklyReviewScreen() {
 }
 
 function SummaryCard({
+  compact,
   label,
   value,
   hint,
 }: {
+  readonly compact: boolean;
   readonly label: string;
   readonly value: string;
   readonly hint: string;
 }) {
   return (
-    <Panel style={{ flex: 1, minWidth: 220, gap: 8 }}>
+    <Panel
+      style={
+        compact
+          ? { flexGrow: 1, flexBasis: "45%", minWidth: 0, gap: 8 }
+          : { flex: 1, minWidth: 220, gap: 8 }
+      }
+    >
       <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
         {label}
       </AppText>

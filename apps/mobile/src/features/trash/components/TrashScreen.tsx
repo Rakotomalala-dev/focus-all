@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useRestoreProject } from "../../projects/api/use-projects";
@@ -12,6 +13,7 @@ import { useRestoreTask, useTrash } from "../../tasks/api/use-tasks";
 export function TrashScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const isMobileLayout = useIsMobileLayout();
   const trash = useTrash();
   const restoreTask = useRestoreTask();
   const restoreProject = useRestoreProject();
@@ -48,9 +50,9 @@ export function TrashScreen() {
   return (
     <Screen>
       <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
-        <PageHeader
+                <PageHeader
           title={t("trash.title")}
-          subtitle={t("trash.hint")}
+          subtitle={t(isMobileLayout ? "trash.mobileSubtitle" : "trash.hint")}
           right={
             <ActionPill
               label={t("trash.emptyTrash")}
@@ -65,34 +67,51 @@ export function TrashScreen() {
           </AppText>
         ) : null}
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
-          <Panel style={{ flex: 2, minWidth: 320, gap: 12, padding: 20 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                borderBottomWidth: theme.border.width,
-                borderBottomColor: theme.colors.border,
-              }}
-            >
+        <View
+          style={{
+            flexDirection: isMobileLayout ? "column" : "row",
+            flexWrap: "wrap",
+            gap: 18,
+            alignItems: isMobileLayout ? "stretch" : "flex-start",
+          }}
+        >
+          <Panel
+            style={
+              isMobileLayout
+                ? { gap: 12, padding: 16, width: "100%" }
+                : { flex: 2, minWidth: 320, gap: 12, padding: 20 }
+            }
+          >
+            {isMobileLayout ? null : (
               <View
                 style={{
-                  paddingVertical: 10,
-                  borderBottomWidth: 2,
-                  borderBottomColor: theme.colors.accent,
-                  marginBottom: -1,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  borderBottomWidth: theme.border.width,
+                  borderBottomColor: theme.colors.border,
                 }}
               >
-                <AppText style={{ fontSize: 13.5, fontWeight: "700" }}>{t("trash.tasksShort")}</AppText>
+                <View
+                  style={{
+                    paddingVertical: 10,
+                    borderBottomWidth: 2,
+                    borderBottomColor: theme.colors.accent,
+                    marginBottom: -1,
+                  }}
+                >
+                  <AppText style={{ fontSize: 13.5, fontWeight: "700" }}>
+                    {t("trash.tasksShort")}
+                  </AppText>
+                </View>
+                <AppText tone="muted">·</AppText>
+                <View style={{ paddingVertical: 10 }}>
+                  <AppText tone="muted" style={{ fontSize: 13.5, fontWeight: "500" }}>
+                    {t("trash.projectsShort")}
+                  </AppText>
+                </View>
               </View>
-              <AppText tone="muted">·</AppText>
-              <View style={{ paddingVertical: 10 }}>
-                <AppText tone="muted" style={{ fontSize: 13.5, fontWeight: "500" }}>
-                  {t("trash.projectsShort")}
-                </AppText>
-              </View>
-            </View>
+            )}
 
             {isEmpty ? (
               <View style={{ alignItems: "center", gap: 10, paddingVertical: 36 }}>
@@ -135,15 +154,22 @@ export function TrashScreen() {
             ))}
           </Panel>
 
-          <Panel style={{ flex: 1, minWidth: 250, gap: 10, padding: 20 }}>
-            <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
-              {t("trash.aboutTitle")}
-            </AppText>
-            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
-              {t("trash.aboutBody")}
-            </AppText>
-          </Panel>
+          {isMobileLayout ? null : (
+            <Panel style={{ flex: 1, minWidth: 250, gap: 10, padding: 20 }}>
+              <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
+                {t("trash.aboutTitle")}
+              </AppText>
+              <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+                {t("trash.aboutBody")}
+              </AppText>
+            </Panel>
+          )}
         </View>
+        {isMobileLayout ? (
+          <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 19 }}>
+            {t("trash.aboutBody")}
+          </AppText>
+        ) : null}
       </View>
     </Screen>
   );

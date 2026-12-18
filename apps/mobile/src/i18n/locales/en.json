@@ -273,6 +273,7 @@
       "read": "Read",
       "unreadCount": "{{count}} unread",
       "subtitle": "Stay informed about what matters to you.",
+      "mobileSubtitle": "Stay informed",
       "today": "Today",
       "week": "This week",
       "rhythmTitle": "At your own pace",
@@ -565,6 +566,7 @@
   "trash": {
     "title": "Trash",
     "hint": "Find and restore deleted items.",
+    "mobileSubtitle": "Restore or delete",
     "empty": "Trash is empty.",
     "tasks": "Deleted tasks",
     "projects": "Deleted projects",
@@ -585,6 +587,7 @@
   "tags": {
     "title": "Tags",
     "hint": "Organise your tasks with simple markers.",
+    "mobileSubtitle": "Simple markers",
     "new": "New tag",
     "create": "Create",
     "empty": "No tags yet.",
@@ -601,7 +604,9 @@
     "createCard": "Create a tag",
     "linked_one": "{{count}} linked task",
     "cancel": "Cancel",
-    "linked_other": "{{count}} linked tasks"
+    "linked_other": "{{count}} linked tasks",
+    "linkedShort_one": "{{count}} task",
+    "linkedShort_other": "{{count}} tasks"
   },
   "projects": {
     "title": "Projects",
@@ -1185,6 +1190,8 @@
   "weekly": {
     "title": "Weekly review",
     "subtitle": "Take a moment to look back at the path you covered.",
+    "mobileTitle": "Weekly review",
+    "mobileSubtitle": "The path covered",
     "loading": "Loading the review…",
     "error": "The weekly review could not be loaded.",
     "retry": "Try again",
