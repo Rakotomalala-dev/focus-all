@@ -89,7 +89,7 @@ export function BottomBar() {
                 gap: 4,
                 paddingVertical: 6,
                 borderRadius: 12,
-                backgroundColor: isActive ? theme.colors.bg.purple : "transparent",
+                backgroundColor: "transparent",
                 // Retour tactile : sans lui, un appui sur un onglet ne se voit pas.
                 opacity: pressed ? 0.7 : 1,
               })}

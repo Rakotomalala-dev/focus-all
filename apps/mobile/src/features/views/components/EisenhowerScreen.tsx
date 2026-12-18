@@ -3,7 +3,8 @@ import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel, PriorityTag } from "../../../components/web/web-kit";
 import { formatDueDate, TaskDetailOverlay, useTasks, useUpdateTask } from "../../tasks";
 import {
@@ -29,6 +30,7 @@ export function EisenhowerScreen() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingMove | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const isWeb = !useIsMobileLayout();
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -184,7 +186,7 @@ export function EisenhowerScreen() {
         {groups.map((group) => (
           <Panel
             key={group.quadrant}
-            style={{ flexBasis: Platform.OS === "web" ? "47%" : "100%", flexGrow: 1, minWidth: Platform.OS === "web" ? 300 : 0, gap: 10 }}
+            style={{ flexBasis: isWeb ? "47%" : "100%", flexGrow: 1, minWidth: isWeb ? 300 : 0, gap: 10 }}
           >
             <View style={{ gap: 2 }}>
               <AppText style={{ fontSize: 15, fontWeight: "700", color: theme.colors.text.primary }}>
@@ -207,7 +209,7 @@ export function EisenhowerScreen() {
         <PageHeader
           title={t("views.eisenhower.title")}
           subtitle={t("views.eisenhower.hint")}
-          right={Platform.OS === "web" ? (
+          right={isWeb ? (
             <ActionPill label={`${t("views.eisenhower.allProjects")} ⌄`} onPress={() => undefined} />
           ) : undefined}
         />

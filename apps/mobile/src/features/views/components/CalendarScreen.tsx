@@ -3,7 +3,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { PageHeader, Panel, SoftTag, Tabs } from "../../../components/web/web-kit";
 import { TaskDetailOverlay } from "../../tasks";
 import { useCalendar } from "../api/use-views";
@@ -47,8 +48,7 @@ export function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const calendarQuery = useCalendar({ mode, anchor });
-  const { width } = useWindowDimensions();
-  const isWeb = width >= 900;
+  const isWeb = !useIsMobileLayout();
 
   const data = calendarQuery.status === "success" ? calendarQuery.data : undefined;
   const selected = selectedDate ?? data?.from ?? todayIso();
@@ -65,7 +65,7 @@ export function CalendarScreen() {
         <PageHeader
           title={t("views.calendar.title")}
           subtitle={t("views.calendar.subtitle")}
-          right={Platform.OS === "web" ? (
+          right={isWeb ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           {isWeb ? (
                             <AppText tone="muted" style={{ fontSize: 12 }}>

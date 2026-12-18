@@ -15,7 +15,7 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 import { TaskDetailOverlay } from "./TaskDetailOverlay";
 import {
   ArrowDown,
@@ -48,6 +48,7 @@ import { SavedViewsSection } from "../../views/components/SavedViewsSection";
 import { moveItem } from "../utils/reorder";
 import { useMobileComposerStore } from "../mobile-composer-store";
 import { nextSelectionIndex } from "../utils/selection";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 
 const SORTS: readonly TaskSort[] = ["MANUAL", "DUE_DATE", "PRIORITY", "CREATED_AT", "TITLE"];
 const DUE_FILTERS: readonly DueFilter[] = ["OVERDUE", "TODAY", "NEXT_7_DAYS", "NONE"];
@@ -69,7 +70,7 @@ export function TasksScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user } = useSession();
-  const isWeb = Platform.OS === "web";
+  const isWeb = !useIsMobileLayout();
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const projectsQuery = useProjects();
   const tagsQuery = useTags();
@@ -861,7 +862,7 @@ export function TasksScreen() {
   return (
     <Screen style={{ flex: 1 }}>
       <View style={{ flex: 1, gap: 14 }}>
-        <PageHeader title={t("tasks.title")} subtitle={t("tasks.subtitle")} />
+        <PageHeader title={t("tasks.mobileTitle")} subtitle={t("tasks.mobileSubtitle")} />
         <Tabs
           items={[
             {

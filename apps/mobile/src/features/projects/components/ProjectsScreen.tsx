@@ -4,7 +4,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ArrowUpDown, Plus } from "lucide-react-native";
 import { ActionPill, Bar, PageHeader, Panel, SoftTag } from "../../../components/web/web-kit";
 import { appErrorMessageKey } from "../../../data/http/app-error";
@@ -17,7 +18,7 @@ export function ProjectsScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const isWeb = Platform.OS === "web";
+  const isWeb = !useIsMobileLayout();
   const projectsQuery = useProjects();
   const createProject = useCreateProject();
   const reorderProjects = useReorderProjects();
@@ -276,6 +277,7 @@ function WebProjectCard({
   readonly onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const isWeb = !useIsMobileLayout();
   const tasksQuery = useTasks({
     projectId: item.id,
     includeCompleted: true,
@@ -309,7 +311,7 @@ function WebProjectCard({
           style={({ pressed }) => ({ gap: 12, opacity: pressed ? 0.8 : 1 })}
         >
           <View style={{ flexDirection: "row" }}>
-            <SoftTag color={item.color} label={Platform.OS === "web" ? t("projects.web.badge") : t("projects.active")} />
+            <SoftTag color={item.color} label={isWeb ? t("projects.web.badge") : t("projects.active")} />
           </View>
           <AppText numberOfLines={1} style={{ fontSize: 15, fontWeight: "700" }}>
             {item.name}

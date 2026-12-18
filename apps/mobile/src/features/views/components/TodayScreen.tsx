@@ -4,7 +4,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Star } from "lucide-react-native";
 import { useSessionStore } from "../../../data/auth/session-store";
 import {
@@ -28,6 +29,7 @@ export function TodayScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isWeb = !useIsMobileLayout();
   const todayQuery = useToday();
   const setStatus = useSetViewTaskStatus();
   const togglePin = useTogglePin();
@@ -292,7 +294,7 @@ export function TodayScreen() {
           <View
             style={{
               flex: 1.5,
-              minWidth: Platform.OS === "web" ? 280 : 0,
+              minWidth: isWeb ? 280 : 0,
               borderRadius: 18,
               padding: 24,
               gap: 8,
@@ -324,7 +326,7 @@ export function TodayScreen() {
             </View>
           </View>
 
-          <Panel style={{ flex: 1, minWidth: Platform.OS === "web" ? 180 : 120, gap: 4 }}>
+          <Panel style={{ flex: 1, minWidth: isWeb ? 180 : 120, gap: 4 }}>
             <View
               style={{
                 width: 28,
@@ -353,7 +355,7 @@ export function TodayScreen() {
             </AppText>
           </Panel>
 
-          <Panel style={{ flex: 1, minWidth: Platform.OS === "web" ? 180 : 120, gap: 4 }}>
+          <Panel style={{ flex: 1, minWidth: isWeb ? 180 : 120, gap: 4 }}>
             <View
               style={{
                 width: 28,
@@ -384,7 +386,7 @@ export function TodayScreen() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
-          <Panel style={{ flex: 1.7, minWidth: Platform.OS === "web" ? 340 : 0, gap: 6 }}>
+          <Panel style={{ flex: 1.7, minWidth: isWeb ? 340 : 0, gap: 6 }}>
             <View
               style={{
                 flexDirection: "row",
@@ -442,7 +444,7 @@ export function TodayScreen() {
             ) : null}
           </Panel>
 
-          <View style={{ flex: 1, minWidth: Platform.OS === "web" ? 270 : 0, gap: 16 }}>
+          <View style={{ flex: 1, minWidth: isWeb ? 270 : 0, gap: 16 }}>
             <Panel style={{ gap: 10 }}>
               <TagLabel>{t("views.today.nextStepTag")}</TagLabel>
               <AppText
@@ -506,7 +508,7 @@ export function TodayScreen() {
         day: "numeric",
         month: "long",
       }).replace(/^./, (character) => character.toUpperCase())} · ${t("views.today.subtitle")}`}
-      right={Platform.OS === "web" ? (
+      right={isWeb ? (
         <ActionPill
                   label={t("views.today.personalize")}
                   icon={CalendarDays}

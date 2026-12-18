@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Image, Platform, View } from "react-native";
 import { BottomBar } from "../src/components/native/BottomBar";
 import { MobileFab } from "../src/components/native/MobileFab";
+import { useIsMobileLayout } from "../src/components/layout/use-mobile-layout";
 import { WebShell } from "../src/components/web/WebShell";
 import { hydrateSession } from "../src/data/auth/auth-service";
 import { useSessionStore } from "../src/data/auth/session-store";
@@ -55,8 +56,10 @@ export default function RootLayout() {
   // Le hook doit être appelé avant le retour anticipé du chargement des polices.
   const themes = useFocusTheme();
   const isWeb = Platform.OS === "web";
+  const isMobileLayout = useIsMobileLayout();
   const isAuthRoute = pathname === "/login" || pathname === "/reset-password";
-  const withWebShell = isWeb && sessionStatus === "signedIn" && !isAuthRoute;
+  const withWebShell =
+    isWeb && !isMobileLayout && sessionStatus === "signedIn" && !isAuthRoute;
   const hydrationStarted = useRef(false);
   const isDesktopApp = Platform.OS === "web" && isTauri();
 
@@ -79,9 +82,10 @@ export default function RootLayout() {
     }
   }, [telemetryEnabled]);
 
-  // Le web garde sa barre latérale ; le natif navigue par une barre d'onglets
-  // fixe en bas, comme les applications mobiles courantes.
-  const withBottomBar = !isWeb && sessionStatus === "signedIn" && !isAuthRoute;
+  // Le web large garde sa barre latérale ; le natif et le web étroit naviguent
+  // par la barre d'onglets fixe en bas, comme les maquettes mobiles.
+  const withBottomBar =
+    (!isWeb || isMobileLayout) && sessionStatus === "signedIn" && !isAuthRoute;
 
   // Hook appelé avant le retour anticipé du chargement des polices (règle des hooks).
   useEffect(() => {

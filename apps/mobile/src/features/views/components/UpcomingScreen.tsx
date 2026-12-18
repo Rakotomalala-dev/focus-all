@@ -3,7 +3,8 @@ import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { PageHeader, Panel, RowBox, SoftTag } from "../../../components/web/web-kit";
 import { TaskDetailOverlay } from "../../tasks";
 import { TaskCard } from "../../tasks/components/TaskCard";
@@ -19,6 +20,7 @@ export function UpcomingScreen() {
   const upcomingQuery = useUpcoming();
   const setStatus = useSetViewTaskStatus();
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const isWeb = !useIsMobileLayout();
 
   function openTask(task: Task): void {
     setOpenTaskId(task.id);
@@ -48,7 +50,7 @@ export function UpcomingScreen() {
     return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
         {upcomingQuery.data.days.map((day) => (
-          <Panel key={day.date} style={{ flexBasis: Platform.OS === "web" ? "47%" : "100%", flexGrow: 1, minWidth: Platform.OS === "web" ? 300 : 0, gap: 10 }}>
+          <Panel key={day.date} style={{ flexBasis: isWeb ? "47%" : "100%", flexGrow: 1, minWidth: isWeb ? 300 : 0, gap: 10 }}>
             <View
               style={{
                 flexDirection: "row",

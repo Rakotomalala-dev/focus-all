@@ -489,6 +489,7 @@
     "projectTasks": "{{count}} tâches",
     "weeklyLink": "Voir le bilan hebdomadaire",
     "completedPeriod": "Tâches terminées",
+    "completedShort": "Terminées",
     "createdPeriod": "Tâches créées",
     "timeTracked": "Temps suivi",
     "focusTime": "Temps de concentration",
@@ -957,6 +958,8 @@
       }
     },
     "subtitle": "Retrouvez et organisez vos actions au même endroit.",
+    "mobileTitle": "Tâches",
+    "mobileSubtitle": "Toutes vos tâches",
     "quickFilters": "Filtres rapides"
   },
   "views": {

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { ArrowLeft, ArrowRight, Check, Clock } from "lucide-react-native";
 import { PageHeader, Panel, PriorityTag, SoftTag, Tabs } from "../../../components/web/web-kit";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { TaskDetailOverlay } from "../../tasks";
 import { useProjects } from "../../projects/api/use-projects";
 import { useTags } from "../../tags/api/use-tags";
@@ -24,7 +25,7 @@ export function KanbanScreen() {
   const tagsQuery = useTags();
   const [chosenProjectId, setChosenProjectId] = useState<string | null>(null);
   const moveCard = useMoveCard();
-  const isWeb = Platform.OS === "web";
+  const isWeb = !useIsMobileLayout();
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const projects = (projectsQuery.data ?? []).filter((project) => project.archivedAt === null);

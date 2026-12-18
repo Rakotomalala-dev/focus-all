@@ -31,6 +31,7 @@ import { TaskComments } from "../../collaboration";
 import { useSessionStore } from "../../../data/auth/session-store";
 import { colors } from "@focus/design-tokens";
 import { ActionPill, Bar, PriorityTag, SoftTag, Tabs } from "../../../components/web/web-kit";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { Check, CheckCircle2, ChevronDown, Flag, FolderKanban, EllipsisVertical, CalendarDays, CalendarClock, Clock, Timer, Target, ListTodo, Activity, UserRound, Tags, Tag, Bell, Repeat, X } from "lucide-react-native";
 import { quadrantOf } from "../../views/eisenhower";
 import { attachmentRepository } from "../../../data/attachments/attachment-repository-instance";
@@ -199,6 +200,7 @@ function WebFieldRow({
   readonly children: React.ReactNode;
 }) {
   const theme = useFocusTheme();
+  const isMobileLayout = useIsMobileLayout();
 
   return (
     <View
@@ -210,15 +212,17 @@ function WebFieldRow({
         paddingVertical: 3,
       }}
     >
-      <View
-        style={{
-          width: 16,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {icon ?? null}
-      </View>
+      {isMobileLayout ? null : (
+        <View
+          style={{
+            width: 16,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {icon ?? null}
+        </View>
+      )}
 
       <View style={{ width: 118 }}>
         <AppText
@@ -286,6 +290,7 @@ function TaskEditForm({ task, overlay, onClose }: {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isWebWide = !useIsMobileLayout();
   const user = useSessionStore((state) => state.user);
   function close(): void {
     if (onClose !== undefined) {
@@ -532,28 +537,38 @@ function TaskEditForm({ task, overlay, onClose }: {
     const attachmentCount = attachmentsQuery.status === "success" ? attachmentsQuery.data.length : 0;
     const panel = (
           <View style={{
-            width: Platform.OS === "web" ? 560 : "100%",
+            width: isWebWide ? 560 : "100%",
             maxWidth: "100%",
             height: "100%",
             backgroundColor: theme.colors.bg.surface,
-            borderRadius: 24,
-            borderWidth: theme.border.width,
+            borderRadius: isWebWide ? 24 : 0,
+            borderWidth: isWebWide ? theme.border.width : 0,
             borderColor: theme.colors.border,
-            ...(Platform.OS === "web" ? { boxShadow: "0 18px 48px rgba(20,26,46,0.18)" } : theme.elevation.lg.shadow),
+            ...(isWebWide ? { boxShadow: "0 18px 48px rgba(20,26,46,0.18)" } : theme.elevation.lg.shadow),
             overflow: "hidden",
           }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: theme.spacing["2xl"], paddingVertical: theme.spacing.lg, borderBottomWidth: theme.border.width, borderColor: theme.colors.border }}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("tasks.detail.cancel")} onPress={() => close()} style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
-                  <X size={20} color={theme.colors.text.primary} strokeWidth={2} />
-                </Pressable>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("tasks.detail.moreOptions")} onPress={() => { if (confirmDelete) { deleteTask.mutate(task, { onSuccess: () => close() }); } else { setConfirmDelete(true); } }} style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
-                    <EllipsisVertical size={18} color={theme.colors.text.muted} strokeWidth={2} />
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm, paddingHorizontal: theme.spacing["2xl"], paddingVertical: isWebWide ? theme.spacing.lg : theme.spacing.md, borderBottomWidth: isWebWide ? theme.border.width : 0, borderColor: theme.colors.border }}>
+                {isWebWide ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("tasks.detail.cancel")} onPress={() => close()} style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+                    <X size={20} color={theme.colors.text.primary} strokeWidth={2} />
                   </Pressable>
-                </View>
+                ) : (
+                  <TextInput accessibilityLabel={t("tasks.detail.fields.title")} value={title} onChangeText={setTitle} placeholder={t("tasks.detail.fields.title")} placeholderTextColor={theme.colors.text.muted} style={{ flex: 1, minWidth: 0, fontFamily: theme.fontFamilies.display, fontSize: 24, lineHeight: 30, fontWeight: "700", letterSpacing: -0.5, color: theme.colors.text.primary, padding: 0 }} />
+                )}
+                {isWebWide ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("tasks.detail.moreOptions")} onPress={() => { if (confirmDelete) { deleteTask.mutate(task, { onSuccess: () => close() }); } else { setConfirmDelete(true); } }} style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+                      <EllipsisVertical size={18} color={theme.colors.text.muted} strokeWidth={2} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("tasks.detail.cancel")} onPress={() => close()} style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+                    <X size={22} color={theme.colors.text.link} strokeWidth={2} />
+                  </Pressable>
+                )}
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={true} contentContainerStyle={{ padding: theme.spacing["2xl"], gap: theme.spacing.lg, paddingBottom: theme.spacing["2xl"] }}>
-              <TextInput accessibilityLabel={t("tasks.detail.fields.title")} value={title} onChangeText={setTitle} placeholder={t("tasks.detail.fields.title")} placeholderTextColor={theme.colors.text.muted} style={{ fontFamily: theme.fontFamilies.display, fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.6, color: theme.colors.text.primary, padding: 0 }} />
+              {isWebWide ? <TextInput accessibilityLabel={t("tasks.detail.fields.title")} value={title} onChangeText={setTitle} placeholder={t("tasks.detail.fields.title")} placeholderTextColor={theme.colors.text.muted} style={{ fontFamily: theme.fontFamilies.display, fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.6, color: theme.colors.text.primary, padding: 0 }} /> : null}
               <WebFieldRow label={t("tasks.detail.fields.priority")} icon={<Flag size={16} color={theme.colors.text.muted} strokeWidth={1.8} />}>
                 <WebBadgePicker selected={priority} values={TASK_PRIORITIES} localeKey="tasks.priority" fieldLabel={t("tasks.detail.fields.priority")} render={(v) => <PriorityTag priority={v} label={v === "NONE" ? t("tasks.priority.NONE") : t(`tasks.priority.short.${v}`)} />} onPick={(v) => setPriority(v)} />
               </WebFieldRow>
@@ -749,11 +764,11 @@ function TaskEditForm({ task, overlay, onClose }: {
           </View>
     );
     if (overlay) {
-      return <View style={{ width: "100%", height: "100%", alignItems: Platform.OS === "web" ? "flex-end" : "stretch" }}>{panel}</View>;
+      return <View style={{ width: "100%", height: "100%", alignItems: isWebWide ? "flex-end" : "stretch" }}>{panel}</View>;
     }
     return (
       <Screen style={{ padding: 0 }}>
-        <View style={{ flex: 1, alignItems: Platform.OS === "web" ? "flex-end" : "stretch", justifyContent: "flex-start", padding: Platform.OS === "web" ? theme.spacing.lg : 0 }}>
+        <View style={{ flex: 1, alignItems: isWebWide ? "flex-end" : "stretch", justifyContent: "flex-start", padding: isWebWide ? theme.spacing.lg : 0 }}>
           {panel}
         </View>
       </Screen>

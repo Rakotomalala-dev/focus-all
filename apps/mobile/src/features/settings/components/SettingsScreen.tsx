@@ -1,6 +1,7 @@
 import type { ThemePreference, TimeFormat, WeekStart } from "@focus/contracts";
 import { AppText, Card, Screen, useFocusTheme } from "@focus/ui";
 import { ActionPill, PageHeader, Panel } from "../../../components/web/web-kit";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -108,6 +109,7 @@ export function SettingsScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isWeb = !useIsMobileLayout();
   const { user } = useSession();
   const update = useUpdateProfile();
   const changePassword = useChangePassword();
@@ -200,7 +202,7 @@ export function SettingsScreen() {
       {/* <ConnectionBanner /> */}
       <ScrollView
         contentContainerStyle={
-          Platform.OS === "web"
+          isWeb
             ? {
                 padding: 28,
                 gap: 18,
@@ -228,7 +230,7 @@ export function SettingsScreen() {
             </AppText>
           </View>
           <View style={{ flex: 1 }}>
-            <PageHeader title={Platform.OS === "web" ? t("settings.title") : t("views.nav.settings")} subtitle={Platform.OS === "web" ? t("settings.subtitle") : t("settings.mobileSubtitle")} />
+            <PageHeader title={isWeb ? t("settings.title") : t("views.nav.settings")} subtitle={isWeb ? t("settings.subtitle") : t("settings.mobileSubtitle")} />
             <AppText tone="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
               {user.email}
             </AppText>
@@ -243,7 +245,7 @@ export function SettingsScreen() {
             flexWrap: "wrap",
           }}
         >
-          {Platform.OS === "web" ? (
+          {isWeb ? (
             <Panel style={{ width: 250, gap: 4, padding: 16 }}>
               {[
                 "settings.profile.title",
@@ -279,7 +281,7 @@ export function SettingsScreen() {
           <View style={{ flex: 1, minWidth: 300, gap: theme.spacing.lg }}>
 
         <Section title={t("settings.profile.title")}>
-          {Platform.OS === "web" ? (
+          {isWeb ? (
             <>
               <AppText tone="muted" style={{ fontSize: 12.5 }}>
                 {t("settings.profile.description")}
@@ -404,7 +406,7 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={t("settings.preferences.title")}>
-          {Platform.OS === "web" ? (
+          {isWeb ? (
             <>
               <SettingRow
                 label={t("settings.fields.language")}
@@ -921,7 +923,7 @@ type SectionProps = {
 
 function Section({ title, children }: SectionProps) {
   const theme = useFocusTheme();
-  if (Platform.OS === "web") {
+  if (!useIsMobileLayout()) {
     return (
       <Panel style={{ gap: 14 }}>
         <AppText style={{ fontSize: 16, fontWeight: "700" }}>{title}</AppText>

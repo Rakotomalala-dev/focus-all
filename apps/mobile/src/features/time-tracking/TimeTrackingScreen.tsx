@@ -2,7 +2,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { PageHeader, Panel } from "../../components/web/web-kit";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useProjects } from "../projects";
 import { useTasks } from "../tasks";
@@ -72,6 +73,7 @@ function TimeStatCard({ label, value }: { readonly label: string; readonly value
 export function TimeTrackingScreen() {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const isMobileLayout = useIsMobileLayout();
   const activeQuery = useTimeEntryActive();
   const tasksQuery = useTasks({ limit: 100, sort: "MANUAL", includeCompleted: true });
   const entriesQuery = useTimeEntriesList();
@@ -196,7 +198,7 @@ export function TimeTrackingScreen() {
     );
   }
 
-  if (Platform.OS !== "web") {
+  if (isMobileLayout) {
     return (
       <Screen>
         <View style={{ gap: 14, width: "100%", maxWidth: 900, alignSelf: "center" }}>
@@ -236,6 +238,58 @@ export function TimeTrackingScreen() {
               </AppText>
             </Panel>
           </View>
+
+          <Panel style={{ gap: 0 }}>
+            <AppText style={{ fontSize: 15, fontWeight: "700", paddingBottom: 6 }}>
+              {t("time.recent")}
+            </AppText>
+            {recentEntries.length === 0 ? (
+              <AppText tone="muted" style={{ fontSize: 12.5 }}>{t("time.empty.body")}</AppText>
+            ) : (
+              recentEntries.map((entry, entryIndex) => {
+                const task = taskById.get(entry.taskId);
+                const projectName =
+                  task?.projectId === undefined || task?.projectId === null
+                    ? undefined
+                    : projectNames.get(task.projectId);
+                const day =
+                  entry.startedAt.slice(0, 10) === todayIso
+                    ? t("time.today")
+                    : new Date(entry.startedAt).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "short",
+                      });
+                return (
+                  <View
+                    key={entry.id}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 12,
+                      paddingVertical: 12,
+                      borderTopWidth: theme.border.width,
+                      borderTopColor: theme.colors.border,
+                      marginTop: entryIndex === 0 ? 6 : 0,
+                    }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <AppText numberOfLines={1} style={{ fontSize: 15, fontWeight: "600" }}>
+                        {task?.title ?? t("time.unknownTask")}
+                      </AppText>
+                      <AppText tone="muted" style={{ fontSize: 12.5 }}>
+                        {projectName === undefined
+                          ? day
+                          : t("time.entryMeta", { day, project: projectName })}
+                      </AppText>
+                    </View>
+                    <AppText style={{ fontSize: 14, fontWeight: "700" }}>
+                      {compactSeconds(entry.durationSeconds)}
+                    </AppText>
+                  </View>
+                );
+              })
+            )}
+          </Panel>
 
           {activeStartedAt !== null ? (
             <Panel style={{ gap: 10, alignItems: "center", paddingVertical: 22 }}>
@@ -356,58 +410,6 @@ export function TimeTrackingScreen() {
               {t(message)}
             </AppText>
           )}
-
-          <Panel style={{ gap: 0 }}>
-            <AppText style={{ fontSize: 15, fontWeight: "700", paddingBottom: 6 }}>
-              {t("time.recent")}
-            </AppText>
-            {recentEntries.length === 0 ? (
-              <AppText tone="muted" style={{ fontSize: 12.5 }}>{t("time.empty.body")}</AppText>
-            ) : (
-              recentEntries.map((entry, entryIndex) => {
-                const task = taskById.get(entry.taskId);
-                const projectName =
-                  task?.projectId === undefined || task?.projectId === null
-                    ? undefined
-                    : projectNames.get(task.projectId);
-                const day =
-                  entry.startedAt.slice(0, 10) === todayIso
-                    ? t("time.today")
-                    : new Date(entry.startedAt).toLocaleDateString(undefined, {
-                        day: "numeric",
-                        month: "short",
-                      });
-                return (
-                  <View
-                    key={entry.id}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 12,
-                      paddingVertical: 12,
-                      borderTopWidth: theme.border.width,
-                      borderTopColor: theme.colors.border,
-                      marginTop: entryIndex === 0 ? 6 : 0,
-                    }}
-                  >
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <AppText numberOfLines={1} style={{ fontSize: 15, fontWeight: "600" }}>
-                        {task?.title ?? t("time.unknownTask")}
-                      </AppText>
-                      <AppText tone="muted" style={{ fontSize: 12.5 }}>
-                        {projectName === undefined
-                          ? day
-                          : t("time.entryMeta", { day, project: projectName })}
-                      </AppText>
-                    </View>
-                    <AppText style={{ fontSize: 14, fontWeight: "700" }}>
-                      {compactSeconds(entry.durationSeconds)}
-                    </AppText>
-                  </View>
-                );
-              })
-            )}
-          </Panel>
         </View>
       </Screen>
     );

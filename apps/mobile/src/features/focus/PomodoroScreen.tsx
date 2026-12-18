@@ -3,7 +3,8 @@ import { ActionPill, PageHeader, Panel } from "../../components/web/web-kit";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import { Play } from "lucide-react-native";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useTasks } from "../tasks";
@@ -42,6 +43,7 @@ export function PomodoroScreen() {
     setDurations,
   } = useFocusSessionStore();
   const router = useRouter();
+  const isMobileLayout = useIsMobileLayout();
   const tasksQuery = useTasks({ limit: 50, sort: "MANUAL" });
   const sessionsQuery = useFocusSessionsList();
 
@@ -185,7 +187,7 @@ export function PomodoroScreen() {
           minutes: todayMinutes,
         });
 
-  if (Platform.OS !== "web") {
+  if (isMobileLayout) {
     const shownTask = activeTask ?? selectedTask;
     const badgeLabel = isActive || completed ? phaseLabel : t("focus.workSession");
     return (

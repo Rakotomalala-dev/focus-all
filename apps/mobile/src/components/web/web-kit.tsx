@@ -4,6 +4,7 @@ import { Bell, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { useIsMobileLayout } from "../layout/use-mobile-layout";
 
 // Briques visuelles du design web : cartes blanches, titres de page, boutons
 // pastille, onglets soulignés, badges de priorité et barres de progression.
@@ -21,18 +22,18 @@ export function Panel({
   readonly padded?: boolean;
 }) {
   const theme = useFocusTheme();
+  const isMobileLayout = useIsMobileLayout();
+  const isWebWide = Platform.OS === "web" && !isMobileLayout;
   return (
     <View
       style={[
         {
           backgroundColor: theme.colors.bg.surface,
           borderRadius: 18,
-          borderWidth: Platform.OS === "web" ? theme.border.width : 0,
+          borderWidth: isWebWide ? theme.border.width : 0,
           borderColor: theme.colors.border,
-          ...(padded ? { padding: Platform.OS === "web" ? 22 : 16 } : {}),
-          ...(Platform.OS === "web"
-            ? { boxShadow: WEB_CARD_SHADOW }
-            : theme.elevation.sm.shadow),
+          ...(padded ? { padding: isWebWide ? 22 : 16 } : {}),
+          ...(isWebWide ? { boxShadow: WEB_CARD_SHADOW } : theme.elevation.sm.shadow),
         },
         style,
       ]}
@@ -85,8 +86,9 @@ export function PageHeader({
 }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
+  const isMobileLayout = useIsMobileLayout();
 
-  if (Platform.OS !== "web") {
+  if (isMobileLayout) {
     return (
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
@@ -236,7 +238,8 @@ export type TabItem = {
 
 export function Tabs({ items }: { readonly items: readonly TabItem[] }) {
   const theme = useFocusTheme();
-  if (Platform.OS !== "web") {
+  const isMobileLayout = useIsMobileLayout();
+  if (isMobileLayout) {
     // Contrôle segmenté du design mobile : piste grise, segment actif blanc.
     return (
       <View

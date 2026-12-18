@@ -4,7 +4,8 @@ import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import { ActionPill, PageHeader, Panel } from "../../components/web/web-kit";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import {
@@ -17,14 +18,11 @@ import {
 const FREQUENCIES: readonly HabitFrequency[] = ["DAILY", "WEEKDAYS", "WEEKLY_TARGET"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function isoDay(offset: number): string {
-  return new Date(Date.now() - offset * DAY_MS).toISOString().slice(0, 10);
-}
-
 export function HabitsScreen() {
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isMobileLayout = useIsMobileLayout();
   const habitsQuery = useHabits();
   const createMutation = useCreateHabitMutation();
   const checkMutation = useCheckHabitMutation();
@@ -102,7 +100,14 @@ export function HabitsScreen() {
   }
 
   const habits = habitsQuery.data.items;
-  const weekDays = Array.from({ length: 7 }, (_, index) => isoDay(6 - index));
+  // Semaine courante du lundi au dimanche, comme la maquette (L M M J V S D).
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const mondayOffset = (now.getUTCDay() + 6) % 7;
+  const mondayMs = todayUtc - mondayOffset * DAY_MS;
+  const weekDays = Array.from({ length: 7 }, (_, index) =>
+    new Date(mondayMs + index * DAY_MS).toISOString().slice(0, 10),
+  );
   const weekdayLabels = weekDays.map((iso) => {
     const label = new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(
       new Date(`${iso}T00:00:00.000Z`),
@@ -176,7 +181,7 @@ export function HabitsScreen() {
           </Panel>
   ) : null;
 
-  if (Platform.OS !== "web") {
+  if (isMobileLayout) {
     return (
       <Screen>
         <View style={{ gap: 14, width: "100%", maxWidth: 1100, alignSelf: "center" }}>

@@ -11,7 +11,8 @@ import * as FileSystem from "expo-file-system";
 import { FileText, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { appErrorMessageKey } from "../../../data/http/app-error";
 import { useAttachmentMutations, useTaskAttachments } from "../api/use-attachments";
 
@@ -41,7 +42,7 @@ export function TaskAttachments({ taskId }: { readonly taskId: string }) {
   const query = useTaskAttachments(taskId);
   const { upload, remove } = useAttachmentMutations(taskId);
   const [localError, setLocalError] = useState<string | null>(null);
-  const isWeb = Platform.OS === "web";
+  const isWeb = !useIsMobileLayout();
 
   const pick = async (): Promise<void> => {
     setLocalError(null);

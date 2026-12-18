@@ -3,7 +3,8 @@ import { colors } from "@focus/design-tokens";
 import { AppText, useFocusTheme } from "@focus/ui";
 import { CalendarDays, Check } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { PriorityTag } from "../../../components/web/web-kit";
 import { formatDueDate } from "../utils/format-due-date";
 
@@ -43,7 +44,7 @@ export function TaskCard({
   const selectable = onSelect !== undefined;
   const overdue =
     task.dueDate !== undefined && !isDone && task.dueDate < new Date().toISOString().slice(0, 10);
-  const isMobile = Platform.OS !== "web";
+  const isMobile = useIsMobileLayout();
   const dueLabel =
     task.dueDate === undefined
       ? undefined

@@ -489,6 +489,7 @@
     "projectTasks": "{{count}} tasks",
     "weeklyLink": "See the weekly review",
     "completedPeriod": "Tasks completed",
+    "completedShort": "Completed",
     "createdPeriod": "Tasks created",
     "timeTracked": "Time tracked",
     "focusTime": "Focus time",
@@ -957,6 +958,8 @@
       }
     },
     "subtitle": "Find and organise your actions in one place.",
+    "mobileTitle": "Tasks",
+    "mobileSubtitle": "All your tasks",
     "quickFilters": "Quick filters"
   },
   "views": {

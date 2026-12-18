@@ -1,7 +1,8 @@
 import { colors } from "@focus/design-tokens";
 import { useFocusTheme } from "@focus/ui";
 import { useTranslation } from "react-i18next";
-import { Modal, Platform, Pressable, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { TaskDetailScreen } from "./TaskDetailScreen";
 
 // Web : panneau flottant par-dessus l'écran courant (Kanban, Tâches,
@@ -17,7 +18,7 @@ export function TaskDetailOverlay({
 }) {
   const theme = useFocusTheme();
   const { t } = useTranslation();
-  const isWeb = Platform.OS === "web";
+  const isWeb = !useIsMobileLayout();
 
   return (
     <Modal

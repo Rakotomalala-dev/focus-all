@@ -11,7 +11,8 @@ import {
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { useIsMobileLayout } from "../../components/layout/use-mobile-layout";
 import { appErrorMessageKey } from "../../data/http/app-error";
 import { useFocusSessionsList } from "../focus";
 import { useHabits } from "../habits/api/use-habits";
@@ -40,6 +41,7 @@ function splitSeconds(totalSeconds: number) {
 export function StatsScreen() {
   const theme = useFocusTheme();
   const router = useRouter();
+  const isMobileLayout = useIsMobileLayout();
   const { t, i18n } = useTranslation();
   const [range, setRange] = useState<StatsRange>(7);
   // Les statistiques comptent aussi les tâches terminées, sinon « Terminées »
@@ -164,29 +166,17 @@ export function StatsScreen() {
       ? null
       : t("stats.deadlinesRate", { rate: period.deadlines.rate });
 
-  if (Platform.OS !== "web") {
+  if (isMobileLayout) {
     const mobileProjects = period.byProject.filter((item) => item.projectId !== null).slice(0, 4);
     return (
       <Screen>
         <View style={{ gap: 14, width: "100%", maxWidth: 1100, alignSelf: "center" }}>
-          <PageHeader
-            title={t("stats.title")}
-            subtitle={t("stats.mobileSubtitle")}
-            right={
-              <ActionPill
-                label={range === 7 ? t("stats.ranges.weekly") : t(`stats.ranges.${range}`)}
-                accessibilityLabel={t("stats.rangeLabel")}
-                onPress={() => {
-                  setRange((current) => (RANGES.includes(current) && current === 7 ? 30 : 7));
-                }}
-              />
-            }
-          />
+          <PageHeader title={t("stats.title")} subtitle={t("stats.mobileSubtitle")} />
 
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Panel style={{ flex: 1, gap: 4 }}>
               <AppText tone="muted" style={{ fontSize: 12.5, fontWeight: "600" }}>
-                {t("stats.completedPeriod")}
+                {t("stats.completedShort")}
               </AppText>
               <AppText
                 style={{
@@ -219,7 +209,25 @@ export function StatsScreen() {
           </View>
 
           <Panel style={{ gap: 12 }}>
-            <AppText style={{ fontSize: 15, fontWeight: "700" }}>{t("stats.weekActivity")}</AppText>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <AppText style={{ fontSize: 15, fontWeight: "700" }}>
+                {t("stats.weekActivity")}
+              </AppText>
+              <ActionPill
+                label={range === 7 ? t("stats.ranges.weekly") : t(`stats.ranges.${range}`)}
+                accessibilityLabel={t("stats.rangeLabel")}
+                onPress={() => {
+                  setRange((current) => (RANGES.includes(current) && current === 7 ? 30 : 7));
+                }}
+              />
+            </View>
             <View
               style={{
                 flexDirection: "row",
@@ -244,7 +252,7 @@ export function StatsScreen() {
                         height,
                         borderRadius: 8,
                         backgroundColor:
-                          day.completedCount === 0 ? theme.colors.border : theme.colors.accent,
+                          day.completedCount === 0 ? theme.colors.bg.purple : theme.colors.accent,
                       }}
                     />
                     <AppText tone="muted" style={{ fontSize: 11, fontWeight: "600" }}>

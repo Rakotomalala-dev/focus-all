@@ -15,13 +15,13 @@ import {
   Tabs,
   TagLabel,
 } from "../../../components/web/web-kit";
+import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
   ScrollView,
   TextInput,
@@ -160,6 +160,7 @@ function ProjectEditForm({
   const theme = useFocusTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isWebWide = !useIsMobileLayout();
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
   const [validationKey, setValidationKey] = useState<"projects.errors.name" | null>(null);
@@ -273,7 +274,7 @@ function ProjectEditForm({
     <Screen style={{ padding: 0 }}>
       <ScrollView
         contentContainerStyle={{
-          padding: Platform.OS === "web" ? 28 : 20,
+          padding: isWebWide ? 28 : 20,
           gap: 18,
           width: "100%",
           maxWidth: 1100,
@@ -385,7 +386,7 @@ function ProjectEditForm({
                       borderWidth: theme.border.width,
                       borderColor: theme.colors.border,
                       backgroundColor: theme.colors.bg.surface,
-                      ...(Platform.OS === "web"
+                      ...(isWebWide
                         ? { boxShadow: theme.elevation.sm.boxShadow }
                         : theme.elevation.sm.shadow),
                     }}
