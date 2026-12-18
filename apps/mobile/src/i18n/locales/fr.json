@@ -1170,6 +1170,12 @@
         "title": "Impossible de charger le tableau"
       },
       "subtitle": "Suivez vos tâches du début à la fin.",
+      "mobileSubtitle": "Du début à la fin",
+      "statusTabs": {
+        "TODO": "À faire",
+        "IN_PROGRESS": "En cours",
+        "DONE": "Terminées"
+      },
       "addTask": "+ Ajouter une tâche",
       "noDueDate": "Sans échéance",
       "progressPercent": "{{percent}} %",

@@ -1170,6 +1170,12 @@
         "title": "The board could not be loaded"
       },
       "subtitle": "Track your tasks from start to finish.",
+      "mobileSubtitle": "From start to finish",
+      "statusTabs": {
+        "TODO": "To do",
+        "IN_PROGRESS": "In progress",
+        "DONE": "Done"
+      },
       "addTask": "+ Add a task",
       "noDueDate": "No due date",
       "progressPercent": "{{percent}}%",
