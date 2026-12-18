@@ -289,14 +289,22 @@ export function TodayScreen() {
     const projectTotal = topProjectEntry === undefined ? 0 : topProjectEntry[1].total;
 
     return (
-      <View style={{ gap: 18 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
+      <View style={{ gap: isWeb ? 18 : 12 }}>
+        <View
+          style={{
+            flexDirection: isWeb ? "row" : "column",
+            flexWrap: isWeb ? "wrap" : "nowrap",
+            gap: isWeb ? 16 : 12,
+            alignItems: "stretch",
+          }}
+        >
           <View
             style={{
-              flex: 1.5,
+              flex: isWeb ? 1.5 : undefined,
               minWidth: isWeb ? 280 : 0,
+              width: isWeb ? undefined : "100%",
               borderRadius: 18,
-              padding: 24,
+              padding: isWeb ? 24 : 20,
               gap: 8,
               backgroundColor: colors.violet,
             }}
@@ -326,63 +334,89 @@ export function TodayScreen() {
             </View>
           </View>
 
-          <Panel style={{ flex: 1, minWidth: isWeb ? 180 : 120, gap: 4 }}>
-            <View
-              style={{
-                width: 28,
-                height: 4,
-                borderRadius: 99,
-                backgroundColor: colors.violet,
-                marginBottom: 10,
-              }}
-            />
-            <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
-              {t("views.today.focus")}
-            </AppText>
-            <AppText
-              style={{
-                fontFamily: theme.fontFamilies.display,
-                fontSize: 26,
-                lineHeight: 32,
-                fontWeight: "700",
-                color: theme.colors.text.primary,
-              }}
-            >
-              {formatDuration(focusMinutes)}
-            </AppText>
-            <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
-              {t("views.today.focusSub")}
-            </AppText>
-          </Panel>
+          <View
+            style={{
+              flex: isWeb ? 1 : undefined,
+              minWidth: isWeb ? 180 : 0,
+              flexDirection: "row",
+              alignItems: isWeb ? "stretch" : "flex-start",
+              gap: isWeb ? 16 : 12,
+            }}
+          >
+            <Panel style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              {isWeb ? (
+                <View
+                  style={{
+                    width: 28,
+                    height: 4,
+                    borderRadius: 99,
+                    backgroundColor: colors.violet,
+                    marginBottom: 10,
+                  }}
+                />
+              ) : null}
+              <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
+                {t("views.today.focus")}
+              </AppText>
+              <AppText
+                style={{
+                  fontFamily: theme.fontFamilies.display,
+                  fontSize: 26,
+                  lineHeight: 32,
+                  fontWeight: "700",
+                  color: theme.colors.text.primary,
+                }}
+              >
+                {formatDuration(focusMinutes)}
+              </AppText>
+              {isWeb ? (
+                <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
+                  {t("views.today.focusSub")}
+                </AppText>
+              ) : null}
+            </Panel>
 
-          <Panel style={{ flex: 1, minWidth: isWeb ? 180 : 120, gap: 4 }}>
-            <View
-              style={{
-                width: 28,
-                height: 4,
-                borderRadius: 99,
-                backgroundColor: colors.red,
-                marginBottom: 10,
-              }}
-            />
-            <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
-              {t("views.today.upcoming")}
-            </AppText>
-            <AppText
-              style={{
-                fontFamily: theme.fontFamilies.display,
-                fontSize: 26,
-                lineHeight: 32,
-                fontWeight: "700",
-                color: theme.colors.text.primary,
-              }}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("views.today.upcoming")}
+              disabled={isWeb}
+              onPress={() => router.push("/views/upcoming")}
+              style={{ flex: 1, minWidth: 0 }}
             >
-              {t("views.today.upcomingCount", { count: todayCount })}
-            </AppText>
-            <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
-              {t("views.today.upcomingSub")}
-            </AppText>
-          </Panel>
+              <Panel style={{ gap: 4 }}>
+                {isWeb ? (
+                  <View
+                    style={{
+                      width: 28,
+                      height: 4,
+                      borderRadius: 99,
+                      backgroundColor: colors.red,
+                      marginBottom: 10,
+                    }}
+                  />
+                ) : null}
+                <AppText style={{ fontSize: 13, color: theme.colors.text.muted }}>
+                  {t("views.today.upcoming")}
+                </AppText>
+                <AppText
+                  style={{
+                    fontFamily: theme.fontFamilies.display,
+                    fontSize: 26,
+                    lineHeight: 32,
+                    fontWeight: "700",
+                    color: theme.colors.text.primary,
+                  }}
+                >
+                  {t("views.today.upcomingCount", { count: todayCount })}
+                </AppText>
+                {isWeb ? (
+                  <AppText style={{ fontSize: 11.5, color: theme.colors.text.muted }}>
+                    {t("views.today.upcomingSub")}
+                  </AppText>
+                ) : null}
+              </Panel>
+            </Pressable>
+          </View>
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
@@ -444,7 +478,8 @@ export function TodayScreen() {
             ) : null}
           </Panel>
 
-          <View style={{ flex: 1, minWidth: isWeb ? 270 : 0, gap: 16 }}>
+          {isWeb ? (
+          <View style={{ flex: 1, minWidth: 270, gap: 16 }}>
             <Panel style={{ gap: 10 }}>
               <TagLabel>{t("views.today.nextStepTag")}</TagLabel>
               <AppText
@@ -491,6 +526,7 @@ export function TodayScreen() {
               </Panel>
             )}
           </View>
+          ) : null}
         </View>
       </View>
     );

@@ -133,6 +133,9 @@
       "weekly": "Lire le bilan de la semaine",
       "stats": "Voir les statistiques"
     },
+    "views": {
+      "title": "Vues"
+    },
     "desktop": {
       "title": "Application de bureau",
       "autostart": "Lancer Focus à la connexion",
@@ -1054,6 +1057,7 @@
     "upcoming": {
       "title": "À venir",
       "hint": "Visualisez votre charge et vos échéances à venir.",
+      "mobileSubtitle": "Les prochains jours",
       "loading": "Chargement des sept prochains jours…",
       "dayMeta_one": "{{count}} tâche · {{duration}}",
       "dayMeta_other": "{{count}} tâches · {{duration}}",
@@ -1091,6 +1095,7 @@
         "title": "Impossible de charger le calendrier"
       },
       "subtitle": "Visualisez votre charge et vos échéances.",
+      "mobileSubtitle": "Vos échéances",
       "weekdays": {
         "LUN": "LUN",
         "MAR": "MAR",
@@ -1099,6 +1104,15 @@
         "VEN": "VEN",
         "SAM": "SAM",
         "DIM": "DIM"
+      },
+      "weekdaysShort": {
+        "LUN": "L",
+        "MAR": "M",
+        "MER": "M",
+        "JEU": "J",
+        "VEN": "V",
+        "SAM": "S",
+        "DIM": "D"
       }
     },
     "eisenhower": {

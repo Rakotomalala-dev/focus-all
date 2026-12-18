@@ -133,6 +133,9 @@
       "weekly": "Read the weekly review",
       "stats": "View statistics"
     },
+    "views": {
+      "title": "Views"
+    },
     "desktop": {
       "title": "Desktop application",
       "autostart": "Launch Focus at sign-in",
@@ -1054,6 +1057,7 @@
     "upcoming": {
       "title": "Upcoming",
       "hint": "See your load and your coming due dates.",
+      "mobileSubtitle": "The next days",
       "loading": "Loading the next seven days…",
       "dayMeta_one": "{{count}} task · {{duration}}",
       "dayMeta_other": "{{count}} tasks · {{duration}}",
@@ -1091,6 +1095,7 @@
         "title": "Calendar could not be loaded"
       },
       "subtitle": "See your load and your coming due dates.",
+      "mobileSubtitle": "Your due dates",
       "weekdays": {
         "LUN": "MON",
         "MAR": "TUE",
@@ -1099,6 +1104,15 @@
         "VEN": "FRI",
         "SAM": "SAT",
         "DIM": "SUN"
+      },
+      "weekdaysShort": {
+        "LUN": "M",
+        "MAR": "T",
+        "MER": "W",
+        "JEU": "T",
+        "VEN": "F",
+        "SAM": "S",
+        "DIM": "S"
       }
     },
     "eisenhower": {

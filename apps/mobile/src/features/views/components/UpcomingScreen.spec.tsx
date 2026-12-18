@@ -120,6 +120,6 @@ describe("UpcomingScreen", () => {
     expect(screen.getByText("Préparer la réunion")).toBeTruthy();
     expect(screen.getByText("Journée chargée")).toBeTruthy();
     expect(screen.getByText("1 tâche · 8 h 20")).toBeTruthy();
-    expect(screen.getAllByText("Rien de prévu.")).toHaveLength(6);
+    expect(screen.queryByText("Rien de prévu.")).toBeNull();
   });
 });

@@ -781,6 +781,39 @@ export function SettingsScreen() {
           />
         </Section>
 
+        {/* La barre d'onglets n'a que cinq entrées : les vues À venir,
+            Calendrier, Kanban et Eisenhower restent joignables depuis ici. */}
+        <Section title={t("settings.views.title")}>
+          <Action
+            label={t("views.nav.upcoming")}
+            pending={false}
+            onPress={() => {
+              router.push("/views/upcoming");
+            }}
+          />
+          <Action
+            label={t("views.nav.calendar")}
+            pending={false}
+            onPress={() => {
+              router.push("/views/calendar");
+            }}
+          />
+          <Action
+            label={t("views.nav.kanban")}
+            pending={false}
+            onPress={() => {
+              router.push("/views/kanban");
+            }}
+          />
+          <Action
+            label={t("views.nav.eisenhower")}
+            pending={false}
+            onPress={() => {
+              router.push("/views/eisenhower");
+            }}
+          />
+        </Section>
+
         {/* La barre d'onglets n'a que cinq entrées : la Corbeille reste donc
             joignable depuis les réglages, sur mobile comme sur le web. */}
         <Section title={t("trash.title")}>

@@ -47,10 +47,76 @@ export function UpcomingScreen() {
       );
     }
 
+    if (!isWeb) {
+      return (
+        <View style={{ gap: 16 }}>
+          {upcomingQuery.data.days
+            .filter((day) => day.count > 0)
+            .map((day) => (
+              <View key={day.date} style={{ gap: 8 }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                  }}
+                >
+                  <View style={{ gap: 2 }}>
+                    <AppText style={{ fontSize: 13.5, fontWeight: "700", color: theme.colors.text.primary }}>
+                      {formatDay(day.date, i18n.language)}
+                    </AppText>
+                    <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                      {t("views.upcoming.dayMeta", {
+                        count: day.count,
+                        duration: formatDuration(day.estimateMinutes),
+                      })}
+                    </AppText>
+                  </View>
+                  {day.overloaded ? <SoftTag label={t("views.upcoming.overload")} tone="cyan" /> : null}
+                </View>
+
+                <Panel style={{ gap: 0, paddingVertical: 4 }}>
+                  {day.hasMore ? (
+                    <AppText tone="muted" style={{ fontSize: 11.5, paddingVertical: 4 }}>
+                      {t("views.truncated", { shown: day.tasks.length, total: day.count })}
+                    </AppText>
+                  ) : null}
+                  {day.tasks.map((card, index) => (
+                    <View
+                      key={`${card.task.id}:${card.occurrenceDate ?? "none"}`}
+                      style={
+                        index === 0
+                          ? undefined
+                          : { borderTopWidth: 1, borderTopColor: theme.colors.border }
+                      }
+                    >
+                      <TaskCard
+                        task={card.task}
+                        onToggle={(task) => {
+                          setStatus.mutate({
+                            task,
+                            status: task.status === "DONE" ? "TODO" : "DONE",
+                          });
+                        }}
+                        onOpen={openTask}
+                        isPending={setStatus.isPending}
+                        projectName={card.projectName ?? undefined}
+                        dateLabel={card.projectName === null ? undefined : ""}
+                      />
+                    </View>
+                  ))}
+                </Panel>
+              </View>
+            ))}
+        </View>
+      );
+    }
+
     return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
         {upcomingQuery.data.days.map((day) => (
-          <Panel key={day.date} style={{ flexBasis: isWeb ? "47%" : "100%", flexGrow: 1, minWidth: isWeb ? 300 : 0, gap: 10 }}>
+          <Panel key={day.date} style={{ flexBasis: "47%", flexGrow: 1, minWidth: 300, gap: 10 }}>
             <View
               style={{
                 flexDirection: "row",
@@ -111,16 +177,18 @@ export function UpcomingScreen() {
       <View style={{ flex: 1, width: "100%", maxWidth: 1100, alignSelf: "center", gap: 18 }}>
         <PageHeader
           title={t("views.upcoming.title")}
-          subtitle={t("views.upcoming.hint")}
+          subtitle={isWeb ? t("views.upcoming.hint") : t("views.upcoming.mobileSubtitle")}
           right={
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <View
-                style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: colors.violet }}
-              />
-              <AppText style={{ fontSize: 12, color: theme.colors.text.muted }}>
-                {t("views.nav.upcoming")}
-              </AppText>
-            </View>
+            isWeb ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <View
+                  style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: colors.violet }}
+                />
+                <AppText style={{ fontSize: 12, color: theme.colors.text.muted }}>
+                  {t("views.nav.upcoming")}
+                </AppText>
+              </View>
+            ) : undefined
           }
         />
         {renderBody()}

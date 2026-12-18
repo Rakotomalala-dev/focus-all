@@ -16,6 +16,7 @@ vi.mock("expo-router", () => ({
 
 vi.mock("../api/use-views", () => ({
   useCalendar: () => mocks.useCalendar(),
+  useSetViewTaskStatus: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 const BASE_TASK: Task = {

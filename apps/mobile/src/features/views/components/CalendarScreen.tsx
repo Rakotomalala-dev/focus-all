@@ -1,13 +1,15 @@
 import type { CalendarMode, ViewCard } from "@focus/contracts";
+import { colors } from "@focus/design-tokens";
 import { AppText, Screen, useFocusTheme } from "@focus/ui";
 import { useRouter } from "expo-router";
+import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { useIsMobileLayout } from "../../../components/layout/use-mobile-layout";
-import { PageHeader, Panel, SoftTag, Tabs } from "../../../components/web/web-kit";
+import { PageHeader, Panel, PriorityTag, SoftTag, Tabs } from "../../../components/web/web-kit";
 import { TaskDetailOverlay } from "../../tasks";
-import { useCalendar } from "../api/use-views";
+import { useCalendar, useSetViewTaskStatus } from "../api/use-views";
 import { formatDuration } from "../utils/format-duration";
 import { dayOfMonth, formatDay } from "../utils/format-day";
 import { ViewError, ViewLoading } from "./ViewStates";
@@ -48,6 +50,7 @@ export function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const calendarQuery = useCalendar({ mode, anchor });
+  const setStatus = useSetViewTaskStatus();
   const isWeb = !useIsMobileLayout();
 
   const data = calendarQuery.status === "success" ? calendarQuery.data : undefined;
@@ -64,7 +67,7 @@ export function CalendarScreen() {
       <View style={{ gap: 14 }}>
         <PageHeader
           title={t("views.calendar.title")}
-          subtitle={t("views.calendar.subtitle")}
+          subtitle={isWeb ? t("views.calendar.subtitle") : t("views.calendar.mobileSubtitle")}
           right={isWeb ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           {isWeb ? (
@@ -109,6 +112,85 @@ export function CalendarScreen() {
   function renderMonthGrid() {
     if (data === undefined) return null;
     const blanks = leadingBlanks(data.from);
+    if (!isWeb) {
+      return (
+        <View>
+          <View style={{ flexDirection: "row", paddingBottom: 6 }}>
+            {WEEK_DAYS.map((label) => (
+              <View key={label} style={{ width: `${100 / 7}%`, alignItems: "center" }}>
+                <AppText
+                  style={{
+                    fontSize: 11,
+                    fontWeight: "600",
+                    color: theme.colors.text.muted,
+                  }}
+                >
+                  {t(`views.calendar.weekdaysShort.${label}`)}
+                </AppText>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            {Array.from({ length: blanks }, (_, index) => (
+              <View key={`blank-${index}`} style={{ width: `${100 / 7}%`, height: 44 }} />
+            ))}
+            {data.days.map((day) => {
+              const isSelected = day.date === selected;
+              return (
+                <Pressable
+                  key={day.date}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={t("views.calendar.dayLabel", {
+                    date: formatDay(day.date, i18n.language),
+                    count: day.count,
+                  })}
+                  onPress={() => setSelectedDate(day.date)}
+                  style={{
+                    width: `${100 / 7}%`,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: isSelected ? colors.violet : "transparent",
+                    }}
+                  >
+                    <AppText
+                      style={
+                        isSelected
+                          ? { color: colors.white, fontWeight: "700", fontSize: 13 }
+                          : { fontWeight: "500", fontSize: 13, color: theme.colors.text.primary }
+                      }
+                    >
+                      {dayOfMonth(day.date)}
+                    </AppText>
+                  </View>
+                  {day.count > 0 ? (
+                    <View
+                      style={{
+                        width: 4,
+                        height: 4,
+                        borderRadius: 99,
+                        marginTop: 2,
+                        backgroundColor: colors.red,
+                      }}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
     return (
       <View>
         <View style={{ flexDirection: "row", paddingBottom: 10 }}>
@@ -258,6 +340,112 @@ export function CalendarScreen() {
 
   function renderSelection() {
     if (data === undefined) return null;
+    if (!isWeb) {
+      return (
+        <Panel style={{ gap: 4 }}>
+          <AppText style={{ fontSize: 15, fontWeight: "700", marginBottom: 4 }}>
+            {formatDay(selected, i18n.language, { weekday: "long", day: "numeric", month: "long" })}
+          </AppText>
+          {selectedDay === undefined || selectedDay.tasks.length === 0 ? (
+            <AppText tone="muted" style={{ fontSize: 12.5 }}>
+              {t("views.calendar.emptyDay")}
+            </AppText>
+          ) : (
+            selectedDay.tasks.map((card) => {
+              const task = card.task;
+              const isDone = task.status === "DONE";
+              const meta = [
+                card.projectName,
+                task.dueTime,
+                t(`tasks.priority.${task.priority}`),
+              ]
+                .filter((part): part is string => part !== null && part !== undefined && part.length > 0)
+                .join(" · ");
+              return (
+                <View
+                  key={`${task.id}:${card.occurrenceDate ?? selected}`}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 10,
+                    paddingVertical: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: theme.colors.border,
+                  }}
+                >
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isDone, disabled: setStatus.isPending }}
+                    accessibilityLabel={
+                      isDone
+                        ? t("tasks.card.reopen", { title: task.title })
+                        : t("tasks.card.markDone", { title: task.title })
+                    }
+                    disabled={setStatus.isPending}
+                    onPress={() => {
+                      setStatus.mutate({ task, status: isDone ? "TODO" : "DONE" });
+                    }}
+                    style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <View
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 5,
+                        borderWidth: 1.5,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderColor: isDone ? colors.violet : colors.checkboxBorder,
+                        backgroundColor: isDone ? colors.violet : "transparent",
+                      }}
+                    >
+                      {isDone ? <Check size={11} color={colors.white} strokeWidth={2.6} /> : null}
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("views.calendar.open", { title: task.title })}
+                    onPress={() => openTask(card)}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      minWidth: 0,
+                      gap: 2,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <AppText
+                      style={
+                        isDone
+                          ? {
+                              fontSize: 13.5,
+                              fontWeight: "600",
+                              textDecorationLine: "line-through",
+                              color: theme.colors.text.muted,
+                            }
+                          : { fontSize: 14, fontWeight: "600", color: theme.colors.text.primary }
+                      }
+                    >
+                      {task.title}
+                    </AppText>
+                    {meta.length === 0 ? null : (
+                      <AppText tone="muted" style={{ fontSize: 11.5 }}>
+                        {meta}
+                      </AppText>
+                    )}
+                  </Pressable>
+                  {task.priority === "NONE" ? null : (
+                    <PriorityTag
+                      priority={task.priority}
+                      label={t(`tasks.priority.short.${task.priority}`)}
+                    />
+                  )}
+                </View>
+              );
+            })
+          )}
+        </Panel>
+      );
+    }
     return (
       <Panel style={{ gap: 10 }}>
         <AppText style={{ fontSize: 14.5, fontWeight: "700" }}>
@@ -318,7 +506,7 @@ export function CalendarScreen() {
 
     return (
       <View style={{ gap: 16 }}>
-        <Panel style={{ gap: 14, padding: 20 }}>
+        <Panel style={{ gap: 14, padding: isWeb ? 20 : 16 }}>
           <View
             style={{
               flexDirection: "row",
